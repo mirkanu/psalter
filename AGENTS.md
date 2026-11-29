@@ -226,7 +226,7 @@ What is different on that box:
 
 ### The preview
 
-The dev copy is published at **https://beta.psalter.gsdlabs.dev** — the preview deploy, built and served from the gsd-dev box by the `psalter-preview` service. It is how a change gets looked at in a browser before it goes anywhere near production.
+The dev copy is published at **https://psalter-beta.gsdlabs.dev** — the preview deploy, built and served from the gsd-dev box by the `psalter-preview` service. It is how a change gets looked at in a browser before it goes anywhere near production.
 
 ```bash
 psalter-preview deploy    # build into the idle slot, swap, restart
