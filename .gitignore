@@ -8,6 +8,9 @@
 # Second build slot — scripts/deploy.sh alternates between `.next` and
 # `.next-build` so a production build never overwrites the live server's files.
 .next-build/
+# Preview build slots — the psalter preview on the gsd-dev box alternates
+# between `.next-preview-a` and `.next-preview-b` for the same reason.
+.next-preview-*/
 out/
 build/
 

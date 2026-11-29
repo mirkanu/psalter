@@ -214,7 +214,7 @@ Project tracking lives in **GitHub Issues and Milestones** on this repository. P
 
 ## The gsd-dev copy
 
-This repository has a development copy on the **gsd-dev** box, at `~/projects/psalter`. It is a working copy, not a deploy target: production stays on the Hetzner VPS, and the only deploy path is still `bash scripts/deploy.sh` there. Nothing on the dev copy deploys itself.
+This repository has a development copy on the **gsd-dev** box, at `~/projects/psalter`. It is a working copy, not a production deploy target: production stays on the Hetzner VPS, and the only deploy path is still `bash scripts/deploy.sh` there. Nothing on the dev copy deploys production.
 
 What is different on that box:
 
@@ -223,3 +223,15 @@ What is different on that box:
 - **The database is a local `psalter-db` container** (postgres:16, port 5435) restored from the VPS database, so the project's own `DATABASE_URL` works unchanged.
 - **Credentials live in Doppler**, read through the `secret` wrapper — never out of a file, never on a command line. The psalter-scoped names are `PSALTER_*` (`PSALTER_DATABASE_URL`, `PSALTER_ANTHROPIC_API_KEY`, `PSALTER_ADMIN_*`, `PSALTER_RESEND_*`, `PSALTER_CF_ACCESS_*`); the box's own `DATABASE_URL`, `ANTHROPIC_API_KEY` and `RESEND_API_KEY` belong to other projects.
 - **The box has 3.7 GB of RAM and hosts other services**, so a full `next build` is deliberately not the verification path there. The type check and the test suite are — see "Protecting the build from the OOM killer" above for what to do if a build is run anyway.
+
+### The preview
+
+The dev copy is published at **https://beta.psalter.gsdlabs.dev** — the preview deploy, built and served from the gsd-dev box by the `psalter-preview` service. It is how a change gets looked at in a browser before it goes anywhere near production.
+
+```bash
+psalter-preview deploy    # build into the idle slot, swap, restart
+psalter-preview status    # what is running, and where
+psalter-preview logs      # the service log
+```
+
+The preview differs from production in three deliberate ways: it reads and writes the **local database copy**, never production's; it sends **no analytics** (the Umami website ID is left out of the preview build); and it has **no email credential**, so a password-reset test cannot send a real message to a real precentor.
