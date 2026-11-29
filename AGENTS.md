@@ -211,3 +211,15 @@ See `.env.example` for required keys. Never commit real values; local `.env` is 
 ## Workflow
 
 Project tracking lives in **GitHub Issues and Milestones** on this repository. Planning documents (`docs/research/*.md`) hold canonical reference material; day-to-day planning lives in issues. See [`Skills/github-workflow`](https://github.com/mirkanu/skills-public) — or the matching skill in this workspace — for the general comment-on-start / comment-on-finish / branching rules.
+
+## The gsd-dev copy
+
+This repository has a development copy on the **gsd-dev** box, at `~/projects/psalter`. It is a working copy, not a deploy target: production stays on the Hetzner VPS, and the only deploy path is still `bash scripts/deploy.sh` there. Nothing on the dev copy deploys itself.
+
+What is different on that box:
+
+- **Planning runs through OpenSpec.** `openspec/config.yaml` holds the project context every proposal inherits; new work goes in `openspec/changes/<name>/`. The skills are `openspec-propose`, `openspec-apply-change`, `openspec-explore`, `openspec-update-change`, `openspec-sync-specs` and `openspec-archive-change`.
+- **`.planning/` is frozen history there** — plain markdown, readable, never written. It holds the reasoning behind past decisions, not the next task.
+- **The database is a local `psalter-db` container** (postgres:16, port 5435) restored from the VPS database, so the project's own `DATABASE_URL` works unchanged.
+- **Credentials live in Doppler**, read through the `secret` wrapper — never out of a file, never on a command line. The psalter-scoped names are `PSALTER_*` (`PSALTER_DATABASE_URL`, `PSALTER_ANTHROPIC_API_KEY`, `PSALTER_ADMIN_*`, `PSALTER_RESEND_*`, `PSALTER_CF_ACCESS_*`); the box's own `DATABASE_URL`, `ANTHROPIC_API_KEY` and `RESEND_API_KEY` belong to other projects.
+- **The box has 3.7 GB of RAM and hosts other services**, so a full `next build` is deliberately not the verification path there. The type check and the test suite are — see "Protecting the build from the OOM killer" above for what to do if a build is run anyway.
