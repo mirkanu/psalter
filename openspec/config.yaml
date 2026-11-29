@@ -1,0 +1,194 @@
+schema: spec-driven
+
+# Project context.
+#
+# This reaches every proposal the agent writes. It carries the facts an agent
+# cannot infer quickly from the code, and the traps that are easy to break by
+# accident. Derived from AGENTS.md (the canonical project guide), the code,
+# and .planning/ (the GSD store, now frozen history).
+
+context: |
+  ## What this is
+
+  CPRC Psalter — a Scottish Psalter website for the congregation and precentors
+  of CPRC. It is a rebuild of psalter.cprc.co.uk, migrated from Airtable +
+  Softr to Next.js + PostgreSQL + abcjs notation rendering.
+
+  A precentor during worship must be able to find the psalms chosen for a
+  service instantly and follow live-rendered tune notation with the lyrics
+  beneath the notes.
+
+  Live at **https://psalter.gsdlabs.dev**.
+
+  ## Stack
+
+  - Next.js 16.2.5 (App Router, Turbopack) + React 19 + TypeScript
+  - Tailwind CSS 4 + shadcn/ui + lucide-react
+  - Drizzle ORM 0.45.2 + drizzle-kit 0.31.10; schema in `src/db/`,
+    migrations in `drizzle/`
+  - postgres.js 3.4.9 against PostgreSQL 16 — `DATABASE_URL`, database
+    `psalter`, port 5435 (a `psalter-db` Docker container, locally and on
+    the VPS)
+  - Better Auth 1.6 — admin-created precentor accounts only, no sign-up
+  - abcjs 6.6.3 for notation rendering, client-side only
+  - Cloudflare R2 (bucket `gsd-psalter`) for tune score-sheet JPGs, served
+    through `cdn.psalter.gsdlabs.dev`
+  - npm (`packageManager: npm@10.9.8`), vitest for tests
+  - Next.js 16 + Turbopack: `next/font/google` fetches the Geist font from
+    `fonts.gstatic.com` **at build time**. The build is never
+    network-independent.
+
+  ## Hosting and deployment
+
+  - Production runs on the Hetzner VPS: PM2 service `psalter` on port 3005,
+    behind the shared Cloudflare Tunnel. PostgreSQL is the `psalter-db`
+    container on `localhost:5435`.
+  - **The only supported deploy path is `bash scripts/deploy.sh`.** It builds
+    into whichever slot is *not* live (`.next` / `.next-build`, recorded in
+    `data/live-dist-dir`), swaps the live slot and restarts PM2.
+  - Never run `npm run build` against the live slot: `next build` wipes its
+    output directory, which 500s every dynamic route while the server serves
+    from it.
+  - **Commit before you build.** `scripts/capture-deploy-info.ts` reads `HEAD`
+    at build start, so building before committing stamps the wrong commit
+    into the admin footer.
+  - `master` is push-protected (gitleaks with `enforce_admins: true`). Commit
+    to a branch, open a PR, merge.
+  - The Postgres database is dumped daily at 03:00 UTC by a GitHub Actions
+    workflow in `mirkanu/psalter-db-backup`. The backup secret must be
+    `PSALTER_DB_PASSWORD`, not the global `POSTGRES_PASSWORD` — the volume
+    password wins on a non-empty volume. See issue #134 for the 27-day
+    silent failure this caused.
+  - The dev copy on the gsd-dev box is **not** a deploy target. It carries its
+    own `psalter-db` container on port 5435, restored from the VPS database.
+
+  ## The architectural constraints that matter
+
+  - **abcjs never runs on the server.** Any component using `ABCJS.renderAbc`
+    must be `'use client'`, imported via `dynamic(() => import(...),
+    { ssr: false })`, and call `renderAbc` inside a `useEffect` with a
+    `useRef` container, with a `<Suspense>` skeleton fallback.
+  - **Never store raw `airtableusercontent.com` URLs in the database.** They
+    expire in about two hours. Download the binary and upload to R2 during
+    migration.
+  - **Public psalm and tune pages are statically rendered**
+    (`generateStaticParams`); there are no runtime DB queries on the read
+    path.
+  - **ISR / T1 / T2 routes need a production redeploy after a DB change.**
+    `revalidatePath` / `revalidateTag` in `/api/precent/**` and
+    `/api/dev/melisma-**` invalidate in-request, but a full DB re-import
+    (`seedPsalms`, `importAirtable`) needs a redeploy or explicit revalidate
+    to flush every cached page. There are **two** caching tactics, not
+    three — `docs/research/cache-tactics.md` is the canonical taxonomy.
+  - The Airtable base (`appY3dB1EHtex0fUJ`, "CPRC Psalter") is **legacy**:
+    migration source only.
+
+  ## Mobile-first layout (binding)
+
+  The site is mobile-first. Design and verify CSS at phone widths first
+  (<= 390px), then scale up. After any visual change, re-screenshot at mobile
+  (390), tablet (768) and desktop (1440). The Playwright measure-lyrics
+  script enforces `block.mid === parent.mid` for `.lyrics-block` and
+  `.lyrics-subtitle` across all four view modes (lyrics, staff-split,
+  solfege-split, staff) at every viewport.
+
+  ## Reference docs — read before changing the notation code
+
+  `docs/research/` is the canonical record of the understanding of Scottish
+  Psalter notation and lyric alignment. Any work touching solfège parsing,
+  lyric-to-note alignment, melisma handling, slurs or the OCR pipeline must
+  consult it first; it was corrected through painful debug cycles and is
+  binding.
+
+  - `docs/research/lyric-to-note-alignment.md` — the single source of truth
+    on alignment; melismas, slurs, `w:` lines, `getPassingPositions`,
+    `abc-melisma.ts`, `padWLineToNoteCount`
+  - `docs/research/tonic-solfa-notation.md` — solfège syntax;
+    `solfege-parser.ts`, `ocr-solfege-v2.ts`
+  - `docs/research/scottish-psalter-structure.md` — meter taxonomy
+    (CM/LM/SM/CMD), stanza-vs-verse model, `annotate-phrase-breaks.ts`
+  - `docs/research/tune-digitisation-research.md` — tune source catalog,
+    MusicXML to ABC conversion, slur quality
+  - `docs/research/visitor-workflows.md` — the four user jobs, which routes
+    are latency-critical, and the trade-offs behind cache TTLs, prefetch
+    priorities and default view modes
+
+  `docs/archive/` is historical only. Do not consult it for current behaviour;
+  use the successor doc in `docs/research/`.
+
+  ## Hard rules from those docs
+
+  1. **Melisma = slur (staff/MusicXML) = underline (solfège) = `_` (ABC
+     `w:` line).** One concept, four notations. The solfège `.` is a rhythm,
+     not a melisma marker.
+  2. **"Passing note" means two unrelated things.** In Curwen pedagogy it is
+     a melisma continuation (text-setting); in harmonic theory it is a
+     chromatic auxiliary (voice-leading). `passing: true` is the former.
+  3. **The current solfège OCR pipeline lost underline data** — the prompt
+     told the model to discard it. All current `*-melisma*` code is heuristic
+     compensation, not canonical detection.
+
+  ## Conventions
+
+  - Next.js defaults: double quotes, 2-space indent, semicolons, trailing
+    commas. No Prettier config, so nothing enforces it.
+  - Components PascalCase.tsx; libraries and utilities kebab-case.ts; API
+    routes are `route.ts` in a directory named for the path segment.
+  - Interfaces are PascalCase with **no** `I` prefix.
+  - `next build` type-checks the whole repo, including `scripts/`. A stray
+    temporary script with a type error fails the production build.
+  - `next build` ignores diagnostics in `*.test.*` and `*.spec.*` files, so a
+    non-zero `npx tsc --noEmit` does not by itself mean the build fails.
+  - `next build` runs its type check in a jest-worker child process. If that
+    worker is OOM-killed the parent exits 1 and prints **nothing** — a type
+    error and a killed worker look identical in the log. Diagnose with
+    `node scripts/repro-typecheck.mjs`, which runs the same check in-process
+    and prints real diagnostics.
+  - The build needs roughly 1–1.5 GB for the type-check worker. On this
+    3.7 GB box, protect the build the way the VPS does: a cgroup with
+    `memory.min`, `oom_score_adj = -1000`, and the `cwd` guard so another
+    project's build is not dragged in.
+
+  ## Environment and secrets
+
+  - Credentials live in Doppler on this box; read them through `secret`
+    (`secret list`, `secret get NAME`), never out of a file and never on a
+    command line. The project's own `.env` is gitignored and must never be
+    committed. `scripts/check-airtable-pat.sh` runs on every build to catch a
+    leaked Airtable token.
+  - Project credentials in Doppler, under psalter-scoped names:
+    `PSALTER_DATABASE_URL`, `PSALTER_ANTHROPIC_API_KEY`,
+    `PSALTER_CF_ACCESS_CLIENT_ID`, `PSALTER_CF_ACCESS_CLIENT_SECRET`,
+    `PSALTER_ADMIN_EMAIL`, `PSALTER_ADMIN_PASSWORD`,
+    `PSALTER_RESEND_API_KEY`, `PSALTER_RESEND_FROM_ADDRESS`,
+    `NEXT_PUBLIC_PSALTER_UMAMI_WEBSITE_ID`, `AIRTABLE_PAT`,
+    `AIRTABLE_BASE_ID`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`,
+    `TUNES_DIR`.
+  - The Doppler `DATABASE_URL`, `ANTHROPIC_API_KEY` and `RESEND_API_KEY`
+    belong to **other** projects on this box. Do not point psalter at them.
+
+  ## Testing
+
+  - `npm test` runs vitest. `abcjs` rendering is browser-only — server-side
+    rendering throws — so changes under `src/components/notation/` must be
+    checked in a real browser (iOS Safari preferred; mobile is the primary
+    platform).
+  - The Playwright measure-lyrics script checks the lyric-block centring
+    invariant across four view modes and three viewports.
+
+  ## Planning and tracking
+
+  - Project tracking lives in **GitHub Issues and Milestones** on this
+    repository. Day-to-day planning lives in issues; `docs/research/*.md`
+    holds canonical reference material.
+  - On this box the planning workflow is **OpenSpec**: `openspec/config.yaml`
+    holds the project context every proposal inherits, and new work goes in
+    `openspec/changes/<name>/`. The skills are `openspec-propose`,
+    `openspec-apply-change`, `openspec-explore`, `openspec-update-change`,
+    `openspec-sync-specs` and `openspec-archive-change`.
+  - `.planning/` is the old GSD store. It is frozen history: plain markdown,
+    readable, never written. It holds the reasoning behind past decisions —
+    read it for "why", not for "what next".
+  - Claim non-trivial work on the tracker before starting it: comment on the
+    covering issue, or open one. `master` is push-protected, so work lands on
+    a branch named for the issue, through a PR.
