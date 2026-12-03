@@ -1,7 +1,7 @@
 export const dynamic = 'force-static'
 export const revalidate = false
 import { notFound } from 'next/navigation'
-import Link from 'next/link'
+import Link from '@/components/Link'
 import { ArrowLeft } from 'lucide-react'
 import type { Metadata } from 'next'
 import { db } from '@/db'
