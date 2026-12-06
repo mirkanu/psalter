@@ -71,6 +71,11 @@ If `generateStaticParams` is ever removed from `/psalms/[id]` or `/tunes` is res
 - **Per-changelog-post edits** invalidate `/` and `/changelog` automatically via `revalidatePath` in `/api/changelog`. No manual action required.
 - **Per-precenting-set edits** invalidate via `revalidateTag('precent', 'max')` in `/api/precent/**` and `/api/dev/melisma-*`. These calls land in the same request that mutates the DB, so the per-user precenting view refreshes in milliseconds.
 - **Full-DB re-imports** (`seedPsalms`, `importAirtable`, anything that rewrites the psalms or tunes table) **do not** invalidate T1 automatically. You must trigger a production redeploy after a re-import, or the public site will keep serving the old psalms/tunes. This rule is already documented in `AGENTS.md §Static rendering`, but it is restated here because it is the most common way to get T1 wrong.
+- **Every production redeploy invalidates the Cloudflare edge cache**, and this is automatic — `scripts/deploy.sh` calls `scripts/purge-edge-cache.sh` after the server is restarted on the new build. It has to: the Cloudflare cache rule for the T2 families sets `edge_ttl` to a year with `mode: override_origin`, so the edge holds that HTML for a year, and the HTML references its JS chunks by content hash, which the slot swap replaces. Without the purge the edge keeps serving pre-deploy HTML whose chunks 404, and the visitor gets "Could not load this psalm" instead of the psalm. Observed live on 2026-12-06 during the PR #149 deploy.
+
+  The purge runs **after** the PM2 restart, and the deploy asserts the origin reports the newly built `BUILD_ID` before purging. The server reads its build slot from `data/live-dist-dir` at process start, so it keeps serving the previous build until the restart; purging earlier would let the edge re-cache the *old* build's HTML, re-creating the stale entry the purge exists to remove. The purge is fail-loud (a failed purge fails the deploy) and prefix-scoped to `psalter.gsdlabs.dev/` — never `purge_everything`, because the zone hosts several other projects.
+
+  Two limits of this contract, both tracked separately: the **browser** cache holds the same pre-deploy HTML (the rule's `browser_ttl` is also a year, and `override_origin` overwrites the origin's own `must-revalidate`), and the **edge** holds T2 HTML for a year even when the *content* changes rather than the code — a psalm's study page edited in the database stays stale at the edge until the next purge.
 
 ---
 
@@ -190,7 +195,13 @@ If you ever see a CDN cache header on any of these, something is wrong.
 
 ## 6. What is *not* in scope (and why)
 
-- **Cloudflare HTML caching.** Free tier supports it for non-cookied responses, but we deliberately set no `s-maxage` of our own on any T1 route (Next.js emits its own `s-maxage` derived from the route's revalidate — 31536000 for `false`, 86400 for the T2-lowered routes in §3.5). Adding an explicit edge TTL would help the cross-region warm path. Today's traffic is too small to measure the benefit, and the invalidation contract (which Cloudflare doesn't speak) is non-trivial. Revisit if traffic grows or if a cross-region cold start becomes visible.
+- **Cloudflare HTML caching — changed on 2026-12-06.** This bullet used to say the edge was deliberately not used for HTML. That is no longer true, and it is worth recording why it changed, because the old reasoning is what produced a broken deploy.
+
+  The Phase 19 PERF-03 work put a Cloudflare cache rule in place for the T2 route families (`/psalms/:id/study`, `/tunes/:slug`, `/explore/{authors,topics,naves,messianic}`, and the `/psalms/:id/sing` family), with `edge_ttl` and `browser_ttl` both at a year and `mode: override_origin` — so the edge and the browser hold that HTML for a year regardless of what the origin sends. The original objection to edge caching was that it introduces an invalidation problem the app cannot speak, and that objection was correct: an edge cache with no invalidation path is a cache that can serve a year-old page. What was missing was the invalidation path itself, not the caching.
+
+  There is now one, and it is the important part of this bullet. `scripts/deploy.sh` purges the edge cache on every deploy, after the server is restarted on the new build (§2.4). A deploy can no longer leave the edge serving pre-deploy HTML whose chunks have been replaced. The edge TTL itself is still a year, so a *content* change — a psalm's study page edited in the database — still stays stale at the edge until the next purge. That remains the open question here, and it is why the deploy-time purge is a fix for deploy correctness and not a fix for content freshness.
+
+  The `next.config.ts` `s-maxage` headers on those globs remain what makes the rule effective during the window before the rule has propagated to every point of presence.
 - **Extra `s-maxage` on T1 routes.** Same story. The static HTML is already served from the Next.js ISR cache; `s-maxage` only helps if the request lands at a point of presence that doesn't have it warm. T1 + `revalidate = false` is already as good as the edge can offer.
 - **`unstable_cache` replacement with Redis / KV.** T2 is in-process because that's good enough for the build. A persistent cache would not change user-visible behaviour, and the read helpers are not on the user-facing hot path.
 - **Tag-based invalidation of T1.** The T1 routes are invalidated via `revalidatePath`, not `revalidateTag`. Adding tags would let us invalidate a single psalm page on a per-psalm edit, but the only edits are full-DB re-imports, which require a production redeploy anyway.
@@ -207,6 +218,9 @@ Before touching any of this, verify:
 - [ ] After a `seedPsalms` or `importAirtable` run, a production redeploy is queued. The deploy, not the script, is what flushes T1.
 - [ ] The `/api/changelog` POST still calls `revalidatePath('/')` and `revalidatePath('/changelog')`. Removing those re-introduces the "new changelog post doesn't show on the home banner" bug.
 - [ ] If the T2 wrappers in `src/db/queries/tunes.ts` are changed, re-check the effective revalidate of `/psalms/[id]` and `/tunes` (§3.5) — `prerender-manifest.json`'s `initialRevalidateSeconds` and the live `s-maxage` header are the two things to compare.
+- [ ] `scripts/deploy.sh` still purges the Cloudflare edge cache, and still does so **after** the PM2 restart. Removing the purge re-introduces the 2026-12-06 incident (every edge-cached page serves pre-deploy HTML whose chunks 404 → "Could not load this psalm"). Moving the purge **before** the restart is worse than removing it: the edge would re-fetch from an origin still serving the old build and re-cache the stale entry the purge was meant to remove.
+- [ ] The deploy still asserts that the origin reports the newly built `BUILD_ID` before purging (`/api/build-version`). That check is what makes the ordering safe rather than merely likely.
+- [ ] `scripts/purge-edge-cache.sh` still passes the Authorization header to `curl` on **stdin** (`curl --config -`) and not as a `-H` argument. `curl -H` puts the token in the process table, where any user on the VPS can read it with `ps`.
 
 ---
 
