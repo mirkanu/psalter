@@ -119,6 +119,7 @@ export function PsalmTopBar({
           return href ? (
             <Link
               href={href}
+              prefetch
               rel="prev"
               aria-label="Previous psalm"
               data-tour-target="prev-next"
@@ -189,6 +190,7 @@ export function PsalmTopBar({
           return href ? (
             <Link
               href={href}
+              prefetch
               rel="next"
               aria-label="Next psalm"
               data-tour-target="prev-next"

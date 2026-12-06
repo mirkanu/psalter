@@ -62,6 +62,7 @@ export function PsalmNav({ prev, next, suffix = '', psalms }: PsalmNavProps) {
   const prevMobile = prev ? (
     <Link
       href={hrefFor(prev)}
+      prefetch
       rel="prev"
       aria-label={`Previous psalm (Ps ${prevLabel})`}
       className={cn(
@@ -89,6 +90,7 @@ export function PsalmNav({ prev, next, suffix = '', psalms }: PsalmNavProps) {
   const prevDesktop = prev ? (
     <Link
       href={hrefFor(prev)}
+      prefetch
       rel="prev"
       aria-label={`Previous psalm (Ps ${prevLabel})`}
       className={cn(
@@ -147,6 +149,7 @@ export function PsalmNav({ prev, next, suffix = '', psalms }: PsalmNavProps) {
   const nextMobile = next ? (
     <Link
       href={hrefFor(next)}
+      prefetch
       rel="next"
       aria-label={`Next psalm (Ps ${nextLabel})`}
       className={cn(
@@ -174,6 +177,7 @@ export function PsalmNav({ prev, next, suffix = '', psalms }: PsalmNavProps) {
   const nextDesktop = next ? (
     <Link
       href={hrefFor(next)}
+      prefetch
       rel="next"
       aria-label={`Next psalm (Ps ${nextLabel})`}
       className={cn(
