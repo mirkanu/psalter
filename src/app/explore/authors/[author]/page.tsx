@@ -1,7 +1,7 @@
 export const dynamic = 'force-static'
 export const revalidate = false
 import { notFound } from "next/navigation"
-import Link from "next/link"
+import Link from '@/components/Link'
 import type { Metadata } from "next"
 import { fetchDistinctAuthors, fetchPsalmsByAuthor } from "@/db/queries/explore"
 import { Badge } from "@/components/ui/badge"

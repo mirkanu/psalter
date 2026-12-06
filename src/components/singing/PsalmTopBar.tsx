@@ -1,6 +1,6 @@
 'use client'
 import { useEffect, useLayoutEffect, useState, useTransition } from 'react'
-import Link from 'next/link'
+import Link from '@/components/Link'
 import { useRouter } from 'next/navigation'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -119,6 +119,7 @@ export function PsalmTopBar({
           return href ? (
             <Link
               href={href}
+              prefetch
               rel="prev"
               aria-label="Previous psalm"
               data-tour-target="prev-next"
@@ -189,6 +190,7 @@ export function PsalmTopBar({
           return href ? (
             <Link
               href={href}
+              prefetch
               rel="next"
               aria-label="Next psalm"
               data-tour-target="prev-next"
