@@ -85,6 +85,23 @@ The psalter is a **mobile-first** site. Always design + verify CSS at phone widt
 
 **The only supported deploy path is `bash scripts/deploy.sh`.** It builds into whichever build slot is *not* live (`.next` / `.next-build`, recorded in `data/live-dist-dir`), swaps the live slot, and restarts PM2. Never run `npm run build` directly against the live slot — `next build` wipes its dist dir, which destroys the running server's route manifests and 500s every dynamic route.
 
+**A deploy also purges the Cloudflare edge cache.** The Cloudflare cache rule for the T2 route families sets `edge_ttl` to a year with `mode: override_origin`, so the edge holds that HTML for a year no matter what the origin says — and the HTML references its JS chunks by content hash, which a slot swap replaces. Without a purge, the edge keeps serving pre-deploy HTML whose chunks 404, the client throws `ChunkLoadError`, and the visitor gets "Could not load this psalm" instead of the psalm. This happened live on 2026-12-06 during the PR #149 deploy.
+
+`scripts/deploy.sh` calls `scripts/purge-edge-cache.sh` for this. Three things about it are load-bearing:
+
+- **The purge runs *after* the PM2 restart**, and only after the deploy has checked that the origin reports the newly built `BUILD_ID` (via `/api/build-version`). The server reads its build slot from `data/live-dist-dir` at *process start*, so it keeps serving the previous build until PM2 restarts it. Purging earlier would let the edge re-fetch and re-cache the **old** build's HTML — re-creating the exact stale entry the purge was meant to remove.
+- **The purge is fail-loud.** If it fails, the deploy fails, and says so. The site is up but serving an error boundary to anyone whose page was cached, and that is worse than a deploy that stops and says why.
+- **The purge is prefix-scoped to `psalter.gsdlabs.dev/`** and never uses `purge_everything`. The zone hosts several other projects.
+
+The credential is `PSALTER_CF_CACHE_PURGE_TOKEN` (Cache Purge permission only, one zone), in `/home/services/.env.production` on the VPS. The purge script reads it from the environment and passes it to `curl` on **stdin** (`curl --config -`), never on a command line, because `curl -H` would put the token in the process table. To purge by hand:
+
+```sh
+set -a; . /home/services/.env.production; set +a
+bash scripts/purge-edge-cache.sh
+```
+
+Two things this does **not** fix, both tracked separately: the *browser* holds the same pre-deploy HTML (the cache rule's `browser_ttl` is also a year, and `override_origin` overwrites the origin's own `must-revalidate`), and the edge holds T2 HTML for a year even when the *content* changes rather than the code.
+
 `master` has gitleaks push protection with `enforce_admins: true`, so **direct pushes are rejected** — commit to a branch, open a PR, and merge.
 
 Production URL: `https://psalter.gsdlabs.dev` (Cloudflare Tunnel → PM2 `psalter` on port 3005).
