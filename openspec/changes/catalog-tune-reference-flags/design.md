@@ -75,6 +75,46 @@ set -a; . /home/services/.env.production; set +a
 npx tsx scripts/backfill-tune-reference-flags.ts
 ```
 
+## A deploy must re-read the database
+
+The backfill was applied to the local database at 20:50 on 2026-12-13, and the
+preview was rebuilt at 21:00. **The rebuilt `/tunes` page still had every
+flag false** — the filters returned zero results exactly as before, and the
+prerendered HTML carried `inPrcaPsalter:false` for all 170 tunes.
+
+The cause is Next's file-system cache. Under a build slot's `cache/` directory
+there are two different things:
+
+| | what it holds | worth keeping across a deploy? |
+|---|---|---|
+| `cache/` (Turbopack's) | compiled artefacts | yes — a cold build costs minutes |
+| `cache/fetch-cache` | the rows a query returned | **no** |
+
+`next build` preserves the whole `cache/` directory of a distDir, and
+`scripts/deploy.sh` additionally *seeds* the build slot's cache from the live
+slot's, so the warm compile cache follows the build. The data cache came along
+with it. The entry for `fetchAllTunes` — cached for 24 hours — was older than
+the backfill, so the build read the *pre-backfill* rows and prerendered the
+page from them.
+
+That makes the project guide's rule wrong as written: "when you change the
+database you must trigger a production redeploy, otherwise the ISR-cached
+routes keep serving the old content" — a redeploy was not enough, because the
+redeploy reused the stale cached rows.
+
+**So the deploy drops the data cache and keeps the compile cache.** In
+`scripts/deploy.sh`, after the seed:
+
+```sh
+rm -rf "$build_slot/cache/fetch-cache"
+```
+
+and in the preview's build step, the same line. The build then reads the
+database afresh, and the ISR pages are prerendered from the current rows.
+
+This matters for every future data change, not only this one: the deploy
+path is now honest about what it promises.
+
 ## Risks
 
 - **The flags change what the tune list shows.** 41 tunes become visible under
