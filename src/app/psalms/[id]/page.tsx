@@ -17,6 +17,8 @@ import { fetchTunesByMeter, fetchTuneMelismaStatus, fetchPsalmVersionTuneTiers, 
 import { SingingView } from '@/components/singing/SingingView'
 import { parseSlug, deriveVersionSlug, stripStar, slugToDisplayTitle } from '@/lib/psalm-slugs'
 import {
+  isFirstVersionLabel,
+  isSecondVersionLabel,
   resolveCanonicalVersion,
   resolveVersionForSlug,
 } from '@/lib/canonical-psalm-version'
@@ -174,8 +176,8 @@ export default async function PsalmPage({ params }: PageProps) {
 
   // Compute sibling version slugs (only for a/b psalms, not Psalm 119 range sections)
   const allVersionsSorted = psalm.psalmVersions.slice().sort((a, b) => a.id - b.id)
-  const hasABVersions = allVersionsSorted.some((v) => v.psalterNumber?.includes('First')) &&
-    allVersionsSorted.some((v) => v.psalterNumber?.includes('Second'))
+  const hasABVersions = allVersionsSorted.some((v) => isFirstVersionLabel(v.psalterNumber)) &&
+    allVersionsSorted.some((v) => isSecondVersionLabel(v.psalterNumber))
   const versionSiblings: { slug: string; displayLabel: string; isCurrent: boolean }[] =
     hasABVersions
       ? allVersionsSorted

@@ -15,7 +15,8 @@ import { deriveTuneJpgPages } from '@/lib/tune-jpg-urls'
 import { tuneNameToSlug } from '@/lib/tune-slug'
 import { deriveVersionSlug, stripStar } from '@/lib/psalm-slugs'
 import {
-  isRecommendedVersionLabel,
+  isFirstVersionLabel,
+  isSecondVersionLabel,
   resolveCanonicalVersion,
 } from '@/lib/canonical-psalm-version'
 import { stripDoubleMeterSuffix } from '@/lib/meter-abbrev'
@@ -58,9 +59,18 @@ export default async function PrecentSingPage({ params }: PageProps) {
   // Bug 2 (quick task 260717-mwv): drives the "please select a tune, this
   // versification is not recommended" messaging in SingingView when no tune
   // is active yet.
-  const isRecommendedVersion = sortedVersions.length <= 1
-    ? true
-    : isRecommendedVersionLabel(activeVersion?.psalterNumber)
+  //
+  // "Recommended" here means "this is the psalm's canonical versification",
+  // exactly as on the psalm page — not "this label happens to carry the word
+  // Recommended". The two differ in two cases: a psalm whose versifications
+  // carry no marker (the canonical one is still the canonical one), and a
+  // psalm with no versifications at all — Psalm 119's verse-range sections,
+  // which are parts of one text, not alternatives to each other, and were
+  // flagged "not recommended" here for every one of the 22 sections.
+  const isRecommendedVersion =
+    sortedVersions.length <= 1 ||
+    canonicalVersion == null ||
+    canonicalVersion.id === activeVersion?.id
 
   // Derive primary tune from the active version
   const rawTune =
@@ -137,8 +147,8 @@ export default async function PrecentSingPage({ params }: PageProps) {
   const versePartLabel = rangeMatch ? rangeMatch[1] : null
 
   const allVersionsSorted = psalm.psalmVersions.slice().sort((a, b) => a.id - b.id)
-  const hasABVersions = allVersionsSorted.some((v) => v.psalterNumber?.includes('First')) &&
-    allVersionsSorted.some((v) => v.psalterNumber?.includes('Second'))
+  const hasABVersions = allVersionsSorted.some((v) => isFirstVersionLabel(v.psalterNumber)) &&
+    allVersionsSorted.some((v) => isSecondVersionLabel(v.psalterNumber))
   const versionSiblings: { slug: string; displayLabel: string; isCurrent: boolean }[] =
     hasABVersions
       ? allVersionsSorted

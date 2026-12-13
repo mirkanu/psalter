@@ -1,14 +1,15 @@
 import { describe, it, expect } from 'vitest'
 import { db } from '@/db'
 import { sql } from 'drizzle-orm'
-import { fetchMessianicPsalms, fetchPsalmsByAuthor } from './explore'
+import {
+  fetchMessianicPsalms,
+  fetchPsalmsByAuthor,
+  IS_VERSIFICATION,
+  IS_RECOMMENDED_VERSIFICATION,
+} from './explore'
 import { psalms, psalmVersions } from '@/db/schema'
 import { eq } from 'drizzle-orm'
-import {
-  RECOMMENDED_LABEL_PATTERN,
-  VERSIFICATION_LABEL_PATTERN,
-  resolveCanonicalVersion,
-} from '@/lib/canonical-psalm-version'
+import { resolveCanonicalVersion } from '@/lib/canonical-psalm-version'
 
 /**
  * The explore surfaces present one entry per psalm, and that entry has to be
@@ -177,8 +178,8 @@ describe('the SQL ordering and the TypeScript rule are the same rule', () => {
       FROM psalms p
       LEFT JOIN psalm_versions pv ON pv.psalm_id = p.id
       ORDER BY p.id,
-        (pv.psalter_number LIKE ${VERSIFICATION_LABEL_PATTERN}) DESC NULLS LAST,
-        (pv.psalter_number LIKE ${RECOMMENDED_LABEL_PATTERN}) DESC NULLS LAST,
+        ${IS_VERSIFICATION} DESC NULLS LAST,
+        ${IS_RECOMMENDED_VERSIFICATION} DESC NULLS LAST,
         pv.id
     `)
 

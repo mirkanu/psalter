@@ -56,6 +56,16 @@ export const VERSIFICATION_MARKER = 'Version'
 /** The same marker as a SQL pattern. */
 export const VERSIFICATION_LABEL_PATTERN = `%${VERSIFICATION_MARKER}%`
 
+/**
+ * The shape of a verse-range section label: "119:1-8 (1)".
+ *
+ * A section is not a versification, even if its label happens to contain the
+ * word "Version" — so the SQL rule has to exclude section-shaped labels
+ * explicitly, exactly as the TypeScript classifier does. Expressed as a
+ * Postgres regular expression (bound as a parameter, never interpolated).
+ */
+export const SECTION_LABEL_REGEX = '^\\d+:\\d+-\\d+'
+
 /** The minimum a version row needs for this module to reason about it. */
 export interface PsalmVersionLike {
   id: number
@@ -76,10 +86,18 @@ export function classifyVersionLabel(
 ): VersionLabelKind {
   if (!psalterNumber) return 'plain'
   const label = psalterNumber.trim()
-  if (/^\d+:\d+-\d+/.test(label)) return 'section'
+  if (SECTION_LABEL_RE.test(label)) return 'section'
   if (label.includes(VERSIFICATION_MARKER)) return 'versification'
   return 'plain'
 }
+
+/**
+ * The section shape as a JavaScript regular expression — the same shape as
+ * {@link SECTION_LABEL_REGEX}, which is the same shape as a SQL `~` pattern.
+ * One shape, three spellings, so the TypeScript classifier and the SQL rule
+ * cannot drift apart.
+ */
+const SECTION_LABEL_RE = new RegExp(SECTION_LABEL_REGEX)
 
 /**
  * Is this versification the recommended one?
