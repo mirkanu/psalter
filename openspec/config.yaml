@@ -18,7 +18,15 @@ context: |
   service instantly and follow live-rendered tune notation with the lyrics
   beneath the notes.
 
-  Live at **https://psalter.gsdlabs.dev**.
+  Live at **https://psalter.cprc.co.uk** — the congregation's own hostname,
+  served through the `cprc.co.uk` Cloudflare zone. The former
+  `psalter.gsdlabs.dev` is retired and 301s to it.
+
+  That zone runs `security_level = medium`, so Cloudflare challenges clients
+  that do not look like a browser. Real browsers are served normally; a
+  Playwright script must launch Chromium with a platform-consistent Chrome
+  user agent and `--disable-blink-features=AutomationControlled` to get
+  through. See `AGENTS.md`.
 
   ## Stack
 
