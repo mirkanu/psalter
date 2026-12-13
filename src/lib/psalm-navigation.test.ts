@@ -1,5 +1,8 @@
 import { describe, it, expect } from 'vitest'
-import { buildOrderedSlugsFromRows } from './psalm-navigation-order'
+import {
+  buildOrderedSlugsFromRows,
+  getNeighborsFromOrdered,
+} from './psalm-navigation-order'
 
 /**
  * The ordering rule, tested as the pure function it is.
@@ -113,5 +116,68 @@ describe('buildOrderedSlugsFromRows', () => {
     const { ordered } = buildOrderedSlugsFromRows(rows)
     expect(ordered).toHaveLength(150 + 21)
     expect(new Set(ordered).size).toBe(ordered.length)
+  })
+})
+
+describe('getNeighborsFromOrdered', () => {
+  const rows = [
+    row(44, 50, '44'),
+    ...PSALM_45,
+    row(46, 60, '46'),
+  ]
+
+  it('steps from one psalm to the next', () => {
+    const { ordered, numericToCanonical } = buildOrderedSlugsFromRows(rows)
+    expect(getNeighborsFromOrdered(ordered, numericToCanonical, '44').next).toBe('45b')
+    expect(getNeighborsFromOrdered(ordered, numericToCanonical, '45b').next).toBe('46')
+    expect(getNeighborsFromOrdered(ordered, numericToCanonical, '45b').prev).toBe('44')
+  })
+
+  it('the bare numeric slug of a multi-version psalm resolves to its canonical stop', () => {
+    const { ordered, numericToCanonical } = buildOrderedSlugsFromRows(rows)
+    expect(getNeighborsFromOrdered(ordered, numericToCanonical, '45')).toEqual({
+      prev: '44',
+      next: '46',
+    })
+  })
+
+  it('the non-canonical versification steps to the neighbouring psalms, not to the other text', () => {
+    // A visitor reading the First Version of Psalm 45 is reading Psalm 45;
+    // "next psalm" means Psalm 46. The other text is not a stop.
+    const { ordered, numericToCanonical } = buildOrderedSlugsFromRows(rows)
+    expect(getNeighborsFromOrdered(ordered, numericToCanonical, '45a')).toEqual({
+      prev: '44',
+      next: '46',
+    })
+  })
+
+  it('has no neighbour at the ends of the book', () => {
+    const { ordered, numericToCanonical } = buildOrderedSlugsFromRows([
+      row(1, 10, '1'),
+      ...PSALM_45,
+      row(150, 200, '150'),
+    ])
+    expect(getNeighborsFromOrdered(ordered, numericToCanonical, '1').prev).toBeNull()
+    expect(getNeighborsFromOrdered(ordered, numericToCanonical, '150').next).toBeNull()
+  })
+
+  it('has no neighbours for a slug that is not a psalm', () => {
+    const { ordered, numericToCanonical } = buildOrderedSlugsFromRows(rows)
+    expect(getNeighborsFromOrdered(ordered, numericToCanonical, 'not-a-psalm')).toEqual({
+      prev: null,
+      next: null,
+    })
+  })
+
+  it("Psalm 119's sections are all steps", () => {
+    const rows119 = [
+      row(118, 10, '118'),
+      ...PSALM_119,
+      row(120, 30, '120'),
+    ]
+    const { ordered, numericToCanonical } = buildOrderedSlugsFromRows(rows119)
+    expect(getNeighborsFromOrdered(ordered, numericToCanonical, '119-1-8').prev).toBe('118')
+    expect(getNeighborsFromOrdered(ordered, numericToCanonical, '119-1-8').next).toBe('119-9-16')
+    expect(getNeighborsFromOrdered(ordered, numericToCanonical, '119-17-24').next).toBe('120')
   })
 })

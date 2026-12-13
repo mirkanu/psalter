@@ -2,7 +2,10 @@ import 'server-only'
 import { db } from '@/db'
 import { psalms, psalmVersions } from '@/db/schema'
 import { asc, eq } from 'drizzle-orm'
-import { buildOrderedSlugsFromRows } from '@/lib/psalm-navigation-order'
+import {
+  buildOrderedSlugsFromRows,
+  getNeighborsFromOrdered,
+} from '@/lib/psalm-navigation-order'
 
 /**
  * Builds the canonical ordered list of psalm slugs used for prev/next navigation.
@@ -58,20 +61,5 @@ export async function getPsalmNeighbors(
   slug: string,
 ): Promise<{ prev: string | null; next: string | null }> {
   const { ordered, numericToCanonical } = await buildOrderedSlugs()
-
-  let idx = ordered.indexOf(slug)
-  if (idx === -1) {
-    // Backward-compat: bare numeric slug for a multi-version psalm
-    const asNum = parseInt(slug, 10)
-    if (Number.isFinite(asNum)) {
-      const canonical = numericToCanonical.get(asNum)
-      if (canonical) idx = ordered.indexOf(canonical)
-    }
-  }
-  if (idx === -1) return { prev: null, next: null }
-
-  return {
-    prev: idx > 0 ? ordered[idx - 1] : null,
-    next: idx < ordered.length - 1 ? ordered[idx + 1] : null,
-  }
+  return getNeighborsFromOrdered(ordered, numericToCanonical, slug)
 }

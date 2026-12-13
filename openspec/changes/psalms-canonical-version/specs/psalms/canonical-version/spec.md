@@ -51,6 +51,12 @@ A surface that presents one entry for a psalm — its first line, its meter, its
 - **WHEN** a surface lists psalms
 - **THEN** a psalm with two versifications appears once, not twice
 
+#### Scenario: A search result presents a match, not the psalm
+
+- **WHEN** a search matches a verse of one versification of a psalm
+- **THEN** the result shows that versification's own first line, meter and snippet together
+- **AND** it does not mix the canonical versification's first line with another versification's snippet
+
 ### Requirement: Navigation steps over psalms, not versifications
 
 The prev/next navigation SHALL offer one stop per psalm. The stop for a psalm with two versifications SHALL be its canonical versification. The non-canonical versification SHALL NOT be a navigation stop, and SHALL remain reachable by its own URL.

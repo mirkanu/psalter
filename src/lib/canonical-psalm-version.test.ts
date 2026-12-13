@@ -1,5 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import {
+  classifyVersionLabel,
+  isFirstVersionLabel,
+  isSecondVersionLabel,
   RECOMMENDED_LABEL_PATTERN,
   RECOMMENDED_MARKER,
   isRecommendedVersionLabel,
@@ -173,5 +176,40 @@ describe('the SQL pattern matches the marker the rule uses', () => {
     expect(likeAsRegex.test('6 (First Version, Recommended)')).toBe(true)
     expect(likeAsRegex.test('45 (First Version)')).toBe(false)
     expect(likeAsRegex.test('23')).toBe(false)
+  })
+})
+
+describe('classifyVersionLabel', () => {
+  it('recognises the three label shapes in the data', () => {
+    expect(classifyVersionLabel('23')).toBe('plain')
+    expect(classifyVersionLabel('45 (First Version)')).toBe('versification')
+    expect(classifyVersionLabel('45 (Second Version, Recommended)')).toBe('versification')
+    expect(classifyVersionLabel('119:1-8 (1)')).toBe('section')
+  })
+
+  it('treats a missing label as plain', () => {
+    expect(classifyVersionLabel(null)).toBe('plain')
+    expect(classifyVersionLabel(undefined)).toBe('plain')
+    expect(classifyVersionLabel('')).toBe('plain')
+  })
+
+  it('agrees with the specialised classifiers', () => {
+    for (const label of ['23', '45 (First Version)', '119:1-8 (1)', null]) {
+      const kind = classifyVersionLabel(label)
+      expect(isVersificationLabel(label)).toBe(kind === 'versification')
+      expect(isVerseRangeSection(label)).toBe(kind === 'section')
+    }
+  })
+})
+
+describe('isFirstVersionLabel / isSecondVersionLabel', () => {
+  it('recognise the two versifications', () => {
+    expect(isFirstVersionLabel('45 (First Version)')).toBe(true)
+    expect(isFirstVersionLabel('45 (First Version, Recommended)')).toBe(true)
+    expect(isFirstVersionLabel('45 (Second Version)')).toBe(false)
+    expect(isSecondVersionLabel('45 (Second Version)')).toBe(true)
+    expect(isSecondVersionLabel('45 (First Version)')).toBe(false)
+    expect(isFirstVersionLabel('23')).toBe(false)
+    expect(isSecondVersionLabel(null)).toBe(false)
   })
 })

@@ -31,8 +31,6 @@ export function buildOrderedSlugsFromRows(rows: PsalmNavRow[]): OrderedSlugs {
   const byPsalm = new Map<number, PsalmNavRow[]>()
   for (const row of rows) {
     if (row.psalmId == null) continue
-    // A psalm with no versification row has nothing to make a slug from.
-    if (row.versionId == null) continue
     const group = byPsalm.get(row.psalmId)
     if (group) group.push(row)
     else byPsalm.set(row.psalmId, [row])
@@ -59,7 +57,12 @@ export function buildOrderedSlugsFromRows(rows: PsalmNavRow[]): OrderedSlugs {
       : versions
 
     for (const row of chosen) {
-      const rawLabel = deriveVersionSlug(psalmId, row.psalterNumber, isMulti)
+      // A psalm with no versification row at all still gets a stop: its
+      // bare number.
+      const rawLabel =
+        row.versionId == null
+          ? String(psalmId)
+          : deriveVersionSlug(psalmId, row.psalterNumber, isMulti)
       const slug = stripStar(rawLabel)
       if (seen.has(slug)) continue
       seen.add(slug)
@@ -71,4 +74,36 @@ export function buildOrderedSlugsFromRows(rows: PsalmNavRow[]): OrderedSlugs {
   }
 
   return { ordered, numericToCanonical }
+}
+
+/**
+ * The neighbours of a slug in the ordered list.
+ *
+ * A slug that is not a stop — the bare numeric form of a multi-version psalm
+ * ("45"), or a versification that is not the canonical one ("45a") — resolves
+ * to the psalm's canonical stop, so that a visitor on either of them steps to
+ * the neighbouring *psalms* rather than to the other versification of the one
+ * they are reading.
+ */
+export function getNeighborsFromOrdered(
+  ordered: readonly string[],
+  numericToCanonical: ReadonlyMap<number, string>,
+  slug: string,
+): { prev: string | null; next: string | null } {
+  let idx = ordered.indexOf(slug)
+  if (idx === -1) {
+    // Backward-compat: bare numeric slug for a multi-version psalm, or a
+    // versification that is not the canonical one.
+    const asNum = parseInt(slug, 10)
+    if (Number.isFinite(asNum)) {
+      const canonical = numericToCanonical.get(asNum)
+      if (canonical) idx = ordered.indexOf(canonical)
+    }
+  }
+  if (idx === -1) return { prev: null, next: null }
+
+  return {
+    prev: idx > 0 ? ordered[idx - 1] : null,
+    next: idx < ordered.length - 1 ? ordered[idx + 1] : null,
+  }
 }

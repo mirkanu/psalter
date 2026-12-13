@@ -14,6 +14,10 @@ import { PrecentingBar } from '@/components/precent/PrecentingBar'
 import { deriveTuneJpgPages } from '@/lib/tune-jpg-urls'
 import { tuneNameToSlug } from '@/lib/tune-slug'
 import { deriveVersionSlug, stripStar } from '@/lib/psalm-slugs'
+import {
+  isRecommendedVersionLabel,
+  resolveCanonicalVersion,
+} from '@/lib/canonical-psalm-version'
 import { stripDoubleMeterSuffix } from '@/lib/meter-abbrev'
 
 interface PageProps {
@@ -40,18 +44,23 @@ export default async function PrecentSingPage({ params }: PageProps) {
   const psalm = await fetchPsalmDetail(item.psalmId)
   if (!psalm) notFound()
 
-  // Active version selection — prefer psalmVersionId if set (e.g. version b from paste), else first
+  // Active version selection — prefer psalmVersionId if set (e.g. version b
+  // from paste), else the psalm's canonical (recommended) versification. The
+  // fallback used to be the first version by id, which for half the
+  // multi-version psalms is the text the Church did NOT recommend.
+  // A precentor's explicit choice is never rewritten.
   const sortedVersions = psalm.psalmVersions.slice().sort((a, b) => a.id - b.id)
+  const canonicalVersion = resolveCanonicalVersion(sortedVersions)
   const activeVersion = (item.psalmVersionId
-    ? sortedVersions.find((v) => v.id === item.psalmVersionId) ?? sortedVersions[0]
-    : sortedVersions[0]) ?? null
+    ? sortedVersions.find((v) => v.id === item.psalmVersionId) ?? canonicalVersion ?? sortedVersions[0]
+    : canonicalVersion ?? sortedVersions[0]) ?? null
 
   // Bug 2 (quick task 260717-mwv): drives the "please select a tune, this
   // versification is not recommended" messaging in SingingView when no tune
   // is active yet.
   const isRecommendedVersion = sortedVersions.length <= 1
     ? true
-    : (activeVersion?.psalterNumber?.includes('Recommended') ?? false)
+    : isRecommendedVersionLabel(activeVersion?.psalterNumber)
 
   // Derive primary tune from the active version
   const rawTune =

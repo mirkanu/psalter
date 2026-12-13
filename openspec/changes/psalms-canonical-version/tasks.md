@@ -41,3 +41,17 @@
 - [ ] 6.1 Open a PR against `master`, referencing issues #113 and #115, with the verification above in the body.
 - [ ] 6.2 Merge, delete the branch, archive this change (which writes `openspec/specs/psalms/canonical-version/spec.md`), and comment the outcome on both issues.
 - [ ] 6.3 Deploy to production **only after the operator has tested it on the preview** (`AGENTS.md`, "Preview first"), and confirm the edge cache is purged so `/explore/messianic` stops serving the old versification.
+
+## 7. From the review
+
+- [x] 7.1 The **Study tab** (`/psalms/[id]/study`) resolved a bare slug to the first version by id, so the two halves of the same psalm page could show different texts. It now uses the same resolver.
+- [x] 7.2 The **precenting fallback** (a set item with no recorded `psalm_version_id`) resolved to the first version by id. It now uses the rule. An explicit precentor's choice is still never rewritten.
+- [x] 7.3 `isRecommendedVersion` meant "the label says Recommended" rather than "this is the canonical versification", so a psalm whose versifications carry no marker showed the canonical text and called it not recommended — and Psalm 119's sections were flagged "not recommended" at all. It now means "is the canonical versification".
+- [x] 7.4 The version switcher lost its current-version highlight on the bare numeric slug. It now marks the versification actually in hand.
+- [x] 7.5 The **SQL** was a re-derived rule: it ordered over all rows, the TypeScript over versification rows. The SQL now expresses the same rule (a versification beats a non-versification, then the recommended one wins, then the lowest version id), and a test asserts the two agree for every psalm in the book.
+- [x] 7.6 `getPsalmNeighbors` was untested. The neighbour lookup is now a pure function (`getNeighborsFromOrdered`) and is tested, including the non-canonical versification, the bare numeric slug, and Psalm 119's sections.
+- [x] 7.7 A psalm with no versification row was dropped from the navigation entirely. It keeps its bare-number stop.
+- [x] 7.8 The `First`/`Second` discriminator was duplicated between `psalm-slugs.ts` and the new module. The module now owns the label space — `classifyVersionLabel` — and both use it.
+- [x] 7.9 `fetchPsalmsByMeter` kept an arbitrary first row per psalm with no `ORDER BY`. It now uses the rule.
+- [x] 7.10 The psalm's OpenGraph image used the first version's first line. It now uses the canonical one.
+- [x] 7.11 The audit task 2.3 asked for a list of the surfaces that deliberately do not follow the rule. It is in `design.md`, with the reason for each.

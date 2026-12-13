@@ -12,6 +12,10 @@ import { fetchNavesTopicsWithCounts, fetchAllTopicsWithCounts } from '@/db/queri
 import { PsalmTabs } from '@/components/PsalmTabs'
 import { PsalmNav } from '@/components/PsalmNav'
 import { parseSlug, deriveVersionSlug, stripStar, slugToDisplayTitle } from '@/lib/psalm-slugs'
+import {
+  isRecommendedVersionLabel,
+  resolveVersionForSlug,
+} from '@/lib/canonical-psalm-version'
 import { buildNavesSlugMap } from '@/lib/naves-slugs'
 import { buildTopicSlugMap } from '@/lib/topic-slugs'
 import { getPsalmNeighbors } from '@/lib/psalm-navigation'
@@ -75,25 +79,17 @@ export default async function PsalmStudyPage({ params }: PageProps) {
   const psalm = await fetchPsalmDetail(psalmId)
   if (!psalm) notFound()
 
+  // The same resolution the Sing tab uses: a slug with no versification in
+  // it resolves to the psalm's canonical (recommended) versification. It
+  // used to resolve to the first version by id, which for half the
+  // multi-version psalms is the text the Church did NOT recommend — so the
+  // two halves of the same psalm page could show different texts.
   const sortedVersions = psalm.psalmVersions.slice().sort((a, b) => a.id - b.id)
-  let activeVersion = sortedVersions[0] ?? null
-  if (versionLetter === 'a') {
-    activeVersion =
-      psalm.psalmVersions.find((v) => v.psalterNumber?.includes('First')) ??
-      sortedVersions[0] ??
-      null
-  } else if (versionLetter === 'b') {
-    activeVersion =
-      psalm.psalmVersions.find((v) => v.psalterNumber?.includes('Second')) ??
-      sortedVersions[1] ??
-      sortedVersions[0] ??
-      null
-  } else if (verseRange) {
-    activeVersion =
-      psalm.psalmVersions.find((v) => v.psalterNumber?.includes(`${psalmId}:${verseRange}`)) ??
-      sortedVersions[0] ??
-      null
-  }
+  const activeVersion = resolveVersionForSlug(sortedVersions, {
+    psalmId,
+    versionLetter,
+    verseRange,
+  })
 
   // Derived from the RESOLVED activeVersion's own psalterNumber, not the raw
   // URL slug — a bare "119" slug (no explicit range) still resolves
@@ -112,7 +108,7 @@ export default async function PsalmStudyPage({ params }: PageProps) {
   let recommendedVersionSlug: string | null = null
   if (isPlaceholderTune && psalm.psalmVersions.length > 1) {
     const recVersion = psalm.psalmVersions.find(
-      (v) => v.psalterNumber?.includes('Recommended') && v.id !== activeVersion?.id,
+      (v) => isRecommendedVersionLabel(v.psalterNumber) && v.id !== activeVersion?.id,
     )
     if (recVersion) {
       const rawLabel = deriveVersionSlug(psalmId, recVersion.psalterNumber, true)

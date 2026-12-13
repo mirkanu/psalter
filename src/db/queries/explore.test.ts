@@ -4,7 +4,11 @@ import { sql } from 'drizzle-orm'
 import { fetchMessianicPsalms, fetchPsalmsByAuthor } from './explore'
 import { psalms, psalmVersions } from '@/db/schema'
 import { eq } from 'drizzle-orm'
-import { resolveCanonicalVersion } from '@/lib/canonical-psalm-version'
+import {
+  RECOMMENDED_LABEL_PATTERN,
+  VERSIFICATION_LABEL_PATTERN,
+  resolveCanonicalVersion,
+} from '@/lib/canonical-psalm-version'
 
 /**
  * The explore surfaces present one entry per psalm, and that entry has to be
@@ -157,5 +161,70 @@ describe('the data the rule depends on', () => {
     const recommended = rows.find((r) => r.psalterNumber?.includes('Recommended'))
     expect(recommended?.psalterNumber).toBe('45 (Second Version, Recommended)')
     expect(recommended?.meter).toBe('SM')
+  })
+})
+
+describe('the SQL ordering and the TypeScript rule are the same rule', () => {
+  // The explore queries express the rule in SQL; the module expresses it in
+  // TypeScript. They must never disagree — that is what "one rule, in one
+  // module" means in practice.
+  it('picks the same versification for every psalm in the book', async () => {
+    const sqlRows = await db.execute(sql`
+      SELECT DISTINCT ON (p.id)
+        p.id AS "psalmId",
+        pv.id AS "versionId",
+        pv.psalter_number AS "psalterNumber"
+      FROM psalms p
+      LEFT JOIN psalm_versions pv ON pv.psalm_id = p.id
+      ORDER BY p.id,
+        (pv.psalter_number LIKE ${VERSIFICATION_LABEL_PATTERN}) DESC NULLS LAST,
+        (pv.psalter_number LIKE ${RECOMMENDED_LABEL_PATTERN}) DESC NULLS LAST,
+        pv.id
+    `)
+
+    const all = await db
+      .select({
+        psalmId: psalmVersions.psalmId,
+        versionId: psalmVersions.id,
+        psalterNumber: psalmVersions.psalterNumber,
+      })
+      .from(psalmVersions)
+      .orderBy(psalmVersions.psalmId, psalmVersions.id)
+
+    const byPsalm = new Map<
+      number,
+      { id: number; psalterNumber: string | null }[]
+    >()
+    for (const row of all) {
+      if (row.psalmId == null) continue
+      const group = byPsalm.get(row.psalmId)
+      const version = { id: row.versionId, psalterNumber: row.psalterNumber }
+      if (group) group.push(version)
+      else byPsalm.set(row.psalmId, [version])
+    }
+
+    const sqlChoice = new Map<number, number>()
+    for (const row of sqlRows as unknown as Array<{
+      psalmId: number
+      versionId: number | null
+    }>) {
+      sqlChoice.set(row.psalmId, row.versionId as number)
+    }
+
+    expect(sqlChoice.size).toBe(byPsalm.size)
+
+    for (const [psalmId, versions] of byPsalm) {
+      const canonical = resolveCanonicalVersion(versions)
+      if (!canonical) {
+        // No versifications: the SQL keeps the lowest version id.
+        const lowest = versions.reduce((a, b) => (b.id < a.id ? b : a))
+        expect(sqlChoice.get(psalmId)).toBe(lowest.id)
+        continue
+      }
+      expect(
+        sqlChoice.get(psalmId),
+        `psalm ${psalmId}: SQL chose ${sqlChoice.get(psalmId)}, the rule chose ${canonical.id}`,
+      ).toBe(canonical.id)
+    }
   })
 })

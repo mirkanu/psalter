@@ -17,7 +17,7 @@ import { fetchTunesByMeter, fetchTuneMelismaStatus, fetchPsalmVersionTuneTiers, 
 import { SingingView } from '@/components/singing/SingingView'
 import { parseSlug, deriveVersionSlug, stripStar, slugToDisplayTitle } from '@/lib/psalm-slugs'
 import {
-  isRecommendedVersionLabel,
+  resolveCanonicalVersion,
   resolveVersionForSlug,
 } from '@/lib/canonical-psalm-version'
 import { deriveTuneJpgPages } from '@/lib/tune-jpg-urls'
@@ -88,7 +88,7 @@ export default async function PsalmPage({ params }: PageProps) {
   // An explicit versification in the URL still wins: "/psalms/45a" is the
   // First Version whatever the recommendation says.
   const sortedVersions = psalm.psalmVersions.slice().sort((a, b) => a.id - b.id)
-  let activeVersion = resolveVersionForSlug(sortedVersions, {
+  const activeVersion = resolveVersionForSlug(sortedVersions, {
     psalmId,
     versionLetter,
     verseRange,
@@ -97,9 +97,18 @@ export default async function PsalmPage({ params }: PageProps) {
   // Bug 2 (quick task 260717-mwv): drives the "please select a tune, this
   // versification is not recommended" messaging in SingingView when no tune
   // is active yet.
-  const isRecommendedVersion = sortedVersions.length <= 1
-    ? true
-    : isRecommendedVersionLabel(activeVersion?.psalterNumber)
+  //
+  // "Recommended" here means "this is the psalm's canonical versification",
+  // not "this label happens to carry the word Recommended". The two differ in
+  // two cases: a psalm whose versifications carry no marker (the canonical one
+  // is still the canonical one), and a psalm with no versifications at all —
+  // Psalm 119's verse-range sections, which used to be flagged "not
+  // recommended" and are not alternatives to each other at all.
+  const canonicalVersion = resolveCanonicalVersion(sortedVersions)
+  const isRecommendedVersion =
+    sortedVersions.length <= 1 ||
+    canonicalVersion == null ||
+    canonicalVersion.id === activeVersion?.id
 
   // Derive primary tune from the active version
   const rawTune =
@@ -178,7 +187,10 @@ export default async function PsalmPage({ params }: PageProps) {
             return {
               slug: siblingSlug,
               displayLabel: rawLabel, // e.g. "55a*" or "55b"
-              isCurrent: siblingSlug === slug,
+              // "Current" is the versification being shown, not the URL. On
+              // the bare numeric slug ("/psalms/45") the versification in
+              // hand is the canonical one, so that is what is marked.
+              isCurrent: v.id === activeVersion?.id,
             }
           })
           .filter((x): x is { slug: string; displayLabel: string; isCurrent: boolean } => x !== null)

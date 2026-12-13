@@ -15,7 +15,10 @@ import {
   verseNavesTopicEntries,
   creedalReferences,
 } from "@/db/schema"
-import { RECOMMENDED_LABEL_PATTERN } from "@/lib/canonical-psalm-version"
+import {
+  RECOMMENDED_LABEL_PATTERN,
+  VERSIFICATION_LABEL_PATTERN,
+} from "@/lib/canonical-psalm-version"
 
 // --- Topics (Themes) ---
 
@@ -53,6 +56,12 @@ export const fetchWhenYouTopics = cache(async function fetchWhenYouTopics() {
 // The row kept is the psalm's CANONICAL versification — the recommended one —
 // (see src/lib/canonical-psalm-version.ts). It used to be the lowest version id,
 // which is the wrong text for half the multi-version psalms.
+//
+// The ordering below IS the rule, in SQL: a versification beats a non-versification
+// (so Psalm 119's sections are never confused with alternatives), then the
+// recommended one beats the rest, then the lowest version id breaks the tie.
+// The two LIKE patterns come from the same module as the TypeScript rule, and a
+// test asserts the two agree.
 export const fetchPsalmsByTopic = cache(async function fetchPsalmsByTopic(topicId: number) {
   const rows = await db.execute(sql`
     SELECT DISTINCT ON (p.id)
@@ -63,7 +72,10 @@ export const fetchPsalmsByTopic = cache(async function fetchPsalmsByTopic(topicI
     JOIN psalms p ON p.id = pt.psalm_id
     LEFT JOIN psalm_versions pv ON pv.psalm_id = p.id
     WHERE pt.topic_id = ${topicId}
-    ORDER BY p.id, (pv.psalter_number LIKE ${RECOMMENDED_LABEL_PATTERN}) DESC NULLS LAST, pv.id
+    ORDER BY p.id,
+      (pv.psalter_number LIKE ${VERSIFICATION_LABEL_PATTERN}) DESC NULLS LAST,
+      (pv.psalter_number LIKE ${RECOMMENDED_LABEL_PATTERN}) DESC NULLS LAST,
+      pv.id
   `)
   return rows as unknown as Array<{ id: number; firstLine: string | null; meter: string | null }>
 })
@@ -101,6 +113,7 @@ export const fetchPsalmsByNavesTopic = cache(async function fetchPsalmsByNavesTo
 // For the /explore/naves/[slug] detail page — returns psalm rows for display
 // WR-07: use DISTINCT ON (p.id) to guarantee one row per psalm (not one per version)
 // The row kept is the psalm's CANONICAL versification — the recommended one.
+// The ordering is the rule; see fetchPsalmsByTopic above for the explanation.
 export const fetchPsalmDetailsByNavesTopic = cache(async function fetchPsalmDetailsByNavesTopic(topicId: number) {
   const rows = await db.execute(sql`
     SELECT DISTINCT ON (p.id)
@@ -112,7 +125,10 @@ export const fetchPsalmDetailsByNavesTopic = cache(async function fetchPsalmDeta
     JOIN psalms p ON p.id = v.psalm_id
     LEFT JOIN psalm_versions pv ON pv.psalm_id = p.id
     WHERE vnt.naves_topic_id = ${topicId}
-    ORDER BY p.id, (pv.psalter_number LIKE ${RECOMMENDED_LABEL_PATTERN}) DESC NULLS LAST, pv.id
+    ORDER BY p.id,
+      (pv.psalter_number LIKE ${VERSIFICATION_LABEL_PATTERN}) DESC NULLS LAST,
+      (pv.psalter_number LIKE ${RECOMMENDED_LABEL_PATTERN}) DESC NULLS LAST,
+      pv.id
   `)
   return rows as unknown as Array<{ id: number; firstLine: string | null; meter: string | null }>
 })
@@ -123,6 +139,12 @@ export const fetchPsalmDetailsByNavesTopic = cache(async function fetchPsalmDeta
 // The row kept is the psalm's CANONICAL versification — the recommended one —
 // (see src/lib/canonical-psalm-version.ts). It used to be the lowest version id,
 // which is the wrong text for half the multi-version psalms.
+//
+// The ordering below IS the rule, in SQL: a versification beats a non-versification
+// (so Psalm 119's sections are never confused with alternatives), then the
+// recommended one beats the rest, then the lowest version id breaks the tie.
+// The two LIKE patterns come from the same module as the TypeScript rule, and a
+// test asserts the two agree.
 export const fetchMessianicPsalms = cache(async function fetchMessianicPsalms() {
   const rows = await db.execute(sql`
     SELECT DISTINCT ON (mp.psalm_id)
@@ -132,7 +154,10 @@ export const fetchMessianicPsalms = cache(async function fetchMessianicPsalms() 
       pv.meter
     FROM messianic_psalms mp
     LEFT JOIN psalm_versions pv ON pv.psalm_id = mp.psalm_id
-    ORDER BY mp.psalm_id, (pv.psalter_number LIKE ${RECOMMENDED_LABEL_PATTERN}) DESC NULLS LAST, pv.id
+    ORDER BY mp.psalm_id,
+      (pv.psalter_number LIKE ${VERSIFICATION_LABEL_PATTERN}) DESC NULLS LAST,
+      (pv.psalter_number LIKE ${RECOMMENDED_LABEL_PATTERN}) DESC NULLS LAST,
+      pv.id
   `)
   return rows as unknown as Array<{
     psalmId: number
@@ -159,6 +184,12 @@ export async function fetchDistinctAuthors() {
 // The row kept is the psalm's CANONICAL versification — the recommended one —
 // (see src/lib/canonical-psalm-version.ts). It used to be the lowest version id,
 // which is the wrong text for half the multi-version psalms.
+//
+// The ordering below IS the rule, in SQL: a versification beats a non-versification
+// (so Psalm 119's sections are never confused with alternatives), then the
+// recommended one beats the rest, then the lowest version id breaks the tie.
+// The two LIKE patterns come from the same module as the TypeScript rule, and a
+// test asserts the two agree.
 export const fetchPsalmsByAuthor = cache(async function fetchPsalmsByAuthor(author: string) {
   const rows = await db.execute(sql`
     SELECT DISTINCT ON (p.id)
@@ -168,7 +199,10 @@ export const fetchPsalmsByAuthor = cache(async function fetchPsalmsByAuthor(auth
     FROM psalms p
     LEFT JOIN psalm_versions pv ON pv.psalm_id = p.id
     WHERE p.author = ${author}
-    ORDER BY p.id, (pv.psalter_number LIKE ${RECOMMENDED_LABEL_PATTERN}) DESC NULLS LAST, pv.id
+    ORDER BY p.id,
+      (pv.psalter_number LIKE ${VERSIFICATION_LABEL_PATTERN}) DESC NULLS LAST,
+      (pv.psalter_number LIKE ${RECOMMENDED_LABEL_PATTERN}) DESC NULLS LAST,
+      pv.id
   `)
   return rows as unknown as Array<{ id: number; firstLine: string | null; meter: string | null }>
 })
