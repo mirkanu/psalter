@@ -2,18 +2,28 @@ import 'server-only'
 import { db } from '@/db'
 import { psalms, psalmVersions } from '@/db/schema'
 import { asc, eq } from 'drizzle-orm'
-import { deriveVersionSlug, stripStar } from '@/lib/psalm-slugs'
+import { buildOrderedSlugsFromRows } from '@/lib/psalm-navigation-order'
 
 /**
  * Builds the canonical ordered list of psalm slugs used for prev/next navigation.
  *
  * Mirrors the data source and ordering of `generateStaticParams` in
  * `src/app/psalms/[id]/page.tsx`, with one difference: for multi-version psalms
- * we keep ONLY the versioned slug (e.g. "45a") and EXCLUDE the bare numeric
+ * we keep ONLY the versioned slug (e.g. "45b") and EXCLUDE the bare numeric
  * backward-compat slug ("45"). This way arrow-key/prev-next stepping walks the
  * canonical versioned slugs only. The bare numeric slug still RESOLVES via the
  * static-params backward-compat path; if a user lands on `/psalms/45`, we still
  * locate it in the canonical list and return correct neighbors.
+ *
+ * "Canonical" here is the psalm's **canonical versification**: of the two
+ * texts of Psalm 45, the recommended one ("45b") is the stop, and the other
+ * ("45a") is not a stop in the sequence at all. It stays reachable by its own
+ * URL and stays in the psalm listing. See `src/lib/canonical-psalm-version.ts`
+ * for the rule, and `src/lib/psalm-navigation-order.ts` for the ordering
+ * itself, which is a pure function of the rows.
+ *
+ * Psalm 119's 22 rows are verse-range sections of one psalm, not
+ * versifications, so all 22 remain stops.
  */
 
 let cachedOrderedSlugs: string[] | null = null
@@ -28,36 +38,16 @@ async function buildOrderedSlugs(): Promise<{
   }
 
   const rows = await db
-    .select({ psalmId: psalms.id, psalterNumber: psalmVersions.psalterNumber })
+    .select({
+      psalmId: psalms.id,
+      versionId: psalmVersions.id,
+      psalterNumber: psalmVersions.psalterNumber,
+    })
     .from(psalms)
     .leftJoin(psalmVersions, eq(psalmVersions.psalmId, psalms.id))
     .orderBy(asc(psalms.id), asc(psalmVersions.id))
 
-  const countById = new Map<number, number>()
-  for (const row of rows) {
-    if (row.psalmId) countById.set(row.psalmId, (countById.get(row.psalmId) ?? 0) + 1)
-  }
-
-  const ordered: string[] = []
-  const seen = new Set<string>()
-  // For multi-version psalms, map the bare numeric id (e.g. 45) to its first canonical
-  // versioned slug (e.g. "45a") so that landing on a backward-compat URL still finds
-  // a position in the navigation order.
-  const numericToCanonical = new Map<number, string>()
-
-  for (const row of rows) {
-    if (!row.psalmId) continue
-    const isMulti = (countById.get(row.psalmId) ?? 1) > 1
-    const rawLabel = deriveVersionSlug(row.psalmId, row.psalterNumber, isMulti)
-    const slug = stripStar(rawLabel)
-    if (!seen.has(slug)) {
-      seen.add(slug)
-      ordered.push(slug)
-      if (isMulti && !numericToCanonical.has(row.psalmId)) {
-        numericToCanonical.set(row.psalmId, slug)
-      }
-    }
-  }
+  const { ordered, numericToCanonical } = buildOrderedSlugsFromRows(rows)
 
   cachedOrderedSlugs = ordered
   cachedNumericToCanonical = numericToCanonical

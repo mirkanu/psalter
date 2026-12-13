@@ -16,6 +16,10 @@ import {
 import { fetchTunesByMeter, fetchTuneMelismaStatus, fetchPsalmVersionTuneTiers, enrichAlternateTunesToTuneRows, fetchTuneCount } from '@/db/queries/tunes'
 import { SingingView } from '@/components/singing/SingingView'
 import { parseSlug, deriveVersionSlug, stripStar, slugToDisplayTitle } from '@/lib/psalm-slugs'
+import {
+  isRecommendedVersionLabel,
+  resolveVersionForSlug,
+} from '@/lib/canonical-psalm-version'
 import { deriveTuneJpgPages } from '@/lib/tune-jpg-urls'
 import { tuneNameToSlug } from '@/lib/tune-slug'
 import { getPsalmNeighbors } from '@/lib/psalm-navigation'
@@ -77,34 +81,25 @@ export default async function PsalmPage({ params }: PageProps) {
   const psalm = await fetchPsalmDetail(psalmId)
   if (!psalm) notFound()
 
-  // Find the active version based on the slug — verbatim from prior version
+  // Find the active version based on the slug. A slug with no version letter
+  // (e.g. "/psalms/45") resolves to the psalm's canonical versification — the
+  // recommended one. It used to resolve to the first version by id, which for
+  // half the multi-version psalms is the one the Church did NOT recommend.
+  // An explicit versification in the URL still wins: "/psalms/45a" is the
+  // First Version whatever the recommendation says.
   const sortedVersions = psalm.psalmVersions.slice().sort((a, b) => a.id - b.id)
-  let activeVersion = sortedVersions[0] ?? null
-
-  if (versionLetter === 'a') {
-    activeVersion =
-      psalm.psalmVersions.find((v) => v.psalterNumber?.includes('First')) ??
-      sortedVersions[0] ??
-      null
-  } else if (versionLetter === 'b') {
-    activeVersion =
-      psalm.psalmVersions.find((v) => v.psalterNumber?.includes('Second')) ??
-      sortedVersions[1] ??
-      sortedVersions[0] ??
-      null
-  } else if (verseRange) {
-    activeVersion =
-      psalm.psalmVersions.find((v) => v.psalterNumber?.includes(`${psalmId}:${verseRange}`)) ??
-      sortedVersions[0] ??
-      null
-  }
+  let activeVersion = resolveVersionForSlug(sortedVersions, {
+    psalmId,
+    versionLetter,
+    verseRange,
+  })
 
   // Bug 2 (quick task 260717-mwv): drives the "please select a tune, this
   // versification is not recommended" messaging in SingingView when no tune
   // is active yet.
   const isRecommendedVersion = sortedVersions.length <= 1
     ? true
-    : (activeVersion?.psalterNumber?.includes('Recommended') ?? false)
+    : isRecommendedVersionLabel(activeVersion?.psalterNumber)
 
   // Derive primary tune from the active version
   const rawTune =
