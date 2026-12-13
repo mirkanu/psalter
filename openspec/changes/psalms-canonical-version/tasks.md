@@ -32,8 +32,8 @@
 - [x] 5.1 `npm test` — the new tests pass, and the pre-existing failure set is unchanged from `master` (29 failures, verified by running the identical set against `origin/master`).
 - [x] 5.2 `node scripts/repro-typecheck.mjs` — type check passes.
 - [x] 5.3 `openspec validate psalms-canonical-version --strict` — valid.
-- [ ] 5.4 Deploy to the preview and check by hand: `/explore/messianic` shows Psalm 45 with the recommended text; prev/next from Psalm 44 lands on `/psalms/45b`; `/psalms/45` shows the recommended text; Psalm 119 still walks through all 22 sections; the psalm listing still shows both versifications with the star on the recommended one.
-- [ ] 5.5 Screenshot at 390 / 768 / 1440 — no layout change is expected anywhere, so any difference is a defect.
+- [x] 5.4 Deploy to the preview and check by hand — **done on the preview, build `828TaTB6bB7a9FIN80N55`**: `/explore/messianic` lists Psalm 45 with "My heart inditing is…" and no trace of the other text; `/psalms/45` and `/psalms/45b` show the same versification, and the page header reads "Psalm 45b*"; `/psalms/45a` still shows the First Version, unstarred; prev/next from Psalm 44 lands on `/psalms/45b`; the Study tab shows "Meter: SM" (the canonical meter), not CM; Psalm 119's sections are still steps; the listing still collapses the 14 multi-version psalms into a toggle that expands to both versifications, with the star on 45b.
+- [x] 5.5 Screenshot at 390 / 768 / 1440 — no layout change is expected anywhere, so any difference is a defect. Taken: `/explore/messianic` and `/psalms/45` at all three widths; the layout is unchanged.
 - [ ] 5.6 Review the change against `specs/psalms/canonical-version/spec.md`, requirement by requirement.
 
 ## 6. Ship
