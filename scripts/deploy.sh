@@ -154,7 +154,7 @@ new_build_id="$(cat "$build_slot/BUILD_ID")"
 # `|| true` so that a failed request reaches the explicit check below and
 # prints its message, rather than aborting the script on the raw curl error.
 live_build_id="$(curl -fsS http://localhost:3005/api/build-version 2>/dev/null \
-  | sed -n 's/.*"buildId":"\([^"]*\)".*/\1/p' || true)"
+  | sed -n 's/.*"buildId"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' || true)"
 
 if [ "$live_build_id" != "$new_build_id" ]; then
   echo
