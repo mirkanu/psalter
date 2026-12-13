@@ -16,7 +16,7 @@ When a user adjusts the A+/A- buttons to change the base font size, how should t
 
 Open in browser: `.planning/sketches/002-dynamic-sizing-interaction/index.html`
 
-Or hosted at: `psalter.gsdlabs.dev/dev/sketches/002/`
+Or hosted at: `psalter.cprc.co.uk/dev/sketches/002/`
 
 ## Variants
 

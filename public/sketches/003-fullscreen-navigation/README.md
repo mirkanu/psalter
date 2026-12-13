@@ -16,7 +16,7 @@ When a user enters full-screen mode (especially on mobile), how should Prev/Next
 
 Open in browser: `.planning/sketches/003-fullscreen-navigation/index.html`
 
-Or hosted at: `psalter.gsdlabs.dev/dev/sketches/003/`
+Or hosted at: `psalter.cprc.co.uk/dev/sketches/003/`
 
 ## Variants
 

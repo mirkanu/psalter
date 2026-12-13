@@ -16,7 +16,7 @@ How should we arrange staff notation, inline lyrics beneath the notes, and the f
 
 Open in browser: `.planning/sketches/001-hymnal-layout-variants/index.html`
 
-Or hosted at: `psalter.gsdlabs.dev/dev/sketches/001/`
+Or hosted at: `psalter.cprc.co.uk/dev/sketches/001/`
 
 ## Variants
 
