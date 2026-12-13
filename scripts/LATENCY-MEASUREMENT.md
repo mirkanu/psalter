@@ -131,6 +131,41 @@ To compare two builds, alternate between them round by round — the numbers
 drift with the host, so a single A-then-B run measures the drift as much as
 the change.
 
+#### The tap hold, and the two arms
+
+The tap is a **real** tap: the pointer goes down and stays down for
+`--tap-hold` milliseconds (default 120) before it comes up. This is not
+cosmetic. Playwright's default `click()` puts `pointerdown` and `pointerup`
+microseconds apart, which is faster than any human finger and gives a
+tap-imminent prefetch no time to land — a measurement taken that way reports
+that the prefetch does nothing when it does.
+
+`--arm` selects the arm, and the two arms are separated **on one build** by
+blocking the prefetch's route-payload request at the network layer:
+
+| Arm | What happens to the tap-imminent prefetch |
+|---|---|
+| `on` | it runs |
+| `off` | its route-payload request is aborted while the pointer is down, and released the instant the click commits |
+
+That is exactly what "no tap-imminent prefetch" means, and it keeps both arms
+on the same build, the same server and the same browser session, so the only
+difference between them is the prefetch.
+
+```sh
+# both arms, 9 rounds each, alternating
+node scripts/probe-nav-transitions.mjs https://psalter-beta.gsdlabs.dev/psalms TAP \
+  --tap-hold 120 --rounds 9 --arm both
+```
+
+Each round uses a **different** tile, so no round benefits from the previous
+round's cached route payload. That is what makes the "off" arm honest.
+
+The JSON reports two numbers per arm: `tapToPsalm` (pointerdown → the psalm
+page is up, which includes the visitor's own hold) and `clickToPsalm`
+(pointerup → the psalm page is up, which is the navigation the prefetch can
+actually move).
+
 ### `probe-prefetch-shape.mjs`
 
 Breaks the prefetch storm down into its parts: how many `<Link>` elements are

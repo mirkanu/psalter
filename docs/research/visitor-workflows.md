@@ -117,6 +117,18 @@ returning `x-nextjs-cache: HIT` with `s-maxage=86400` (issue #95).
 - **Lyrics-only rendering is dramatically cheaper than staff-inline** (no ABC notation payload, no staff SVG). The default-view decision affects the whole bundle, not just runtime cost. See §4.
 - **The mobile-first design constraint also drives prefetch selection** (Fact 5): on phones the only prefetch signal we have is **idle-after-render** and **tap-imminent**. There is no hover. The precentor desktop view is the only place where hover-prefetch is even possible, and the left/right buttons there are already being tapped within seconds of page load — tap-imminent prefetch covers it.
 
+### The tap-imminent primitive (issue #150, implemented 2026-12-06)
+
+The primitive named above now exists. It lives in `src/lib/use-tap-imminent-prefetch.ts`, and it prefetches **one** route, at the moment the visitor signals intent for it, and nothing else.
+
+- **It fires on `pointerdown`** — the earliest pointer signal there is for mouse, touch and pen alike — **and on `focus`**, so a keyboard user gets the same head start. On a phone the touch itself is the only intent signal there is, which is the whole reason this primitive is the right one and hover-prefetch is not.
+- **It uses `router.prefetch(href, { kind: 'full' })`.** The `kind` matters. The default (`'auto'`) resolves to a partial prefetch that stops at the nearest loading boundary, and for `/psalms/[slug]` that boundary is the page segment we want warmed. `full` fetches the whole route payload.
+- **It cannot be done with `<Link prefetch>`.** Next 16 gates its own touchstart/mouseenter prefetch on the same `prefetchEnabled` flag as its viewport prefetch (`next/dist/client/app-dir/link.js:108` and `:350`), so there is no prop value that gives the intent path without the viewport path — and the viewport path is the storm (213 requests over 53 pages). The router API can be given one target at a time; the `Link` component cannot.
+- **It is used by the psalm tile grid** (`PsalmNumberBox`, `PsalmListingGrid`) **and by the modal psalm picker in Mode C** (`PsalmPickerModal`). Modes A and B deliberately do not use it: their selection records a value and closes, so prefetching a psalm page would be a request for a page nobody is going to visit.
+- **The site's `Link` wrapper is unchanged.** It still has prefetch off by default, and the tap-imminent behaviour does not live there.
+
+Measured on the beta preview — see `scripts/LATENCY-MEASUREMENT.md` for the method and the numbers.
+
 For the concrete layer-by-layer plan, see issue #82 (*Cold-vs-warm latency — consolidated caching + prefetch strategy*) and PR #83 (`unstable_cache` machinery), PR #79 (non-blocking `Link` wrapper). This doc is the *why*; #82 is the *how*.
 
 ---

@@ -118,6 +118,12 @@ export function PsalmPickerModal({
           psalms={psalms}
           hideExport
           onSelect={(p) => { onClose(); router.push(`/psalms/${p.slug}`) }}
+          // Only Mode C navigates, so only Mode C tells the grid where a
+          // selection leads — and the grid prefetches that one route when the
+          // visitor touches the tile. Modes A and B record a value and close;
+          // prefetching a psalm page for those would be a request for a page
+          // nobody visits.
+          selectionHref={(p) => `/psalms/${p.slug}`}
         />
       </div>
     )

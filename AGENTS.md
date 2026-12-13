@@ -68,6 +68,13 @@ Never store raw `airtableusercontent.com` URLs in the database — they expire i
 ### Static rendering
 Public psalm and tune pages use `generateStaticParams` — no runtime DB queries on the read path.
 
+### Prefetch — one target, on intent
+Link prefetch is **off** by default (`src/components/Link.tsx`), because prefetching on viewport meant the psalm listing issued 213 route-payload requests covering 53 pages the moment it rendered (PR #149).
+
+The replacement is a single reusable primitive, `src/lib/use-tap-imminent-prefetch.ts`: it prefetches **one** route, at the moment the visitor signals intent for it (`pointerdown`, or `focus` for keyboard users). It is used by the psalm tile grid and by the modal psalm picker in Mode C. Modes A and B of the picker deliberately do not use it — their selection records a value and closes, so prefetching a psalm page would be a request for a page nobody visits.
+
+`router.prefetch(href, { kind: 'full' })` is the mechanism, and `<Link prefetch>` cannot do the job: Next 16 gates its own touchstart/mouseenter prefetch on the same flag as its viewport prefetch, so there is no prop value that gives one without the other. `docs/research/visitor-workflows.md` §3 is the binding source for this behaviour.
+
 ### ISR / T1 / T2 routes — manual redeploy after DB changes
 Database content changes are rare (every few months). When you change it, you must trigger a **production redeploy** (`bash scripts/deploy.sh`) — otherwise ISR-cached routes (T1) and tag-cached reads (T2) will keep serving the old content. The `revalidatePath` / `revalidateTag` calls wired in `/api/precent/**` and `/api/dev/melisma-**` invalidate in-request, but full-DB re-imports (e.g. `seedPsalms`, `importAirtable`) need a redeploy or explicit revalidate to flush every cached psalm/tune page.
 

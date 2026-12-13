@@ -13,6 +13,12 @@
  * Use explicit `prefetch` only on links the visitor-workflows doc identifies
  * as latency-critical (currently: modal psalm picker's Mode A/C left/right
  * nav, which warm the next psalm pre-emptively for the sing page).
+ *
+ * This wrapper is NOT where the tap-imminent prefetch lives (issue #150). That
+ * one prefetches a single target at the moment the visitor signals intent for
+ * it, and it goes through `router.prefetch` directly — see
+ * `src/lib/use-tap-imminent-prefetch.ts` for why `<Link prefetch>` cannot do
+ * it.
  */
 import NextLink from "next/link"
 import type { ComponentProps } from "react"

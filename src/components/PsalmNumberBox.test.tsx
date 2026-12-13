@@ -1,7 +1,17 @@
 // @vitest-environment jsdom
-import { describe, it, expect } from 'vitest'
-import { render } from '@testing-library/react'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { render, fireEvent } from '@testing-library/react'
+
+const { prefetch } = vi.hoisted(() => ({ prefetch: vi.fn() }))
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), prefetch }),
+}))
+
 import { PsalmNumberBox } from './PsalmNumberBox'
+
+beforeEach(() => {
+  prefetch.mockClear()
+})
 
 const basePsalm = {
   id: 6,
@@ -104,5 +114,127 @@ describe('PsalmNumberBox — Gap 4b meter rendering', () => {
     expect(numericSpan.textContent).toBe('10 10 10 10 10')
     expect(numericSpan.className).not.toContain('truncate')
     expect(numericSpan.className).not.toContain('text-ellipsis')
+  })
+})
+
+describe('PsalmNumberBox — tap-imminent prefetch (issue #150)', () => {
+  it('prefetched nothing on render', () => {
+    render(
+      <PsalmNumberBox
+        psalm={basePsalm}
+        isTopResult={false}
+        showFirstLine={false}
+        showMeter={false}
+        snippet={null}
+        query=""
+      />
+    )
+    expect(prefetch).not.toHaveBeenCalled()
+  })
+
+  it('prefetches its own route when the pointer goes down on it', () => {
+    const { container } = render(
+      <PsalmNumberBox
+        psalm={basePsalm}
+        isTopResult={false}
+        showFirstLine={false}
+        showMeter={false}
+        snippet={null}
+        query=""
+      />
+    )
+    const box = container.querySelector('[data-psalm-box]') as HTMLElement
+    fireEvent.pointerDown(box)
+    expect(prefetch).toHaveBeenCalledTimes(1)
+    expect(prefetch.mock.calls[0][0]).toBe('/psalms/6')
+  })
+
+  it('prefetches its own route when it takes keyboard focus', () => {
+    const { container } = render(
+      <PsalmNumberBox
+        psalm={basePsalm}
+        isTopResult={false}
+        showFirstLine={false}
+        showMeter={false}
+        snippet={null}
+        query=""
+      />
+    )
+    const box = container.querySelector('[data-psalm-box]') as HTMLElement
+    fireEvent.focus(box)
+    expect(prefetch).toHaveBeenCalledTimes(1)
+    expect(prefetch.mock.calls[0][0]).toBe('/psalms/6')
+  })
+
+  it('asks for a full prefetch, not the default partial one', () => {
+    const { container } = render(
+      <PsalmNumberBox
+        psalm={basePsalm}
+        isTopResult={false}
+        showFirstLine={false}
+        showMeter={false}
+        snippet={null}
+        query=""
+      />
+    )
+    fireEvent.pointerDown(container.querySelector('[data-psalm-box]') as HTMLElement)
+    // The default (PrefetchKind.AUTO) resolves to a partial prefetch that
+    // stops at the nearest loading boundary - which for /psalms/[slug] is the
+    // very segment we want warmed.
+    expect(prefetch.mock.calls[0][1]).toEqual({ kind: 'full' })
+  })
+
+  it('prefetches one route per tile, not one per signal', () => {
+    const { container } = render(
+      <PsalmNumberBox
+        psalm={basePsalm}
+        isTopResult={false}
+        showFirstLine={false}
+        showMeter={false}
+        snippet={null}
+        query=""
+      />
+    )
+    const box = container.querySelector('[data-psalm-box]') as HTMLElement
+    fireEvent.pointerDown(box)
+    fireEvent.pointerUp(box)
+    fireEvent.pointerDown(box)
+    expect(prefetch).toHaveBeenCalledTimes(1)
+  })
+
+  it('prefetched nothing for a selection that does not navigate', () => {
+    const onClick = vi.fn()
+    const { container } = render(
+      <PsalmNumberBox
+        psalm={basePsalm}
+        isTopResult={false}
+        showFirstLine={false}
+        showMeter={false}
+        snippet={null}
+        query=""
+        onClick={onClick}
+      />
+    )
+    fireEvent.pointerDown(container.querySelector('[data-psalm-box]') as HTMLElement)
+    expect(prefetch).not.toHaveBeenCalled()
+  })
+
+  it('prefetched the route a navigating selection leads to', () => {
+    const onClick = vi.fn()
+    const { container } = render(
+      <PsalmNumberBox
+        psalm={basePsalm}
+        isTopResult={false}
+        showFirstLine={false}
+        showMeter={false}
+        snippet={null}
+        query=""
+        onClick={onClick}
+        prefetchHref="/psalms/6"
+      />
+    )
+    fireEvent.pointerDown(container.querySelector('[data-psalm-box]') as HTMLElement)
+    expect(prefetch).toHaveBeenCalledTimes(1)
+    expect(prefetch.mock.calls[0][0]).toBe('/psalms/6')
   })
 })

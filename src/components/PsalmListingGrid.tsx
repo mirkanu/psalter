@@ -86,9 +86,19 @@ interface PsalmListingGridProps {
   psalms: PsalmRow[]
   onSelect?: (psalm: PsalmRow) => void
   hideExport?: boolean
+  /**
+   * Where the grid's selection leads, when it leads anywhere.
+   *
+   * `onSelect` is used by all three modes of the modal picker, and only one of
+   * them navigates — the other two record a value and close. Returning `null`
+   * (or omitting the prop) means "this selection does not navigate", and the
+   * tile then prefetches nothing, because prefetching a page nobody is going
+   * to visit is a request the visitor did not ask for.
+   */
+  selectionHref?: (psalm: PsalmRow) => string | null
 }
 
-export function PsalmListingGrid({ psalms, onSelect, hideExport }: PsalmListingGridProps) {
+export function PsalmListingGrid({ psalms, onSelect, hideExport, selectionHref }: PsalmListingGridProps) {
   const [query, setQuery] = useState('')
   // PSEL-01: session-only, deliberately NOT persisted across mounts — every fresh
   // mount (reload, re-navigation, or a freshly opened PsalmPickerModal) must start
@@ -320,6 +330,7 @@ export function PsalmListingGrid({ psalms, onSelect, hideExport }: PsalmListingG
             snippet={psalm.snippet ?? null}
             query={trimmedQuery}
             onClick={onSelect ? () => onSelect(psalm) : undefined}
+            prefetchHref={onSelect ? (selectionHref?.(psalm) ?? null) : null}
           />
         ))}
       </div>
@@ -353,6 +364,7 @@ export function PsalmListingGrid({ psalms, onSelect, hideExport }: PsalmListingG
             snippet={entries[0].snippet ?? null}
             query={trimmedQuery}
             onClick={onSelect ? () => onSelect(entries[0]) : undefined}
+            prefetchHref={onSelect ? (selectionHref?.(entries[0]) ?? null) : null}
           />
         )
       } else {
@@ -410,6 +422,7 @@ export function PsalmListingGrid({ psalms, onSelect, hideExport }: PsalmListingG
                       snippet={psalm.snippet ?? null}
                       query={trimmedQuery}
                       onClick={onSelect ? () => onSelect(psalm) : undefined}
+                      prefetchHref={onSelect ? (selectionHref?.(psalm) ?? null) : null}
                     />
                   )
                 })}
