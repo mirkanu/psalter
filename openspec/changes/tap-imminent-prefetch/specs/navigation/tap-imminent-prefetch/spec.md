@@ -50,10 +50,12 @@ The system SHALL NOT prefetch a navigation target that the visitor has not signa
 - **WHEN** the psalm listing has finished rendering
 - **THEN** the browser has issued no route-payload request for any psalm on that listing
 
-#### Scenario: One signal, one request
+#### Scenario: One signal, one prefetch
 
 - **WHEN** a visitor presses one psalm tile
-- **THEN** at most one route-payload request is issued, and it is for that tile's route
+- **THEN** one prefetch is issued, for that tile's route only
+- **AND** no other route's payload is requested
+- **AND** the navigation reuses that payload rather than requesting it again
 
 #### Scenario: Repeating the signal does not multiply requests
 
