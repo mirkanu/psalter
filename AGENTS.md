@@ -108,6 +108,29 @@ Two things this does **not** fix, both tracked separately: the *browser* holds t
 
 Production URL: `https://psalter.cprc.co.uk` (Cloudflare Tunnel → PM2 `psalter` on port 3005).
 
+### The `cprc.co.uk` zone challenges non-browser clients
+
+The `cprc.co.uk` zone runs `security_level = medium` with `browser_check` on,
+so Cloudflare serves an interstitial challenge to anything that does not look
+like a browser — `curl`, a headless Chromium with its default
+`HeadlessChrome` user agent, and a spoofed `Googlebot` user agent all get
+`403` with `cf-mitigated: challenge`. This is the zone's own posture and it
+applies to the congregation's other hostnames too (`www.cprc.co.uk` behaves
+the same way); the retired `psalter.gsdlabs.dev` zone ran
+`security_level = essentially_off` and challenged nobody.
+
+**Consequence for the test suite:** every Playwright script that drives the
+canonical hostname must launch Chromium with an ordinary browser user agent.
+The 28 launch sites in `tests/` and `scripts/uat/` pass
+`--user-agent=Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) …Chrome/131…`
+for that reason. Without it every e2e script times out on the challenge
+page instead of the site.
+
+**Consequence for crawlers:** a real Googlebot is identified by Cloudflare
+from its verified IP, not its user agent, so it is not challenged. Do not
+"fix" this by asking the zone owner to lower `security_level` — that setting
+is protecting the congregation's mail and hosting.
+
 ### A build that fails with no output
 
 `next build` runs its TypeScript check inside a **jest-worker child process** (`next/dist/esm/build/type-check.js`). If that worker is OOM-killed, the parent catches the failure and calls `process.exit(1)` — printing **nothing**. A type error and a killed worker are therefore indistinguishable in the log:
