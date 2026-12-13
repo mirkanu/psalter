@@ -214,7 +214,11 @@ outside `psalter.cprc.co.uk` moves.
   `HeadlessChrome` user agent. Real browsers are served normally; the
   challenge is the zone's own posture and it applies to the congregation's
   other hostnames identically. The 28 Chromium launch sites in `tests/` and
-  `scripts/uat/` now pass an ordinary browser user agent.
+  `scripts/uat/` now launch with a Linux Chrome user agent matching the
+  platform the browser reports, and with
+  `--disable-blink-features=AutomationControlled` — without both, the page
+  loads but its subresources (`/api/build-version`, the RSC prefetches) are
+  challenged with 403.
 
   With that, the suite runs against the canonical hostname. `tune-notation`
   passes 12/12. `abc-player` and `explore-rebuild` fail, but they fail

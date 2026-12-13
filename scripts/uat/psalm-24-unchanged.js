@@ -8,7 +8,7 @@ const UAT_URL = process.env.UAT_URL || 'https://psalter.cprc.co.uk'
 async function main() {
   const browser = await chromium.launch({
     executablePath: '/tmp/pw-browsers/chromium-1217/chrome-linux/chrome',
-    args: ['--user-agent=Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36', '--no-sandbox'],
+    args: ['--user-agent=Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36', '--disable-blink-features=AutomationControlled', '--no-sandbox'],
   })
   const ctx = await browser.newContext({ viewport: { width: 1024, height: 768 } })
   await ctx.addInitScript(() => {

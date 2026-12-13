@@ -120,11 +120,27 @@ the same way); the retired `psalter.gsdlabs.dev` zone ran
 `security_level = essentially_off` and challenged nobody.
 
 **Consequence for the test suite:** every Playwright script that drives the
-canonical hostname must launch Chromium with an ordinary browser user agent.
-The 28 launch sites in `tests/` and `scripts/uat/` pass
-`--user-agent=Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) …Chrome/131…`
-for that reason. Without it every e2e script times out on the challenge
-page instead of the site.
+canonical hostname must launch Chromium so that it looks like a browser.
+The 28 launch sites in `tests/` and `scripts/uat/` pass two arguments for
+that reason:
+
+```
+--user-agent=Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+--disable-blink-features=AutomationControlled
+```
+
+Both matter, and neither alone is enough:
+
+- The user agent must be **a Linux Chrome**, matching the platform the
+  browser actually reports in `sec-ch-ua-platform`. A macOS user agent
+  against a Linux browser is a mismatch Cloudflare acts on.
+- `navigator.webdriver` is itself a signal. Without
+  `--disable-blink-features=AutomationControlled`, the page itself loads but
+  its subresources — `/api/build-version`, the RSC prefetches — are
+  challenged with 403, which surfaces in the console as failed loads.
+
+With both, a study page loads with zero failed responses and zero console
+errors. Without either, every e2e script times out on the challenge page.
 
 **Consequence for crawlers:** a real Googlebot is identified by Cloudflare
 from its verified IP, not its user agent, so it is not challenged. Do not
