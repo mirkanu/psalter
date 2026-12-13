@@ -127,9 +127,18 @@ REQUEST_BODY="{\"prefixes\":[\"${CACHE_PREFIX}\"]}"
 # The Authorization header goes to curl on stdin. `curl --config -` reads its
 # config from standard input, so the token never appears in any process's
 # argument vector - only `curl --config -` is visible in `ps`.
+#
+# `printf` here is the bash builtin, so the token never reaches an argv either.
+# (Verified against production on 2026-12-06: after a live purge, no entry in
+# /proc/*/cmdline contained the token.)
+#
 # curl's -w writes the status code after a newline; the body is everything
 # before it.
-response="$(
+#
+# The pipeline is guarded rather than bare: under `set -e` a failing curl
+# would abort the script with curl's own exit code (6, 7, 28, ...) and none of
+# the message below, and the documented exit status for a failed purge is 1.
+if ! response="$(
   printf 'header = "Authorization: Bearer %s"\nheader = "Content-Type: application/json"\n' "$TOKEN" \
     | curl --config - \
         --silent --show-error \
@@ -137,7 +146,13 @@ response="$(
         --data "$REQUEST_BODY" \
         --write-out '\n%{http_code}' \
         "$API_URL"
-)"
+)"; then
+  echo "purge-edge-cache.sh: the Cloudflare API could not be reached." >&2
+  echo "  The new build is live, but the edge cache may still hold pre-deploy HTML." >&2
+  echo "  Purge it by hand with:" >&2
+  echo "    bash scripts/purge-edge-cache.sh" >&2
+  exit 1
+fi
 
 http_status="${response##*$'\n'}"
 body="${response%$'\n'*}"
