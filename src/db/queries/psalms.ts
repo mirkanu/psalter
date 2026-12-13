@@ -4,6 +4,7 @@ import { eq, asc, sql, and } from "drizzle-orm"
 import { psalms, psalmVersions, psalmVersionTunes, tunes } from "@/db/schema"
 import type { PsalmRow } from "@/components/PsalmListingGrid"
 import { deriveVersionSlug, stripStar } from "@/lib/psalm-slugs"
+import { resolveCanonicalVersion } from "@/lib/canonical-psalm-version"
 
 export async function fetchPsalmIds(): Promise<number[]> {
   const rows = await db.select({ id: psalms.id }).from(psalms).orderBy(asc(psalms.id))
@@ -82,17 +83,41 @@ export type PsalmTuneLink = NonNullable<
 export async function fetchPsalmsByMeter(meter: string): Promise<{ id: number; bibleTitle: string | null; firstLine: string | null; lyricsImportedRaw: string | null }[]> {
   const rows = await db.query.psalmVersions.findMany({
     where: eq(psalmVersions.meter, meter),
-    columns: { psalmId: true, firstLine: true, lyricsImportedRaw: true },
+    columns: { psalmId: true, firstLine: true, lyricsImportedRaw: true, id: true, psalterNumber: true },
     with: { psalm: { columns: { id: true, bibleTitle: true } } },
+    orderBy: (v, { asc }) => [asc(v.psalmId), asc(v.id)],
   })
-  const seen = new Map<number, string | null>()
-  const result: { id: number; bibleTitle: string | null; firstLine: string | null; lyricsImportedRaw: string | null }[] = []
+  // A psalm with two versifications can match the meter twice. The psalm is
+  // listed once, and the row that represents it is the one for its canonical
+  // versification — the recommended one (see
+  // src/lib/canonical-psalm-version.ts).
+  const byPsalm = new Map<
+    number,
+    { id: number; psalterNumber: string | null; firstLine: string | null; lyricsImportedRaw: string | null }[]
+  >()
   for (const row of rows) {
-    const psalm = row.psalm
-    if (psalm?.id != null && !seen.has(psalm.id)) {
-      seen.set(psalm.id, row.firstLine ?? null)
-      result.push({ id: psalm.id, bibleTitle: psalm.bibleTitle, firstLine: row.firstLine ?? null, lyricsImportedRaw: row.lyricsImportedRaw ?? null })
+    if (row.psalmId == null) continue
+    const group = byPsalm.get(row.psalmId)
+    const version = {
+      id: row.id,
+      psalterNumber: row.psalterNumber,
+      firstLine: row.firstLine,
+      lyricsImportedRaw: row.lyricsImportedRaw,
     }
+    if (group) group.push(version)
+    else byPsalm.set(row.psalmId, [version])
+  }
+  const result: { id: number; bibleTitle: string | null; firstLine: string | null; lyricsImportedRaw: string | null }[] = []
+  for (const [psalmId, versions] of byPsalm) {
+    const canonical = resolveCanonicalVersion(versions)
+    const chosen = canonical ?? versions[0]
+    const psalm = rows.find((r) => r.psalmId === psalmId)?.psalm
+    result.push({
+      id: psalmId,
+      bibleTitle: psalm?.bibleTitle ?? null,
+      firstLine: chosen?.firstLine ?? null,
+      lyricsImportedRaw: chosen?.lyricsImportedRaw ?? null,
+    })
   }
   return result.sort((a, b) => a.id - b.id)
 }

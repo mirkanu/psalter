@@ -2,6 +2,11 @@
  * Converts a displayLabel (like "6a*", "119:1-8") to a URL slug.
  * "6a*" → "6a", "119:1-8" → "119-1-8", "6" → "6"
  */
+import {
+  isFirstVersionLabel,
+  isRecommendedVersionLabel,
+} from '@/lib/canonical-psalm-version'
+
 export function displayLabelToSlug(displayLabel: string): string {
   return displayLabel.replace('*', '').replace(':', '-')
 }
@@ -58,8 +63,8 @@ export function deriveVersionSlug(
   if (rangeMatch) return `${rangeMatch[1]}-${rangeMatch[2]}`
 
   // Other psalms: "6 (First Version, Recommended)" → "6a", "6 (Second Version)" → "6b"
-  const isFirst = pn.includes('First')
-  const isRecommended = pn.includes('Recommended')
+  const isFirst = isFirstVersionLabel(pn)
+  const isRecommended = isRecommendedVersionLabel(pn)
   const letter = isFirst ? 'a' : 'b'
   const star = isRecommended ? '*' : ''
   return `${psalmId}${letter}${star}`

@@ -51,11 +51,51 @@ The page resolves the active version from the slug. With no version letter in th
 
 ## Where the rule must NOT be applied
 
-The canonical versification answers "which text is this psalm?". It is not an editorial judgement about every place a versification can appear:
+The canonical versification answers "which text is this psalm?". It is not an
+editorial judgement about every place a versification can appear:
 
-- **A precenting set may legitimately hold a non-recommended versification.** `set_items.psalm_version_id` records the version the precentor chose. That record is explicit and must not be rewritten by the canonical rule.
-- **The version switcher on a psalm page offers both versifications**, with the recommended one marked. It must keep offering the other one.
-- **The psalm listing shows both versifications**, with the star on the recommended one. Both are real texts a visitor may want; the star is already correct and stays.
+- **A precenting set may legitimately hold a non-recommended versification.**
+  `set_items.psalm_version_id` records the version the precentor chose. That
+  record is explicit and must not be rewritten by the canonical rule. (The
+  *fallback* — a set item with no recorded version — is a resolution, and it
+  uses the rule.)
+- **The version switcher on a psalm page offers both versifications**, with
+  the recommended one marked. It must keep offering the other one.
+- **The psalm listing shows both versifications**, with the star on the
+  recommended one. Both are real texts a visitor may want; the star is already
+  correct and stays.
+- **A search result presents a match, not the psalm.** The global search
+  (`src/db/queries/search.ts`) resolves a psalm to the versification that
+  *matched the query*, and then shows that versification's first line, meter
+  and snippet together. Showing the canonical versification's first line next
+  to another versification's snippet would be incoherent — the snippet is the
+  proof of the match. The psalm-page search widget
+  (`src/app/api/search/route.ts`) goes further and emits **one result per
+  versification**, each with its own slug; each result *is* a versification, so
+  there is nothing to resolve.
+
+## The audit (task 2.3)
+
+Every surface that resolves a psalm to a versification, and what it does with
+the rule:
+
+| Surface | Before | After |
+|---|---|---|
+| `/explore/messianic` (`fetchMessianicPsalms`) | lowest version id | **canonical** (#113) |
+| `/explore/authors` (`fetchPsalmsByAuthor`) | lowest version id | **canonical** |
+| `/explore/topics` (`fetchPsalmsByTopic`) | lowest version id | **canonical** |
+| `/explore/naves/[slug]` (`fetchPsalmDetailsByNavesTopic`) | lowest version id | **canonical** |
+| `fetchPsalmsByMeter` (psalms by a meter) | arbitrary first row, no ORDER BY | **canonical** |
+| prev/next navigation (`buildOrderedSlugsFromRows`) | every versification a stop | **one stop per psalm, on the canonical one** (#115) |
+| `/psalms/[id]` with a bare numeric slug | first version by id | **canonical** |
+| `/psalms/[id]/study` with a bare numeric slug | first version by id | **canonical** |
+| `/precent/[id]/sing/[pos]` with no recorded version | first version by id | **canonical** (an explicit set item is never rewritten) |
+| the psalm's OpenGraph image | first version's first line | **canonical** |
+| the psalm listing (`fetchPsalmListRows`) | every versification, star on the recommended one | **unchanged, deliberately** |
+| the global search (`fetchSearchResults`) | the versification that matched | **unchanged, deliberately** — a result presents a match |
+| the psalm search widget (`/api/search`) | one result per versification | **unchanged, deliberately** — each result *is* a versification |
+| `getEditoriallyLinkedTuneIdsForPsalm` | every version's tunes | **unchanged** — it collects tunes, not a versification |
+| `fetchPsalmsWithAuthorData`, `fetchPsalmsByNavesTopic` | no version columns | **unchanged** |
 
 ## Risks
 

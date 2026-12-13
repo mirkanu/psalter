@@ -1,6 +1,7 @@
 import { ImageResponse } from "next/og"
 import { fetchPsalmDetail } from "@/db/queries/psalms"
 import { parseSlug } from "@/lib/psalm-slugs"
+import { resolveCanonicalVersion } from "@/lib/canonical-psalm-version"
 
 export const runtime = "edge"
 export const alt = "CPRC Psalter"
@@ -26,10 +27,17 @@ export default async function Image({ params }: Props) {
     ? `Psalm ${titleNumber}${parsed.versionLetter}`
     : `Psalm ${titleNumber}`
 
-  // Subtitle: first verse line of the first version (per UI-SPEC §2).
+  // Subtitle: the first verse line of the psalm's canonical versification —
+  // the recommended one (per UI-SPEC §2). It used to be the first version's
+  // line, which for half the multi-version psalms is the other text.
   // Truncate to 100 chars per UI-SPEC §2.
-  const subtitle =
-    truncate(psalm?.psalmVersions?.[0]?.firstLine ?? "", 100)
+  const canonicalVersion = psalm
+    ? resolveCanonicalVersion(psalm.psalmVersions)
+    : null
+  const subtitle = truncate(
+    (canonicalVersion ?? psalm?.psalmVersions?.[0])?.firstLine ?? "",
+    100,
+  )
 
   return new ImageResponse(
     (
