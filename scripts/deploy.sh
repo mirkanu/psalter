@@ -175,7 +175,7 @@ echo "[5/5] purging the Cloudflare edge cache"
 # edge must be emptied or it serves HTML whose chunks 404 and the visitor
 # gets the error boundary instead of the psalm.
 #
-# scripts/purge-edge-cache.sh reads PSALTER_CF_CACHE_PURGE_TOKEN from the
+# scripts/purge-edge-cache.sh reads PSALTER_CF_CPRC_CACHE_PURGE_TOKEN from the
 # environment and never puts it on a command line. Source the shared env file
 # for it, in the same order start-with-db-wait.sh uses: shared secrets first,
 # project .env second, so project-local values win.

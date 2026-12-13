@@ -3,7 +3,8 @@
 # Purge the Cloudflare edge cache for the psalter hostname.
 #
 # WHY THIS EXISTS
-#   The Cloudflare cache rule for the psalter's T2 route families sets
+#   The Cloudflare cache rule for the psalter's T2 route families (now on
+#   the cprc.co.uk zone) sets
 #   `edge_ttl` to a year with `mode: override_origin`, so the edge holds the
 #   HTML for a year no matter what the origin sends. That HTML references its
 #   JavaScript chunks by content hash, and a deploy replaces the build slot,
@@ -16,7 +17,7 @@
 #   server is restarted on the new build.
 #
 # USAGE
-#   PSALTER_CF_CACHE_PURGE_TOKEN=<token> bash scripts/purge-edge-cache.sh
+#   PSALTER_CF_CPRC_CACHE_PURGE_TOKEN=<token> bash scripts/purge-edge-cache.sh
 #
 #   On the production host the token is in the shared environment file, so:
 #     set -a; . /home/services/.env.production; set +a
@@ -32,9 +33,9 @@
 #   The request body is not a secret, so it stays on the command line.
 #
 # API CONSTRAINTS (each of these cost a live retry to discover)
-#   * The prefix must NOT carry a URI scheme. "https://psalter.gsdlabs.dev/"
+#   * The prefix must NOT carry a URI scheme. "https://psalter.cprc.co.uk/"
 #     is rejected with code 1119 ("URI scheme provided in prefix ... URI
-#     schemes must not be provided"). "psalter.gsdlabs.dev/" is accepted.
+#     schemes must not be provided"). "psalter.cprc.co.uk/" is accepted.
 #   * "purge_everything" cannot be combined with "files", "tags", "hosts" or
 #     "prefixes" - the request is rejected with code 1092 ("Request cannot
 #     contain \"purge_everything\" and any of \"files\", \"tags\", \"hosts\" or
@@ -45,11 +46,16 @@ set -euo pipefail
 # The zone this script purges. It is a constant, and it MUST match the zone the
 # token is scoped to: the script's zone and its credential's zone have to
 # agree, and hard-coding one keeps that obvious.
-ZONE_ID='6c322a054d869df9450e4c99e8d4d4a8'
+#
+# This is the CPRC zone, which owns the psalter's canonical hostname
+# `psalter.cprc.co.uk`. It was the `gsdlabs.dev` zone while the psalter was
+# served on `psalter.gsdlabs.dev`.
+ZONE_ID='ca30892f5443fae70f0f86e75639af8f'
 
 # The hostname prefix to purge. Scoped to psalter on purpose: purging the
-# whole zone would drop the cache for every other project on it.
-CACHE_PREFIX='psalter.gsdlabs.dev/'
+# whole zone would drop the cache for every other project on it, and this
+# zone also carries the congregation's mail and hosting.
+CACHE_PREFIX='psalter.cprc.co.uk/'
 
 API_URL="https://api.cloudflare.com/client/v4/zones/${ZONE_ID}/purge_cache"
 
@@ -58,19 +64,21 @@ usage() {
 Purge the Cloudflare edge cache for the psalter hostname.
 
 Usage:
-  PSALTER_CF_CACHE_PURGE_TOKEN=<token> bash scripts/purge-edge-cache.sh
+  PSALTER_CF_CPRC_CACHE_PURGE_TOKEN=<token> bash scripts/purge-edge-cache.sh
   bash scripts/purge-edge-cache.sh --help
 
 What it does:
-  POST /zones/<zone>/purge_cache  with  {"prefixes":["psalter.gsdlabs.dev/"]}
+  POST /zones/<zone>/purge_cache  with  {"prefixes":["psalter.cprc.co.uk/"]}
 
   Only the psalter hostname is purged. The zone's other hostnames are not
-  touched. "purge_everything" is never used.
+  touched - and this zone also carries the congregation's mail and hosting.
+  "purge_everything" is never used.
 
 Environment:
-  PSALTER_CF_CACHE_PURGE_TOKEN  Required. A Cloudflare API token whose only
+  PSALTER_CF_CPRC_CACHE_PURGE_TOKEN
+                                Required. A Cloudflare API token whose only
                                 permission group is Cache Purge, scoped to the
-                                gsdlabs.dev zone. It is never printed, and it
+                                cprc.co.uk zone. It is never printed, and it
                                 is passed to curl on stdin rather than on the
                                 command line.
 
@@ -83,7 +91,7 @@ To purge by hand on the production host:
   bash scripts/purge-edge-cache.sh
 
 API constraints worth knowing:
-  * The prefix must not carry a URI scheme - "https://psalter.gsdlabs.dev/"
+  * The prefix must not carry a URI scheme - "https://psalter.cprc.co.uk/"
     is rejected with code 1119.
   * "purge_everything" cannot be combined with "files", "tags", "hosts" or
     "prefixes" - the request is rejected with code 1092. Do not send
@@ -105,11 +113,11 @@ case "${1:-}" in
     ;;
 esac
 
-TOKEN="${PSALTER_CF_CACHE_PURGE_TOKEN:-}"
+TOKEN="${PSALTER_CF_CPRC_CACHE_PURGE_TOKEN:-}"
 if [ -z "$TOKEN" ]; then
-  echo "purge-edge-cache.sh: PSALTER_CF_CACHE_PURGE_TOKEN is not set." >&2
+  echo "purge-edge-cache.sh: PSALTER_CF_CPRC_CACHE_PURGE_TOKEN is not set." >&2
   echo "  It must hold a Cloudflare API token with the Cache Purge permission" >&2
-  echo "  for the gsdlabs.dev zone. See --help." >&2
+  echo "  for the cprc.co.uk zone. See --help." >&2
   exit 1
 fi
 
