@@ -1,11 +1,15 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }))
+const { prefetch } = vi.hoisted(() => ({ prefetch: vi.fn() }))
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), prefetch }),
+}))
 import { PsalmListingGrid, type PsalmRow } from './PsalmListingGrid'
 
 beforeEach(() => {
   localStorage.clear()
+  prefetch.mockClear()
 })
 
 afterEach(() => {
@@ -251,5 +255,48 @@ describe('PsalmListingGrid — Phase 15.1 hydration behavior', () => {
     expect(localStorage.getItem('psalms.showMeter')).toBeNull()
     expect(localStorage.getItem('psalms.showRecommendedTune')).toBeNull()
     expect(localStorage.getItem('psalms.meterFilter')).toBeNull()
+  })
+})
+
+describe('PsalmListingGrid — tap-imminent prefetch (issue #150)', () => {
+  // One psalm, one version, so the first tile in the DOM is unambiguous.
+  const single: PsalmRow[] = [
+    { id: 23, versionId: 3, displayLabel: '23', slug: '23', firstLine: 'The Lord is my shepherd', meter: 'CM', kjvExcerpt: null },
+  ]
+
+  it('prefetches nothing on render', () => {
+    render(<PsalmListingGrid psalms={single} />)
+    expect(prefetch).not.toHaveBeenCalled()
+  })
+
+  it('prefetches the tapped tile own route when the grid navigates', () => {
+    const { container } = render(<PsalmListingGrid psalms={single} />)
+    const box = container.querySelector('[data-psalm-box]') as HTMLElement
+    fireEvent.pointerDown(box)
+    expect(prefetch).toHaveBeenCalledTimes(1)
+    expect(prefetch.mock.calls[0][0]).toBe('/psalms/23')
+  })
+
+  it('prefetches nothing for a selection that does not navigate', () => {
+    const { container } = render(
+      <PsalmListingGrid psalms={single} onSelect={() => {}} />
+    )
+    const box = container.querySelector('[data-psalm-box]') as HTMLElement
+    fireEvent.pointerDown(box)
+    expect(prefetch).not.toHaveBeenCalled()
+  })
+
+  it('prefetches the route a navigating selection leads to', () => {
+    const { container } = render(
+      <PsalmListingGrid
+        psalms={single}
+        onSelect={() => {}}
+        selectionHref={(p) => `/psalms/${p.slug}`}
+      />
+    )
+    const box = container.querySelector('[data-psalm-box]') as HTMLElement
+    fireEvent.pointerDown(box)
+    expect(prefetch).toHaveBeenCalledTimes(1)
+    expect(prefetch.mock.calls[0][0]).toBe('/psalms/23')
   })
 })

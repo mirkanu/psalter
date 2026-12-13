@@ -1,6 +1,9 @@
+'use client'
+
 import Link from '@/components/Link'
 import { renderSnippet } from "@/lib/search-utils"
 import { abbreviateMeter } from "@/lib/meter-abbrev"
+import { useTapImminentPrefetch } from "@/lib/use-tap-imminent-prefetch"
 
 interface PsalmNumberBoxProps {
   psalm: {
@@ -20,6 +23,16 @@ interface PsalmNumberBoxProps {
   query: string
   className?: string
   onClick?: () => void
+  /**
+   * The route the `onClick` selection leads to, when it leads anywhere.
+   *
+   * The link form always knows its own href, so it needs no hint. The button
+   * form does not: the same button shape is used by all three modes of the
+   * modal picker, and only one of them navigates. Prefetching a page nobody is
+   * going to visit is a request the visitor did not ask for, so the caller
+   * says where the selection goes — and says nothing when it goes nowhere.
+   */
+  prefetchHref?: string | null
 }
 
 function formatLabel(label: string): string {
@@ -33,8 +46,14 @@ function labelSizeClass(label: string): string {
   return 'text-xs'
 }
 
-export function PsalmNumberBox({ psalm, isTopResult, showFirstLine, showMeter, showRecommendedTune, snippet, query, className, onClick }: PsalmNumberBoxProps) {
+export function PsalmNumberBox({ psalm, isTopResult, showFirstLine, showMeter, showRecommendedTune, snippet, query, className, onClick, prefetchHref }: PsalmNumberBoxProps) {
   const meterLabel = showMeter ? abbreviateMeter(psalm.meter) : null
+  // The link form knows where it goes; the button form has to be told. Only
+  // one of the two can be true for a given render, but the hook cannot be
+  // conditional, so the target is computed first and the hook is called once.
+  const linkHref = `/psalms/${psalm.slug}`
+  const prefetchTarget = onClick ? (prefetchHref ?? null) : linkHref
+  const { onPointerDown, onFocus } = useTapImminentPrefetch(prefetchTarget)
   // Gap 4b: a displayed meter must occupy real layout space. The old compact branch painted it in an
   // absolutely positioned span, which contributes zero height, so the box could never grow and the text
   // landed on top of the psalm number. Any box that shows a meter now uses the flow-layout branch.
@@ -94,6 +113,8 @@ export function PsalmNumberBox({ psalm, isTopResult, showFirstLine, showMeter, s
       <button
         type="button"
         onClick={onClick}
+        onPointerDown={onPointerDown}
+        onFocus={onFocus}
         className={baseClasses}
         aria-label={`Psalm ${label}`}
         aria-current={isHighlighted ? "true" : undefined}
@@ -106,7 +127,9 @@ export function PsalmNumberBox({ psalm, isTopResult, showFirstLine, showMeter, s
 
   return (
     <Link
-      href={`/psalms/${psalm.slug}`}
+      href={linkHref}
+      onPointerDown={onPointerDown}
+      onFocus={onFocus}
       className={baseClasses}
       aria-label={`Psalm ${label}`}
       aria-current={isHighlighted ? "true" : undefined}
