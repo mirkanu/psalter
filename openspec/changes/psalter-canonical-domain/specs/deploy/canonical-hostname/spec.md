@@ -92,13 +92,25 @@ SHALL change.
   shows no difference
 
 ### Requirement: The application identifies itself by the canonical hostname
-The application SHALL emit canonical and Open Graph URLs for the canonical
-hostname, and SHALL accept the canonical hostname as a trusted origin for
-authentication.
+The application SHALL resolve its absolute metadata URLs against the
+canonical hostname, and SHALL accept the canonical hostname as a trusted
+origin for authentication. It SHALL NOT emit any absolute URL carrying the
+previous hostname, other than the R2 image CDN hostname.
 
-#### Scenario: A canonical URL points at the canonical hostname
+#### Scenario: An absolute metadata URL points at the canonical hostname
 - **WHEN** a page's metadata is generated
-- **THEN** the canonical and Open Graph URLs carry the canonical hostname
+- **THEN** every absolute URL it emits carries the canonical hostname
+
+#### Scenario: No absolute URL carries the previous hostname
+- **WHEN** any page on the canonical hostname is rendered
+- **THEN** the rendered HTML contains no absolute URL pointing at the
+  previous hostname, except the R2 image CDN hostname
+
+#### Scenario: The page's own canonical link is unchanged
+- **WHEN** a page is rendered on the canonical hostname
+- **THEN** it emits the same `rel="canonical"` and `og:url` tags it emitted
+  before this change, or none, as before — the change moves the hostname a
+  URL is resolved against, it does not add or remove metadata tags
 
 #### Scenario: A precentor can sign in on the canonical hostname
 - **WHEN** a precentor signs in or requests a password-reset link while

@@ -1,7 +1,7 @@
 // Wave 0 RED stub — turns GREEN after Plan 03 ships /dev/musicxml-preview
 const { chromium } = require('/usr/lib/node_modules/playwright')
 
-const UAT_URL = process.env.UAT_URL || 'https://psalter.gsdlabs.dev'
+const UAT_URL = process.env.UAT_URL || 'https://psalter.cprc.co.uk'
 
 async function main() {
   const browser = await chromium.launch({

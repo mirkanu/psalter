@@ -3,7 +3,7 @@ const { chromium } = require('/usr/lib/node_modules/playwright')
 const crypto = require('node:crypto')
 const fs = require('node:fs')
 
-const UAT_URL = process.env.UAT_URL || 'https://psalter.gsdlabs.dev'
+const UAT_URL = process.env.UAT_URL || 'https://psalter.cprc.co.uk'
 
 async function main() {
   const browser = await chromium.launch({

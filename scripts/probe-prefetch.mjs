@@ -11,7 +11,7 @@
 
 import { chromium } from 'playwright'
 
-const url = process.argv[2] ?? 'https://psalter.gsdlabs.dev/psalms'
+const url = process.argv[2] ?? 'https://psalter.cprc.co.uk/psalms'
 
 const browser = await chromium.launch()
 const page = await browser.newPage({ viewport: { width: 390, height: 844 } })

@@ -47,3 +47,17 @@
 - Not part of this change, tracked separately in psalter issue #151: the edge cache holds T2 HTML for up to a year with no way to invalidate it when the *content* changes rather than the code. A psalm's study page edited in the database stays stale at the edge. That is a content-freshness question, not a deploy-correctness one, and it is not solved here.
 - Not part of this change: a rollback of the app does not roll back the edge. Rolling back leaves the edge pointing at chunks the rolled-back build does not have. The manual purge is the available mitigation today.
 - Not part of this change, tracked as the `deploy/browser-cache-revalidation` change: the browser holds the same pre-deploy HTML, because the cache rule sets `browser_ttl` to a year and `override_origin` overwrites the origin's own `must-revalidate`. The edge purge does not reach the browser cache.
+
+## Retargeted by `psalter-canonical-domain`
+
+The psalter's canonical hostname moved from `psalter.gsdlabs.dev` to
+`psalter.cprc.co.uk` (2026-12-13). The purge's target follows it: the script
+now posts to the `cprc.co.uk` zone (`ca30892f5443fae70f0f86e75639af8f`) with
+the body `{"prefixes":["psalter.cprc.co.uk/"]}`, and reads the credential
+`PSALTER_CF_CPRC_CACHE_PURGE_TOKEN`. The credential minted for the
+`gsdlabs.dev` zone (`PSALTER_CF_CACHE_PURGE_TOKEN`) cannot purge the new
+zone and is no longer used by the script.
+
+The tasks above are left as written: they record what was done for the
+`gsdlabs.dev` zone at the time, and the `psalter-canonical-domain` change
+records the retarget.

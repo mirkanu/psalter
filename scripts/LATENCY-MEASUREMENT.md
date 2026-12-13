@@ -1,6 +1,6 @@
 # Latency measurement harness
 
-These scripts exist to make the cold-start latency of `psalter.gsdlabs.dev`
+These scripts exist to make the cold-start latency of `psalter.cprc.co.uk`
 measurable, so a fix can be judged by before/after numbers rather than by
 impression. They are the tooling behind [issue #148](https://github.com/mirkanu/psalter/issues/148).
 
@@ -23,7 +23,7 @@ The shell scripts need only `curl` (and `docker` for the local-DB checks).
 
 | Variable | Default | What it is |
 |---|---|---|
-| `PROD` | `https://psalter.gsdlabs.dev` | production, on the Hetzner VPS |
+| `PROD` | `https://psalter.cprc.co.uk` | production, on the Hetzner VPS |
 | `BETA` | `https://psalter-beta.gsdlabs.dev` | the gsd-dev preview, same code, different host |
 
 Comparing the two is the point: the preview exists precisely because it is the
@@ -66,7 +66,7 @@ The reproduction of the reported symptom: the same click, immediately after
 load and after an idle gap longer than Next's 300 s client router-cache TTL.
 
 ```sh
-node scripts/probe-stale-cache.mjs https://psalter.gsdlabs.dev/psalms PROD 330
+node scripts/probe-stale-cache.mjs https://psalter.cprc.co.uk/psalms PROD 330
 ```
 
 ### `probe-click-during-storm.mjs`
@@ -75,7 +75,7 @@ Measures the penalty for clicking while the prefetch storm is still in flight,
 against the same click once the storm has drained.
 
 ```sh
-node scripts/probe-click-during-storm.mjs https://psalter.gsdlabs.dev/psalms PROD
+node scripts/probe-click-during-storm.mjs https://psalter.cprc.co.uk/psalms PROD
 ```
 
 ### `probe-prefetch.mjs`
@@ -83,7 +83,7 @@ node scripts/probe-click-during-storm.mjs https://psalter.gsdlabs.dev/psalms PRO
 Counts how many RSC prefetch requests a page issues, and to which targets.
 
 ```sh
-node scripts/probe-prefetch.mjs https://psalter.gsdlabs.dev/psalms
+node scripts/probe-prefetch.mjs https://psalter.cprc.co.uk/psalms
 ```
 
 ### `probe-user-flow.mjs`
@@ -92,7 +92,7 @@ End-to-end timings for the flow a visitor actually performs: load the listing,
 click into a psalm, then use the in-page prev/next navigation.
 
 ```sh
-node scripts/probe-user-flow.mjs https://psalter.gsdlabs.dev/psalms PROD
+node scripts/probe-user-flow.mjs https://psalter.cprc.co.uk/psalms PROD
 ```
 
 ### `probe-resource-timing.mjs`
@@ -101,7 +101,7 @@ Attributes page-load time to specific resource classes (document, JS, CSS,
 images) using the browser's own Resource Timing API.
 
 ```sh
-node scripts/probe-resource-timing.mjs https://psalter.gsdlabs.dev/psalms PROD
+node scripts/probe-resource-timing.mjs https://psalter.cprc.co.uk/psalms PROD
 ```
 
 ### `probe-click-trace.mjs`
@@ -110,7 +110,7 @@ Per-request trace of a single navigation, with response headers — the way to
 see exactly which request a click waits on and what the server answered with.
 
 ```sh
-node scripts/probe-click-trace.mjs https://psalter.gsdlabs.dev/psalms PROD
+node scripts/probe-click-trace.mjs https://psalter.cprc.co.uk/psalms PROD
 ```
 
 ### `probe-nav-transitions.mjs`

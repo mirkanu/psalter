@@ -6,7 +6,9 @@ This file is the canonical project guide for the `mirkanu/psalter` repository. I
 
 Rebuild of **psalter.cprc.co.uk** — a Scottish Psalter website for CPRC congregation and precentors. Migrating from Airtable + Softr to Next.js 16 + PostgreSQL + abcjs notation rendering.
 
-**Deployed at:** `psalter.gsdlabs.dev` (Hetzner VPS — PM2 service `psalter` on port 3005, fronted by the shared Cloudflare Tunnel; PostgreSQL in the local Docker container `psalter-db` on `localhost:5435`; Cloudflare R2 for object storage).
+**Deployed at:** `psalter.cprc.co.uk` (Hetzner VPS — PM2 service `psalter` on port 3005, reached through a Cloudflare Tunnel that lives in the `cprc.co.uk` Cloudflare account; PostgreSQL in the local Docker container `psalter-db` on `localhost:5435`; Cloudflare R2 for object storage).
+
+The congregation's own address is the canonical one. `psalter.gsdlabs.dev` is retired: it now 301s to `psalter.cprc.co.uk`, and it no longer has a tunnel ingress rule or a cache rule of its own.
 
 ## Stack
 
@@ -20,7 +22,7 @@ Rebuild of **psalter.cprc.co.uk** — a Scottish Psalter website for CPRC congre
 | Auth | Better Auth 1.6 (precentor login, admin-created accounts only) |
 | Notation | abcjs 6.6.3 (client-only — `dynamic({ ssr: false })` required) |
 | Storage | Cloudflare R2 (tune score sheet JPGs, bucket `gsd-psalter`) |
-| Deployment | Hetzner VPS — PM2 (`scripts/start-with-db-wait.sh`, port 3005) behind the Cloudflare Tunnel; custom domain `psalter.gsdlabs.dev` |
+| Deployment | Hetzner VPS — PM2 (`scripts/start-with-db-wait.sh`, port 3005) behind the Cloudflare Tunnel; canonical domain `psalter.cprc.co.uk` |
 
 ## Backup & Recovery
 
@@ -91,9 +93,9 @@ The psalter is a **mobile-first** site. Always design + verify CSS at phone widt
 
 - **The purge runs *after* the PM2 restart**, and only after the deploy has checked that the origin reports the newly built `BUILD_ID` (via `/api/build-version`). The server reads its build slot from `data/live-dist-dir` at *process start*, so it keeps serving the previous build until PM2 restarts it. Purging earlier would let the edge re-fetch and re-cache the **old** build's HTML — re-creating the exact stale entry the purge was meant to remove.
 - **The purge is fail-loud.** If it fails, the deploy fails, and says so. The site is up but serving an error boundary to anyone whose page was cached, and that is worse than a deploy that stops and says why.
-- **The purge is prefix-scoped to `psalter.gsdlabs.dev/`** and never uses `purge_everything`. The zone hosts several other projects.
+- **The purge is prefix-scoped to `psalter.cprc.co.uk/`** and never uses `purge_everything`. The `cprc.co.uk` zone also carries the congregation's mail and hosting, so a zone-wide purge would take those out as well.
 
-The credential is `PSALTER_CF_CACHE_PURGE_TOKEN` (Cache Purge permission only, one zone), in `/home/services/.env.production` on the VPS. The purge script reads it from the environment and passes it to `curl` on **stdin** (`curl --config -`), never on a command line, because `curl -H` would put the token in the process table. To purge by hand:
+The credential is `PSALTER_CF_CPRC_CACHE_PURGE_TOKEN` (Cache Purge permission only, the `cprc.co.uk` zone), in `/home/services/.env.production` on the VPS. The purge script reads it from the environment and passes it to `curl` on **stdin** (`curl --config -`), never on a command line, because `curl -H` would put the token in the process table. To purge by hand:
 
 ```sh
 set -a; . /home/services/.env.production; set +a
@@ -104,7 +106,7 @@ Two things this does **not** fix, both tracked separately: the *browser* holds t
 
 `master` has gitleaks push protection with `enforce_admins: true`, so **direct pushes are rejected** — commit to a branch, open a PR, and merge.
 
-Production URL: `https://psalter.gsdlabs.dev` (Cloudflare Tunnel → PM2 `psalter` on port 3005).
+Production URL: `https://psalter.cprc.co.uk` (Cloudflare Tunnel → PM2 `psalter` on port 3005).
 
 ### A build that fails with no output
 

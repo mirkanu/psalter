@@ -20,7 +20,7 @@
  *
  * Run:
  *   node tests/diagnostics/original-scan-toggle.mjs
- *   TEST_BASE_URL=https://psalter.gsdlabs.dev node tests/diagnostics/original-scan-toggle.mjs
+ *   TEST_BASE_URL=https://psalter.cprc.co.uk node tests/diagnostics/original-scan-toggle.mjs
  */
 
 const DAEMON_URL = process.env.PLAYWRIGHT_DAEMON_URL ?? 'http://localhost:3099'

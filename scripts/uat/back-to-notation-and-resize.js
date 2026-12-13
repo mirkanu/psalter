@@ -7,7 +7,7 @@ const { chromium } = require('/usr/lib/node_modules/playwright')
 const path = require('path')
 
 const SCREENSHOT_DIR = path.join(__dirname, 'screenshots')
-const BASE = 'https://psalter.gsdlabs.dev'
+const BASE = 'https://psalter.cprc.co.uk'
 
 function ok(name) { console.log(`  PASS  ${name}`) }
 function fail(name, why) { console.log(`  FAIL  ${name}: ${why}`); process.exitCode = 1 }

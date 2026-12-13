@@ -10,7 +10,7 @@
 // Daemon wraps script as `new AsyncFunction('page', 'browser', job.script)` —
 // no `fs`, `process`, etc. in scope. Screenshots are saved relative to CWD.
 
-const UAT_URL = process.env.UAT_URL || 'https://psalter.gsdlabs.dev'
+const UAT_URL = process.env.UAT_URL || 'https://psalter.cprc.co.uk'
 const WK = process.env.PLAYWRIGHT_WEBKIT_DAEMON_URL || 'http://localhost:3100'
 const CHROMIUM = process.env.PLAYWRIGHT_DAEMON_URL || 'http://localhost:3099'
 

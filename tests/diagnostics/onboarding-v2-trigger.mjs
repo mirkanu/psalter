@@ -43,7 +43,7 @@
  *
  * Run:
  *   node tests/diagnostics/onboarding-v2-trigger.mjs
- *   TEST_BASE_URL=https://psalter.gsdlabs.dev node tests/diagnostics/onboarding-v2-trigger.mjs
+ *   TEST_BASE_URL=https://psalter.cprc.co.uk node tests/diagnostics/onboarding-v2-trigger.mjs
  */
 
 import { createRequire } from 'module'

@@ -22,7 +22,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 const { execSync } = require('node:child_process')
 
-const UAT_URL = process.env.UAT_URL || 'https://psalter.gsdlabs.dev'
+const UAT_URL = process.env.UAT_URL || 'https://psalter.cprc.co.uk'
 const SAMPLES_PATH = path.resolve(
   __dirname,
   '../../.planning/phases/04.11-solfege-underline-ocr-melisma/samples.json',

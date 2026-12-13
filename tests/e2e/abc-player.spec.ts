@@ -12,7 +12,7 @@
 
 const { chromium } = require('/usr/lib/node_modules/playwright')
 
-const BASE = process.env.TEST_BASE_URL ?? 'https://psalter.gsdlabs.dev'
+const BASE = process.env.TEST_BASE_URL ?? 'https://psalter.cprc.co.uk'
 
 // Tune with known ABC notation (Lancaster, ID=1, confirmed in DB)
 const TUNE_URL = `${BASE}/tunes/1`

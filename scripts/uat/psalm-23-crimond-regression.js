@@ -1,7 +1,7 @@
 const { chromium } = require('/usr/lib/node_modules/playwright')
 const path = require('path')
 
-const URL = process.env.UAT_URL || 'https://psalter.gsdlabs.dev/psalms/23'
+const URL = process.env.UAT_URL || 'https://psalter.cprc.co.uk/psalms/23'
 const OUT_STAFF = path.join(__dirname, 'screenshots', 'psalm-23-crimond-regression-staff-1024.png')
 const OUT_LYRICS = path.join(__dirname, 'screenshots', 'psalm-23-crimond-regression-lyrics-1024.png')
 
@@ -184,7 +184,7 @@ async function main() {
         localStorage.setItem('psalter_tour_v1', 'done')
       } catch {}
     })
-    await page100.goto('https://psalter.gsdlabs.dev/psalms/100', { waitUntil: 'networkidle' })
+    await page100.goto('https://psalter.cprc.co.uk/psalms/100', { waitUntil: 'networkidle' })
     await page100.waitForSelector('.abcjs-container svg', { timeout: 15_000 })
     await page100.screenshot({
       path: path.join(__dirname, 'screenshots', 'psalm-100-old-100th-staff-1024.png'),
@@ -219,7 +219,7 @@ async function main() {
         localStorage.setItem('psalter_tour_v1', 'done')
       } catch {}
     })
-    await pageDcm.goto(`https://psalter.gsdlabs.dev/psalms/${DCM_PSALTER}`, { waitUntil: 'networkidle' })
+    await pageDcm.goto(`https://psalter.cprc.co.uk/psalms/${DCM_PSALTER}`, { waitUntil: 'networkidle' })
     await pageDcm.waitForSelector('.abcjs-container svg', { timeout: 15_000 })
     await pageDcm.screenshot({
       path: path.join(__dirname, 'screenshots', 'psalm-dcm-staff-1024.png'),

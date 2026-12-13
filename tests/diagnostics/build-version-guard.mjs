@@ -18,7 +18,7 @@
  *
  * Run:
  *   node tests/diagnostics/build-version-guard.mjs
- *   TEST_BASE_URL=https://psalter.gsdlabs.dev node tests/diagnostics/build-version-guard.mjs
+ *   TEST_BASE_URL=https://psalter.cprc.co.uk node tests/diagnostics/build-version-guard.mjs
  *
  * Uses the Chromium daemon at http://localhost:3099 (pre-warmed, default
  * for any browser job on this VPS).

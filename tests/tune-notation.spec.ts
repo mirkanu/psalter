@@ -15,7 +15,7 @@
 
 const { chromium } = require('/usr/lib/node_modules/playwright')
 
-const BASE_URL = 'https://psalter.gsdlabs.dev'
+const BASE_URL = 'https://psalter.cprc.co.uk'
 
 // Tune spot-check list — diverse sample across meters
 // Format: [id, name, meter]
