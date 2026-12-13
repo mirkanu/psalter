@@ -67,8 +67,25 @@ context: |
     `PSALTER_DB_PASSWORD`, not the global `POSTGRES_PASSWORD` — the volume
     password wins on a non-empty volume. See issue #134 for the 27-day
     silent failure this caused.
-  - The dev copy on the gsd-dev box is **not** a deploy target. It carries its
-    own `psalter-db` container on port 5435, restored from the VPS database.
+  - The dev copy on the gsd-dev box is **not** a production deploy target. It
+    carries its own `psalter-db` container on port 5435, restored from the VPS
+    database.
+
+  ## Preview first — production deploys require human sign-off
+
+  - Two environments. **Production** is `https://psalter.cprc.co.uk` (the
+    Hetzner VPS behind the Cloudflare Tunnel; the old
+    `psalter.gsdlabs.dev` is retired and 301s to it). **Preview / staging** is
+    `https://psalter-beta.gsdlabs.dev` (the gsd-dev copy, served by the
+    `psalter-preview` service, reading and writing the local database copy).
+  - **Every new feature and every change must be deployed to the preview and
+    human-tested by the operator there before it is deployed to production.**
+    Sequence: merge to `master` via PR → `psalter-preview deploy` on the
+    gsd-dev box → operator tests in a browser on `psalter-beta.gsdlabs.dev` and
+    says it is good → only then `bash scripts/deploy.sh` on the VPS.
+  - A green test suite or a successful preview deploy is **not** sign-off. The
+    sign-off is the operator testing it and saying so. Until then the change
+    stops at the preview and production is left alone.
 
   ## The architectural constraints that matter
 

@@ -108,6 +108,32 @@ Two things this does **not** fix, both tracked separately: the *browser* holds t
 
 Production URL: `https://psalter.cprc.co.uk` (Cloudflare Tunnel → PM2 `psalter` on port 3005).
 
+### Preview first — production deploys require human sign-off (binding)
+
+**Never deploy a new feature or behaviour change straight to production.**
+Every new feature and every change must go through this sequence:
+
+1. Merge the change to `master` (via PR).
+2. Deploy it to the **preview**: `https://psalter-beta.gsdlabs.dev`
+   (`psalter-preview deploy` on the gsd-dev box).
+3. **The operator human-tests it on the preview.** This is a hard gate: no
+   production deploy until the operator has tested the change on
+   `psalter-beta.gsdlabs.dev` and said so.
+4. Only then deploy to production: `bash scripts/deploy.sh` on the VPS
+   (production is `https://psalter.cprc.co.uk`).
+
+The two environments:
+
+| | URL | What it is |
+|---|---|---|
+| Production | `https://psalter.cprc.co.uk` | The live site, on the Hetzner VPS behind the Cloudflare Tunnel. `psalter.gsdlabs.dev` is retired and 301s here. |
+| Preview / staging | `https://psalter-beta.gsdlabs.dev` | The gsd-dev copy, built and served by the `psalter-preview` service, reading and writing the local database copy. This is where human testing happens. |
+
+**Do not treat a green test suite or a successful preview deploy as sign-off.**
+The sign-off is the operator testing it in a browser on the preview and saying
+it is good. If the operator has not said so, the change stops at the preview
+and production is left alone.
+
 ### The `cprc.co.uk` zone challenges non-browser clients
 
 The `cprc.co.uk` zone runs `security_level = medium` with `browser_check` on,
@@ -284,7 +310,7 @@ What is different on that box:
 
 ### The preview
 
-The dev copy is published at **https://psalter-beta.gsdlabs.dev** — the preview deploy, built and served from the gsd-dev box by the `psalter-preview` service. It is how a change gets looked at in a browser before it goes anywhere near production.
+The dev copy is published at **https://psalter-beta.gsdlabs.dev** — the preview deploy, built and served from the gsd-dev box by the `psalter-preview` service. It is how a change gets looked at in a browser before it goes anywhere near production, and **it is where the operator's human sign-off happens** — see "Preview first" under Deployment.
 
 ```bash
 psalter-preview deploy    # build into the idle slot, swap, restart
