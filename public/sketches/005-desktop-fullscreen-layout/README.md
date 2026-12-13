@@ -16,7 +16,7 @@ When a precentor enters fullscreen mode on desktop to lead worship, what's the b
 
 Open in browser: `.planning/sketches/005-desktop-fullscreen-layout/index.html`
 
-Or hosted at: `psalter.gsdlabs.dev/sketches/005/`
+Or hosted at: `psalter.cprc.co.uk/sketches/005/`
 
 ## Variants
 

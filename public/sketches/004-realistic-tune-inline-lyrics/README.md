@@ -16,7 +16,7 @@ How do we present a complete, realistic tune (2-line score) with multiple stanza
 
 Open in browser: `.planning/sketches/004-realistic-tune-inline-lyrics/index.html`
 
-Or hosted at: `psalter.gsdlabs.dev/sketches/004/`
+Or hosted at: `psalter.cprc.co.uk/sketches/004/`
 
 ## Variants
 

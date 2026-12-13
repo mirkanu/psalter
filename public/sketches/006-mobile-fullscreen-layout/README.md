@@ -18,7 +18,7 @@ Open in browser: `.planning/sketches/006-mobile-fullscreen-layout/index.html`
 
 Best viewed on mobile device or with browser DevTools set to a narrow viewport (375px or narrower).
 
-Or hosted at: `psalter.gsdlabs.dev/sketches/006/`
+Or hosted at: `psalter.cprc.co.uk/sketches/006/`
 
 ## Variants
 
