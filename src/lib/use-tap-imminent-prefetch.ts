@@ -24,11 +24,13 @@
  *
  * Why `kind: 'full'`? `router.prefetch` defaults to `PrefetchKind.AUTO`, which
  * resolves to `FetchStrategy.PPR` and is then downgraded to
- * `FetchStrategy.LoadingBoundary` for a route without per-segment
- * prefetching (`next/dist/client/components/segment-cache/scheduler.js:465`).
- * That prefetches only up to the nearest loading boundary - for
- * `/psalms/[slug]`, the page segment we actually want. `FetchStrategy.Full`
- * fetches the whole route payload, which is what warms the navigation.
+ * `FetchStrategy.LoadingBoundary` for a route without per-segment prefetching
+ * (`next/dist/client/components/segment-cache/scheduler.js:465`). A
+ * loading-boundary prefetch stops at the nearest `loading.tsx` — and
+ * `/psalms/[id]` has one (`src/app/psalms/[id]/loading.tsx`), so the partial
+ * prefetch would warm the boundary and not the psalm page itself.
+ * `FetchStrategy.Full` fetches the whole route payload, which is the part
+ * that warms the navigation.
  */
 
 import { useRouter } from 'next/navigation'
@@ -50,7 +52,7 @@ export interface TapImminentPrefetchHandlers {
   /** Attach to the target's `pointerdown` (mouse, touch and pen). */
   onPointerDown: () => void
   /** Attach to the target's `focus`, so keyboard users get the same head start. */
-  onFocus: () => void
+  onFocus: (event?: FocusEvent) => void
 }
 
 /**
@@ -72,9 +74,14 @@ export function useTapImminentPrefetch(
     try {
       router.prefetch(href, FULL_PREFETCH)
     } catch {
-      // A prefetch that fails must never break the navigation: the tap still
-      // navigates, and the payload is fetched on demand exactly as it would
-      // be with no prefetch at all. Allow a later attempt to retry.
+      // A backstop, not the main failure path. Next's `router.prefetch` does
+      // not throw when the network fetch fails — the segment cache swallows
+      // that error internally — so a failed prefetch normally leaves nothing
+      // to catch here, and the navigation is unaffected either way.
+      //
+      // This branch covers a router that throws synchronously (a mocked or
+      // mis-configured router). Resetting the guard lets a later attempt
+      // retry, which is the right behaviour for a backstop.
       prefetchedHref.current = null
     }
   }, [href, router])
@@ -83,7 +90,25 @@ export function useTapImminentPrefetch(
     prefetch()
   }, [prefetch])
 
-  const onFocus = useCallback(() => {
+  /**
+   * Keyboard intent is the `focus` event — but only when the focus came from
+   * the keyboard. A mouse click also focuses a link, and a pointer press has
+   * already prefetched by then, so the focus handler would be a no-op anyway.
+   * The `:focus-visible` check is what keeps a keyboard user tabbing across
+   * the 136-tile listing from issuing one full-route prefetch per tile —
+   * which is the same origin burst as the viewport prefetch storm PR #149
+   * removed, only paced by the tab key.
+   */
+  const onFocus = useCallback((event?: FocusEvent) => {
+    const target = event?.target as Element | null | undefined
+    if (target) {
+      try {
+        if (!target.matches(':focus-visible')) return
+      } catch {
+        // An engine without `:focus-visible` support: fall through and
+        // prefetch. The pointerdown path has already handled pointer intent.
+      }
+    }
     prefetch()
   }, [prefetch])
 

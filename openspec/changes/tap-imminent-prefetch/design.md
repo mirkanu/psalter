@@ -123,6 +123,16 @@ The acceptance target, in the issue's own terms: the listing → psalm tap retur
 
 The methodology already established for this repo applies: prebuild both slots, alternate between arms round by round to cancel drift, discard a warm-up pass, n ≥ 9 per arm, compare medians.
 
+### How the two arms are actually separated
+
+Two methods are available, and the honest one is the second.
+
+**One build, network interception.** `probe-nav-transitions.mjs --arm off` aborts the prefetch's route-payload request at the network layer while the pointer is down, and releases it the instant the click commits. It keeps both arms on one build, one server and one session, which is attractive. But an **aborted** request is not the same state as **no** request: it leaves a failed entry in the client router cache, where a build without the prefetch leaves no entry at all. It is a fair proxy, not the real thing.
+
+**Two builds, one server.** `scripts/probe-tap-prefetch-arms.mjs` alternates between two preview slots — one built with the tap-imminent prefetch, one built without it — round by round, swapping which slot the preview unit serves. Both arms then run on the same box, the same server process, the same browser and the same page, and the only difference is whether the build contains the primitive. This is the measurement of record; the interception arm remains in the harness as a cheap cross-check.
+
+The harness also counts the route-payload requests **per signal**: `rscDuringHold` (what the prefetch issued during the hold, before the click commits) and `rscDuringTap` (the prefetch plus whatever the navigation itself needed). A warm prefetch shows as one request during the hold and no extra during the navigation.
+
 ## Alternatives rejected
 
 - **Re-enable `prefetch` on the tiles.** The storm. Next 16 offers no way to have the intent path without the viewport path (§ above).
@@ -135,7 +145,8 @@ The methodology already established for this repo applies: prebuild both slots, 
 ## Risks
 
 - **The prefetch competes with the navigation it is meant to help.** Next's segment cache keys prefetch tasks by cache key and the navigation reads the same cache, so an in-flight prefetch is reused rather than duplicated. This is verified by measurement, not assumed.
-- **A prefetch that never gets used is a wasted request.** Bounded at one request per tap, which is one request the visitor asked for by tapping.
+- **A prefetch that never gets used is a wasted request.** Bounded at one request per tap, which is one request the visitor asked for by tapping. It is not always a request for a page that gets visited: `pointerdown` fires before the visitor knows whether the press will become a click, so a press that turns into a drag-off prefetches a route nobody goes to.
+- **Keyboard focus is a weaker signal than a tap.** Tabbing across the 136-tile listing would issue one full-route prefetch per tile — the same origin burst as the viewport storm PR #149 removed, only paced by the tab key. The focus handler therefore prefetches only on `:focus-visible`, i.e. only when the focus came from the keyboard.
 - **The `Link` wrapper's contract.** It stays as it is: prefetch off by default, opt in explicitly. This change does not alter it, and it does not become the place the tap-imminent behaviour lives.
 
 ## Files

@@ -121,11 +121,16 @@ returning `x-nextjs-cache: HIT` with `s-maxage=86400` (issue #95).
 
 The primitive named above now exists. It lives in `src/lib/use-tap-imminent-prefetch.ts`, and it prefetches **one** route, at the moment the visitor signals intent for it, and nothing else.
 
-- **It fires on `pointerdown`** — the earliest pointer signal there is for mouse, touch and pen alike — **and on `focus`**, so a keyboard user gets the same head start. On a phone the touch itself is the only intent signal there is, which is the whole reason this primitive is the right one and hover-prefetch is not.
-- **It uses `router.prefetch(href, { kind: 'full' })`.** The `kind` matters. The default (`'auto'`) resolves to a partial prefetch that stops at the nearest loading boundary, and for `/psalms/[slug]` that boundary is the page segment we want warmed. `full` fetches the whole route payload.
+- **It fires on `pointerdown`** — the earliest pointer signal there is for mouse, touch and pen alike — **and on `focus`**, so a keyboard user gets the same head start. On a phone the touch itself is the only intent signal there is, which is the whole reason this primitive is the right one and hover-prefetch is not. The focus handler only prefetches when the focus is **`:focus-visible`** (i.e. it came from the keyboard): without that check, tabbing across the 136-tile listing would issue one full-route prefetch per tile — the same origin burst as the viewport storm, only paced by the tab key.
+- **It uses `router.prefetch(href, { kind: 'full' })`.** The `kind` matters. The default (`'auto'`) resolves to a partial prefetch that stops at the nearest loading boundary, and `/psalms/[id]` has one (`src/app/psalms/[id]/loading.tsx`), so the partial prefetch would warm the boundary rather than the psalm page. `full` fetches the whole route payload.
 - **It cannot be done with `<Link prefetch>`.** Next 16 gates its own touchstart/mouseenter prefetch on the same `prefetchEnabled` flag as its viewport prefetch (`next/dist/client/app-dir/link.js:108` and `:350`), so there is no prop value that gives the intent path without the viewport path — and the viewport path is the storm (213 requests over 53 pages). The router API can be given one target at a time; the `Link` component cannot.
 - **It is used by the psalm tile grid** (`PsalmNumberBox`, `PsalmListingGrid`) **and by the modal psalm picker in Mode C** (`PsalmPickerModal`). Modes A and B deliberately do not use it: their selection records a value and closes, so prefetching a psalm page would be a request for a page nobody is going to visit.
 - **The site's `Link` wrapper is unchanged.** It still has prefetch off by default, and the tap-imminent behaviour does not live there.
+
+Two known limits of the primitive, recorded so they are not rediscovered as surprises:
+
+- **An abandoned press still spends a request.** `pointerdown` fires before the visitor knows whether the press will become a click, so a press that turns into a drag-off prefetches a route nobody visits. It is bounded at one request per tile, and "the visitor signalled intent" is a fair description of what happened — but the request is not guaranteed to be used.
+- **A failed prefetch is invisible by construction.** Next's segment cache swallows a network failure inside `router.prefetch`, so there is nothing to catch; the navigation is unaffected either way and the payload is fetched on demand.
 
 Measured on the beta preview — see `scripts/LATENCY-MEASUREMENT.md` for the method and the numbers.
 

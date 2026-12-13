@@ -122,11 +122,18 @@ for (let round = 0; round < rounds; round++) {
     blocked = 0
     blockPath = arm === 'off' ? target : null
 
+    // Count the route-payload requests this signal causes, separately from the
+    // navigation's own request. Reset immediately before the pointer goes
+    // down, so the counter starts at zero for every round.
+    rsc = 0
     const box = await tile.boundingBox()
     const t = Date.now()
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
     await page.mouse.down()          // pointerdown -> the prefetch starts here
     await page.waitForTimeout(tapHoldMs)
+    // Everything the prefetch issued during the hold. The click has not
+    // committed yet, so this is the prefetch's own request count.
+    const rscDuringHold = rsc
     const tUp = Date.now()
     blockPath = null                  // release: the click's own request is allowed
     await page.mouse.up()            // the click commits
@@ -136,8 +143,11 @@ for (let round = 0; round < rounds; round++) {
     // number the tap-imminent prefetch can actually move: the hold above is
     // the same in both arms and is the visitor's own finger.
     const clickToPsalmMs = Date.now() - tUp
+    // The prefetch's requests plus whatever the navigation itself needed. A
+    // warm prefetch means the navigation adds nothing.
+    const rscDuringTap = rsc
 
-    results[arm].push({ ms: tapToPsalmMs, clickMs: clickToPsalmMs, tile: index, target, blocked })
+    results[arm].push({ ms: tapToPsalmMs, clickMs: clickToPsalmMs, tile: index, target, blocked, rscDuringHold, rscDuringTap })
   }
 }
 
@@ -160,6 +170,14 @@ console.log(JSON.stringify({
   tapHoldMs,
   rscOnListingLoad: rscOnListing,
   rscOnPsalmPageLoad: rscOnPsalmPage,
+  rscDuringHold: {
+    on: results.on.map((r) => r.rscDuringHold),
+    off: results.off.map((r) => r.rscDuringHold),
+  },
+  rscDuringTap: {
+    on: results.on.map((r) => r.rscDuringTap),
+    off: results.off.map((r) => r.rscDuringTap),
+  },
   clickToPsalm: {
     on: {
       tapToPsalm: results.on.map((r) => r.ms),

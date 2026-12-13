@@ -150,20 +150,55 @@ describe('PsalmNumberBox — tap-imminent prefetch (issue #150)', () => {
   })
 
   it('prefetches its own route when it takes keyboard focus', () => {
-    const { container } = render(
-      <PsalmNumberBox
-        psalm={basePsalm}
-        isTopResult={false}
-        showFirstLine={false}
-        showMeter={false}
-        snippet={null}
-        query=""
-      />
-    )
-    const box = container.querySelector('[data-psalm-box]') as HTMLElement
-    fireEvent.focus(box)
-    expect(prefetch).toHaveBeenCalledTimes(1)
-    expect(prefetch.mock.calls[0][0]).toBe('/psalms/6')
+    // Keyboard focus is `:focus-visible`; a mouse click also focuses, but
+    // not focus-visibly, and must not trigger the focus prefetch.
+    const matches = vi
+      .spyOn(Element.prototype, 'matches')
+      .mockImplementation((selector: string) => selector === ':focus-visible')
+    try {
+      const { container } = render(
+        <PsalmNumberBox
+          psalm={basePsalm}
+          isTopResult={false}
+          showFirstLine={false}
+          showMeter={false}
+          snippet={null}
+          query=""
+        />
+      )
+      const box = container.querySelector('[data-psalm-box]') as HTMLElement
+      fireEvent.focus(box)
+      expect(prefetch).toHaveBeenCalledTimes(1)
+      expect(prefetch.mock.calls[0][0]).toBe('/psalms/6')
+    } finally {
+      matches.mockRestore()
+    }
+  })
+
+  it('does not prefetch on a focus that is not focus-visible', () => {
+    // A mouse click focuses the tile too, but the pointerdown has already
+    // prefetched by then, and a focus that is not focus-visible must not
+    // spend a request on its own.
+    const matches = vi
+      .spyOn(Element.prototype, 'matches')
+      .mockImplementation(() => false)
+    try {
+      const { container } = render(
+        <PsalmNumberBox
+          psalm={basePsalm}
+          isTopResult={false}
+          showFirstLine={false}
+          showMeter={false}
+          snippet={null}
+          query=""
+        />
+      )
+      const box = container.querySelector('[data-psalm-box]') as HTMLElement
+      fireEvent.focus(box)
+      expect(prefetch).not.toHaveBeenCalled()
+    } finally {
+      matches.mockRestore()
+    }
   })
 
   it('asks for a full prefetch, not the default partial one', () => {

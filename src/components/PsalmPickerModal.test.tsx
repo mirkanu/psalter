@@ -52,4 +52,18 @@ describe('PsalmPickerModal — tap-imminent prefetch (issue #150)', () => {
     fireEvent.pointerDown(box)
     expect(prefetch).not.toHaveBeenCalled()
   })
+
+  it('Mode B prefetches nothing, because the selection does not navigate', async () => {
+    const onSelect = vi.fn()
+    render(
+      <PsalmPickerModal open onClose={() => {}} psalms={psalms} onSelect={onSelect} />
+    )
+    const box = await waitFor(() => {
+      const el = document.querySelector('[data-psalm-box]')
+      expect(el).not.toBeNull()
+      return el as HTMLElement
+    })
+    fireEvent.pointerDown(box)
+    expect(prefetch).not.toHaveBeenCalled()
+  })
 })
