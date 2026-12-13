@@ -30,7 +30,20 @@
 
 - [x] 3.3 Confirm the purge is scoped to the psalter hostname and touches nothing else on the zone. No other hostname on `gsdlabs.dev` is edge-cached for HTML, so there is no `HIT` control to observe; instead, assert the scope at the source: the purge request body names only `psalter.gsdlabs.dev/`, and the zone's other hostnames continue to respond normally after the purge. Verify: read the request body the script sends and confirm it contains exactly one prefix, the psalter one; and confirm `kidai.gsdlabs.dev` and `umami.gsdlabs.dev` still return their normal responses afterwards.
 
-- [ ] 3.4 Prove the fix end to end by deploying and checking the edge: prime the edge with a T2 page, deploy, then confirm the page renders (not the "Could not load this psalm" error boundary) and that no `ChunkLoadError` appears in the browser console. Verify: the study page's rendered text matches the beta preview's for the same psalm, and the console error count is zero.
+- [x] 3.4 Prove the fix end to end by deploying and checking the edge: prime the edge with a T2 page, deploy, then confirm the page renders (not the "Could not load this psalm" error boundary) and that no `ChunkLoadError` appears in the browser console. Verify: the study page's rendered text matches the beta preview's for the same psalm, and the console error count is zero.
+
+  **Verified against the canonical hostname, 2026-12-13.** The edge was
+  primed with `/psalms/9/study` at `cf-cache-status: HIT`, serving
+  `data-build-id="BTE99_vARwT8t2Rmy-J_3"`. A production deploy then ran and
+  its log shows the purge step succeeding against `psalter.cprc.co.uk/`,
+  producing a new build `so5XvyCCHtCe9OOWvO0zu`. The first fetch after the
+  purge reported `cf-cache-status: MISS` and served the **new** build id —
+  the primed HTML was gone from the edge.
+
+  In a real browser the study page renders with the correct title, contains
+  no "Could not load this psalm", and the rendered text matches the beta
+  preview's for the same psalm exactly (normalised whitespace). The console
+  error count is zero, and no response 400s.
 
 - [x] 3.5 Prove the ordering claim, not just the purge. Confirm that a purge performed **before** the server restart would re-cache the old build: with the server still on the old slot, purge, then request a T2 page and check that the edge's cached copy still references the old build's chunks. Verify: the edge's cached HTML for that path names a chunk that is absent from the new build, which is the state the ordering rule exists to prevent.
 
