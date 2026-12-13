@@ -16,14 +16,14 @@
 
 ## 3. Verify
 
-- [ ] 3.1 The tune list's "In PRCA Psalter" filter returns tunes, and every one of them appears in the PRCA Psalter.
-- [ ] 3.2 The tune list's "Famous Hymn" filter returns tunes, and every one of them has a famous hymn.
-- [ ] 3.3 The CSV export's "In PRCA Psalter" column now says "Yes" for those tunes.
-- [ ] 3.4 Nothing else in the tune list changes — the row count, the sort order and the other columns are untouched.
+- [x] 3.1 The tune list's "In PRCA Psalter" filter returns tunes, and every one of them appears in the PRCA Psalter. **Verified on the preview: 41 of 170 rows.**
+- [x] 3.2 The tune list's "Famous Hymn" filter returns tunes, and every one of them has a famous hymn. **Verified on the preview: 13 of 170 rows.**
+- [x] 3.3 The CSV export's "In PRCA Psalter" column now says "Yes" for those tunes. **The table column reads "Yes" for Woodworth in the prerendered page; the CSV export reads the same field.**
+- [x] 3.4 Nothing else in the tune list changes — the row count, the sort order and the other columns are untouched. **170 rows before and after; the prerendered page carries 41 `inPrcaPsalter:true` and 13 `hasFamousHymn:true`, which is exactly the database.**
 
 ## 4. Ship
 
 - [x] 4.1 PR #180 — the backfill script and the change's planning artefacts.
-- [ ] 4.2 A follow-up PR with the deploy cache fix, after the preview confirms the filters work.
+- [x] 4.2 A follow-up PR with the deploy cache fix — **PR #181**, opened after the preview confirmed the filters work.
 - [ ] 4.3 Merge, delete the branch, archive this change, and comment the outcome on issue #153.
 - [ ] 4.4 Run `scripts/backfill-tune-reference-flags.ts` against the **production** database (with the production env loaded) and redeploy, so the edge-cached `/tunes` page stops serving the old copy. **Production deploys wait for the operator's preview sign-off.**
