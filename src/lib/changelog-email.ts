@@ -13,7 +13,7 @@
 import { sendEmail, type SendEmailResult } from './email'
 
 export const MAX_SUBJECT_LENGTH = 120
-export const DEFAULT_SITE_BASE_URL = 'https://psalter.gsdlabs.dev'
+export const DEFAULT_SITE_BASE_URL = 'https://psalter.cprc.co.uk'
 
 /** Escapes a string for safe interpolation into HTML. Ampersand must be replaced first. */
 export function escapeHtml(value: string): string {
@@ -94,7 +94,7 @@ export function buildChangelogEmail(input: ChangelogEmailInput): ChangelogEmailP
   const html = [
     `<p><strong>${escapeHtml(safeTitle)}</strong></p>`,
     `<p style="white-space:pre-wrap">${escapeHtml(body)}</p>`,
-    `<p><a href="${escapeHtml(changelogUrl)}">Read all updates on psalter.gsdlabs.dev</a></p>`,
+    `<p><a href="${escapeHtml(changelogUrl)}">Read all updates on psalter.cprc.co.uk</a></p>`,
     '<hr>',
     `<p style="font-size:12px;color:#666">Unsubscribe: <a href="${escapeHtml(unsubscribeUrl)}">${escapeHtml(unsubscribeUrl)}</a></p>`,
   ].join('\n')

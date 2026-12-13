@@ -78,7 +78,7 @@ export function buildFeedbackEmail(input: FeedbackEmailInput): FeedbackEmailPayl
     email && EMAIL_RE.test(email) && !CRLF_RE.test(email) ? email : undefined
 
   const text = [
-    'New feedback from psalter.gsdlabs.dev',
+    'New feedback from psalter.cprc.co.uk',
     '',
     `From: ${formatOrNotGiven(name)}`,
     `Email: ${formatOrNotGiven(email)}`,
@@ -90,7 +90,7 @@ export function buildFeedbackEmail(input: FeedbackEmailInput): FeedbackEmailPayl
   ].join('\n')
 
   const html = [
-    '<p>New feedback from psalter.gsdlabs.dev</p>',
+    '<p>New feedback from psalter.cprc.co.uk</p>',
     '<p>' +
       `<strong>From:</strong> ${escapeHtml(formatOrNotGiven(name))}<br>` +
       `<strong>Email:</strong> ${escapeHtml(formatOrNotGiven(email))}<br>` +

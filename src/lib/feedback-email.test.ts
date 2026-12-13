@@ -13,7 +13,7 @@ const base: FeedbackEmailInput = {
   message: 'Nice site',
   name: 'Alice',
   email: 'alice@example.com',
-  pageUrl: 'https://psalter.gsdlabs.dev/psalms/23',
+  pageUrl: 'https://psalter.cprc.co.uk/psalms/23',
   submittedAt: new Date('2026-07-31T10:00:00.000Z'),
 }
 

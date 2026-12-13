@@ -1420,7 +1420,7 @@ export function MelismaEditorClient({ tunes: initialTunes }: Props) {
             </summary>
             <iframe
               key={iframeNonce}
-              src={`https://psalter.gsdlabs.dev/psalms/${tune.psalmNumber}?_r=${iframeNonce}`}
+              src={`https://psalter.cprc.co.uk/psalms/${tune.psalmNumber}?_r=${iframeNonce}`}
               className="w-full h-[800px] border border-gray-200 mt-2 rounded"
               title={`Psalm ${tune.psalmNumber} preview`}
             />
