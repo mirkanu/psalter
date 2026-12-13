@@ -11,7 +11,7 @@
 
 const { chromium } = require('/usr/lib/node_modules/playwright')
 
-const BASE = process.env.TEST_BASE_URL ?? 'https://psalter.gsdlabs.dev'
+const BASE = process.env.TEST_BASE_URL ?? 'https://psalter.cprc.co.uk'
 const EXPLORE = `${BASE}/explore`
 
 interface TestResult {
@@ -35,7 +35,7 @@ function fail(name: string, error: string) {
 async function run() {
   const browser = await chromium.launch({
     executablePath: '/tmp/pw-browsers/chromium-1217/chrome-linux/chrome',
-    args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage'],
+    args: ['--user-agent=Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36', '--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage'],
   })
 
   const page = await browser.newPage()

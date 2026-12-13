@@ -6,7 +6,7 @@
  * resolution plus four candidate compression settings (w2000-q82, w2000-q86,
  * w2000-q78, w1600-q82). Emits a static HTML page — no JS, no framework — at
  * public/tunes-samples/index.html that the running next-start serves straight
- * off disk at https://psalter.gsdlabs.dev/tunes-samples/index.html.
+ * off disk at https://psalter.cprc.co.uk/tunes-samples/index.html.
  */
 import { copyFileSync, existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -188,7 +188,7 @@ async function main(): Promise<void> {
   htmlParts.push('</body></html>')
   writeFileSync(join(SAMPLES_DIR, 'index.html'), htmlParts.join('\n'))
 
-  console.log(`\nReview URL: https://psalter.gsdlabs.dev/tunes-samples/index.html`)
+  console.log(`\nReview URL: https://psalter.cprc.co.uk/tunes-samples/index.html`)
   console.log('SAMPLE_BUILT')
 }
 

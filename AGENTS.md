@@ -6,7 +6,9 @@ This file is the canonical project guide for the `mirkanu/psalter` repository. I
 
 Rebuild of **psalter.cprc.co.uk** — a Scottish Psalter website for CPRC congregation and precentors. Migrating from Airtable + Softr to Next.js 16 + PostgreSQL + abcjs notation rendering.
 
-**Deployed at:** `psalter.gsdlabs.dev` (Hetzner VPS — PM2 service `psalter` on port 3005, fronted by the shared Cloudflare Tunnel; PostgreSQL in the local Docker container `psalter-db` on `localhost:5435`; Cloudflare R2 for object storage).
+**Deployed at:** `psalter.cprc.co.uk` (Hetzner VPS — PM2 service `psalter` on port 3005, reached through a Cloudflare Tunnel that lives in the `cprc.co.uk` Cloudflare account; PostgreSQL in the local Docker container `psalter-db` on `localhost:5435`; Cloudflare R2 for object storage).
+
+The congregation's own address is the canonical one. `psalter.gsdlabs.dev` is retired: it now 301s to `psalter.cprc.co.uk`, and it no longer has a tunnel ingress rule or a cache rule of its own.
 
 ## Stack
 
@@ -20,7 +22,7 @@ Rebuild of **psalter.cprc.co.uk** — a Scottish Psalter website for CPRC congre
 | Auth | Better Auth 1.6 (precentor login, admin-created accounts only) |
 | Notation | abcjs 6.6.3 (client-only — `dynamic({ ssr: false })` required) |
 | Storage | Cloudflare R2 (tune score sheet JPGs, bucket `gsd-psalter`) |
-| Deployment | Hetzner VPS — PM2 (`scripts/start-with-db-wait.sh`, port 3005) behind the Cloudflare Tunnel; custom domain `psalter.gsdlabs.dev` |
+| Deployment | Hetzner VPS — PM2 (`scripts/start-with-db-wait.sh`, port 3005) behind the Cloudflare Tunnel; canonical domain `psalter.cprc.co.uk` |
 
 ## Backup & Recovery
 
@@ -85,9 +87,49 @@ The psalter is a **mobile-first** site. Always design + verify CSS at phone widt
 
 **The only supported deploy path is `bash scripts/deploy.sh`.** It builds into whichever build slot is *not* live (`.next` / `.next-build`, recorded in `data/live-dist-dir`), swaps the live slot, and restarts PM2. Never run `npm run build` directly against the live slot — `next build` wipes its dist dir, which destroys the running server's route manifests and 500s every dynamic route.
 
+**A deploy also purges the Cloudflare edge cache.** The Cloudflare cache rule for the T2 route families sets `edge_ttl` to a year with `mode: override_origin`, so the edge holds that HTML for a year no matter what the origin says — and the HTML references its JS chunks by content hash, which a slot swap replaces. Without a purge, the edge keeps serving pre-deploy HTML whose chunks 404, the client throws `ChunkLoadError`, and the visitor gets "Could not load this psalm" instead of the psalm. This happened live on 2026-12-06 during the PR #149 deploy.
+
+`scripts/deploy.sh` calls `scripts/purge-edge-cache.sh` for this. Three things about it are load-bearing:
+
+- **The purge runs *after* the PM2 restart**, and only after the deploy has checked that the origin reports the newly built `BUILD_ID` (via `/api/build-version`). The server reads its build slot from `data/live-dist-dir` at *process start*, so it keeps serving the previous build until PM2 restarts it. Purging earlier would let the edge re-fetch and re-cache the **old** build's HTML — re-creating the exact stale entry the purge was meant to remove.
+- **The purge is fail-loud.** If it fails, the deploy fails, and says so. The site is up but serving an error boundary to anyone whose page was cached, and that is worse than a deploy that stops and says why.
+- **The purge is prefix-scoped to `psalter.cprc.co.uk/`** and never uses `purge_everything`. The `cprc.co.uk` zone also carries the congregation's mail and hosting, so a zone-wide purge would take those out as well.
+
+The credential is `PSALTER_CF_CPRC_CACHE_PURGE_TOKEN` (Cache Purge permission only, the `cprc.co.uk` zone), in `/home/services/.env.production` on the VPS. The purge script reads it from the environment and passes it to `curl` on **stdin** (`curl --config -`), never on a command line, because `curl -H` would put the token in the process table. To purge by hand:
+
+```sh
+set -a; . /home/services/.env.production; set +a
+bash scripts/purge-edge-cache.sh
+```
+
+Two things this does **not** fix, both tracked separately: the *browser* holds the same pre-deploy HTML (the cache rule's `browser_ttl` is also a year, and `override_origin` overwrites the origin's own `must-revalidate`), and the edge holds T2 HTML for a year even when the *content* changes rather than the code.
+
 `master` has gitleaks push protection with `enforce_admins: true`, so **direct pushes are rejected** — commit to a branch, open a PR, and merge.
 
-Production URL: `https://psalter.gsdlabs.dev` (Cloudflare Tunnel → PM2 `psalter` on port 3005).
+Production URL: `https://psalter.cprc.co.uk` (Cloudflare Tunnel → PM2 `psalter` on port 3005).
+
+### The `cprc.co.uk` zone challenges non-browser clients
+
+The `cprc.co.uk` zone runs `security_level = medium` with `browser_check` on,
+so Cloudflare serves an interstitial challenge to anything that does not look
+like a browser — `curl`, a headless Chromium with its default
+`HeadlessChrome` user agent, and a spoofed `Googlebot` user agent all get
+`403` with `cf-mitigated: challenge`. This is the zone's own posture and it
+applies to the congregation's other hostnames too (`www.cprc.co.uk` behaves
+the same way); the retired `psalter.gsdlabs.dev` zone ran
+`security_level = essentially_off` and challenged nobody.
+
+**Consequence for the test suite:** every Playwright script that drives the
+canonical hostname must launch Chromium with an ordinary browser user agent.
+The 28 launch sites in `tests/` and `scripts/uat/` pass
+`--user-agent=Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) …Chrome/131…`
+for that reason. Without it every e2e script times out on the challenge
+page instead of the site.
+
+**Consequence for crawlers:** a real Googlebot is identified by Cloudflare
+from its verified IP, not its user agent, so it is not challenged. Do not
+"fix" this by asking the zone owner to lower `security_level` — that setting
+is protecting the congregation's mail and hosting.
 
 ### A build that fails with no output
 

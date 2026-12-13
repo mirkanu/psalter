@@ -8,7 +8,7 @@
 
 import { chromium } from 'playwright'
 
-const url = process.argv[2] ?? 'https://psalter.gsdlabs.dev/psalms'
+const url = process.argv[2] ?? 'https://psalter.cprc.co.uk/psalms'
 const label = process.argv[3] ?? 'prod'
 
 const browser = await chromium.launch()

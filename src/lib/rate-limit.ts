@@ -108,7 +108,7 @@ const IP_LIKE = /^[0-9a-fA-F:.]{1,45}$/
  *
  * Trust boundary: this value is client-controlled at the TCP level and is
  * only trustworthy because Cloudflare Tunnel is the sole public ingress for
- * psalter.gsdlabs.dev and overwrites `x-forwarded-for`. Anyone able to reach
+ * psalter.cprc.co.uk and overwrites `x-forwarded-for`. Anyone able to reach
  * port 3005 directly on the VPS can forge it and bypass the limit; that is
  * an accepted risk for this deployment, not a silently assumed one.
  *

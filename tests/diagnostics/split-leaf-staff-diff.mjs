@@ -14,7 +14,7 @@
  *
  * Run:
  *   node tests/diagnostics/split-leaf-staff-diff.mjs
- *   TEST_BASE_URL=https://psalter.gsdlabs.dev node tests/diagnostics/split-leaf-staff-diff.mjs
+ *   TEST_BASE_URL=https://psalter.cprc.co.uk node tests/diagnostics/split-leaf-staff-diff.mjs
  */
 
 import { createRequire } from 'module'

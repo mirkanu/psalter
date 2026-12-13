@@ -7,6 +7,17 @@ import { sendEmail } from '@/lib/email'
 
 const AUTH_URL = process.env.BETTER_AUTH_URL ?? 'http://localhost:3005'
 
+/**
+ * The hostname the psalter is moving from. The canonical host is
+ * `https://psalter.cprc.co.uk` (see `AUTH_URL`).
+ *
+ * Kept as a trusted origin for as long as the legacy host still serves the
+ * application: a sign-in started on the legacy host posts back to the legacy
+ * origin, and Better Auth refuses a request whose origin is not in
+ * `trustedOrigins`.
+ */
+const LEGACY_SITE_URL = 'https://psalter.gsdlabs.dev'
+
 export const auth = betterAuth({
   database: drizzleAdapter(db, {
     provider: 'pg',
@@ -56,10 +67,21 @@ export const auth = betterAuth({
   plugins: [admin()],
   secret: process.env.BETTER_AUTH_SECRET!,
   baseURL: AUTH_URL,
-  // Phase 18: canonical production domain only. The pre-Phase-18 wildcard
-  // 'https://*.vercel.app' was added in Phase 17 for Vercel preview testing;
-  // post-cutover there is no Vercel app to attack, so the wildcard is removed.
+  // The canonical production domain, plus the domain it is moving from.
+  //
+  // Phase 18 removed the pre-Phase-18 wildcard 'https://*.vercel.app': it
+  // existed for Vercel preview testing, and post-cutover there is no Vercel
+  // app to attack.
+  //
+  // `AUTH_URL` is the canonical domain (`https://psalter.cprc.co.uk` in
+  // production). The legacy host is listed as well because it still serves
+  // the application until the redirect is in place, and a sign-in started
+  // there posts back to the legacy origin — without it in this list, that
+  // request is refused as an untrusted origin. It is removed when the
+  // legacy host is retired (the domain-retirement task in the
+  // `psalter-canonical-domain` change).
   trustedOrigins: [
     AUTH_URL,
+    LEGACY_SITE_URL,
   ],
 })

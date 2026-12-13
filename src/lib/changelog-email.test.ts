@@ -59,7 +59,7 @@ describe('buildUnsubscribeUrl', () => {
   it('falls back to the default site base URL when BETTER_AUTH_URL is unset', () => {
     delete process.env.BETTER_AUTH_URL
     expect(buildUnsubscribeUrl('tok-1')).toBe(
-      'https://psalter.gsdlabs.dev/changelog/unsubscribe?token=tok-1',
+      'https://psalter.cprc.co.uk/changelog/unsubscribe?token=tok-1',
     )
   })
 
@@ -74,7 +74,7 @@ describe('buildUnsubscribeUrl', () => {
     delete process.env.BETTER_AUTH_URL
     const url = buildUnsubscribeUrl('a b&c')
     expect(url).toBe(
-      'https://psalter.gsdlabs.dev/changelog/unsubscribe?token=a%20b%26c',
+      'https://psalter.cprc.co.uk/changelog/unsubscribe?token=a%20b%26c',
     )
   })
 })
@@ -116,7 +116,7 @@ describe('buildChangelogEmail', () => {
 
   it('html body contains an absolute link to /changelog', () => {
     const payload = buildChangelogEmail(base)
-    expect(payload.html).toContain('href="https://psalter.gsdlabs.dev/changelog"')
+    expect(payload.html).toContain('href="https://psalter.cprc.co.uk/changelog"')
   })
 
   it('both html and text bodies contain the unsubscribe URL for the given token', () => {

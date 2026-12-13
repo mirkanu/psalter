@@ -5,7 +5,7 @@
 //
 // Usage:
 //   BASE_URL=http://localhost:3005 node tests/diagnostics/psalter-routes-after-undo.mjs   # pre-cut (PM2 direct)
-//   BASE_URL=https://psalter.gsdlabs.dev node tests/diagnostics/psalter-routes-after-undo.mjs   # post-cut (DNS-routed)
+//   BASE_URL=https://psalter.cprc.co.uk node tests/diagnostics/psalter-routes-after-undo.mjs   # post-cut (DNS-routed)
 //
 // The Playwright daemon client module (/home/services/playwright-daemon/client.js) is
 // currently empty (0 bytes), so this script uses the daemon's HTTP API directly via

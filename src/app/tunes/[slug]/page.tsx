@@ -105,7 +105,7 @@ export default async function TunePage({ params }: PageProps) {
   const moods = tune.tuneMoods.map((tm) => tm.mood.name).filter(Boolean) as string[]
   // Issue #15: hide notation on /tunes/[slug] for tunes that are not
   // explicitly Approved in the melisma editor. Manual override lives at
-  // https://psalter.gsdlabs.dev/dev/melisma-editor.
+  // https://psalter.cprc.co.uk/dev/melisma-editor.
   const latestMelismaStatus = await fetchTuneMelismaStatus(tune.id)
   const isApproved = latestMelismaStatus === 'approved'
   const rawAbc = pickAbcWithMarkers(tune.abcSatb, tune.abcNotation)

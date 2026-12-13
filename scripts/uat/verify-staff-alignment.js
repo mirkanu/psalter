@@ -10,7 +10,7 @@
  * Usage:
  *   node scripts/uat/verify-staff-alignment.js                       # all 150 psalms
  *   PSALM_LIST=1,23,46,100,119,150 node scripts/uat/verify-staff-alignment.js  # spot check
- *   UAT_BASE=https://psalter.gsdlabs.dev node scripts/uat/verify-staff-alignment.js
+ *   UAT_BASE=https://psalter.cprc.co.uk node scripts/uat/verify-staff-alignment.js
  */
 const { chromium } = require('/usr/lib/node_modules/playwright')
 const path = require('path')
@@ -203,7 +203,7 @@ async function launchBrowser() {
   return chromium.launch({
     executablePath: '/tmp/pw-browsers/chromium-1217/chrome-linux/chrome',
     // Note: no --single-process (causes browser crash after every page close)
-    args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage'],
+    args: ['--user-agent=Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36', '--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage'],
   })
 }
 

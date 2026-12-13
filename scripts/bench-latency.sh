@@ -11,7 +11,7 @@
 
 set -uo pipefail
 
-PROD=${PROD:-https://psalter.gsdlabs.dev}
+PROD=${PROD:-https://psalter.cprc.co.uk}
 BETA=${BETA:-https://psalter-beta.gsdlabs.dev}
 IDLE=${IDLE:-480}
 OUT=${OUT:-/tmp/opencode/bench.json}

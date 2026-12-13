@@ -15,7 +15,7 @@
 
 const { chromium } = require('/usr/lib/node_modules/playwright')
 
-const BASE_URL = 'https://psalter.gsdlabs.dev'
+const BASE_URL = 'https://psalter.cprc.co.uk'
 
 // Tune spot-check list — diverse sample across meters
 // Format: [id, name, meter]
@@ -57,7 +57,7 @@ async function runUAT() {
 
   const browser = await chromium.launch({
     executablePath: '/tmp/pw-browsers/chromium-1217/chrome-linux/chrome',
-    args: ['--no-sandbox'],
+    args: ['--user-agent=Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36', '--no-sandbox'],
   })
 
   const results: TestResult[] = []

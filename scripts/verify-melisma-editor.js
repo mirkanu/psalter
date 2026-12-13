@@ -28,7 +28,7 @@ async function main() {
     const out = []
 
     for (const tune of tunes) {
-      await page.goto('https://psalter.gsdlabs.dev/dev/melisma-editor', { waitUntil: 'networkidle', timeout: 20000 })
+      await page.goto('https://psalter.cprc.co.uk/dev/melisma-editor', { waitUntil: 'networkidle', timeout: 20000 })
       await page.waitForTimeout(1500)
 
       // Select the tune by ID using the filter

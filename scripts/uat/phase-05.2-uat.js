@@ -22,7 +22,7 @@
 
 const { getStatus, runPlaywright } = require('/home/services/playwright-daemon/client.js')
 
-const BASE = process.env.UAT_BASE_URL ?? 'https://psalter.gsdlabs.dev'
+const BASE = process.env.UAT_BASE_URL ?? 'https://psalter.cprc.co.uk'
 
 // ──────────────────────────────────────────────────────────────────────────────
 // FOOT-01: Footer exists with correct links

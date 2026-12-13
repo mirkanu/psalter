@@ -50,7 +50,7 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  metadataBase: new URL('https://psalter.gsdlabs.dev'),
+  metadataBase: new URL('https://psalter.cprc.co.uk'),
   title: "CPRC Psalter",
   description: "Scottish Psalter for CPRC congregation and precentors",
   appleWebApp: {

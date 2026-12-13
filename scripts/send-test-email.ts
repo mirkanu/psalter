@@ -65,7 +65,7 @@ async function main() {
     'To confirm authentication passed, open "Show original" (Gmail) or "View message source"',
     '(Outlook) and check for spf=pass, dkim=pass, dmarc=pass.',
     '',
-    'https://psalter.gsdlabs.dev',
+    'https://psalter.cprc.co.uk',
   ].join('\n')
 
   const htmlBody = [
@@ -75,7 +75,7 @@ async function main() {
     `<p>Sent at: ${timestamp}</p>`,
     '<p>To confirm authentication passed, open "Show original" (Gmail) or "View message source" (Outlook) ' +
       'and check for spf=pass, dkim=pass, dmarc=pass.</p>',
-    '<p><a href="https://psalter.gsdlabs.dev">https://psalter.gsdlabs.dev</a></p>',
+    '<p><a href="https://psalter.cprc.co.uk">https://psalter.cprc.co.uk</a></p>',
   ].join('\n')
 
   console.log(`from=${from}`)

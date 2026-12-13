@@ -75,7 +75,7 @@ export default async function Image({ params }: Props) {
           }}
         >
           <span>CPRC Psalter</span>
-          <span>psalter.gsdlabs.dev</span>
+          <span>psalter.cprc.co.uk</span>
         </div>
       </div>
     ),

@@ -3,12 +3,12 @@ const { chromium } = require('/usr/lib/node_modules/playwright')
 const crypto = require('node:crypto')
 const fs = require('node:fs')
 
-const UAT_URL = process.env.UAT_URL || 'https://psalter.gsdlabs.dev'
+const UAT_URL = process.env.UAT_URL || 'https://psalter.cprc.co.uk'
 
 async function main() {
   const browser = await chromium.launch({
     executablePath: '/tmp/pw-browsers/chromium-1217/chrome-linux/chrome',
-    args: ['--no-sandbox'],
+    args: ['--user-agent=Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36', '--no-sandbox'],
   })
   const ctx = await browser.newContext({ viewport: { width: 1024, height: 768 } })
   await ctx.addInitScript(() => {
