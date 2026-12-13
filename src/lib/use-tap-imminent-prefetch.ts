@@ -35,6 +35,7 @@
 
 import { useRouter } from 'next/navigation'
 import { useCallback, useRef } from 'react'
+import type { FocusEvent as ReactFocusEvent } from 'react'
 
 /**
  * `router.prefetch`'s `kind` option is typed as Next's internal `PrefetchKind`
@@ -52,7 +53,7 @@ export interface TapImminentPrefetchHandlers {
   /** Attach to the target's `pointerdown` (mouse, touch and pen). */
   onPointerDown: () => void
   /** Attach to the target's `focus`, so keyboard users get the same head start. */
-  onFocus: (event?: FocusEvent) => void
+  onFocus: (event?: ReactFocusEvent) => void
 }
 
 /**
@@ -99,7 +100,7 @@ export function useTapImminentPrefetch(
    * which is the same origin burst as the viewport prefetch storm PR #149
    * removed, only paced by the tab key.
    */
-  const onFocus = useCallback((event?: FocusEvent) => {
+  const onFocus = useCallback((event?: ReactFocusEvent) => {
     const target = event?.target as Element | null | undefined
     if (target) {
       try {
