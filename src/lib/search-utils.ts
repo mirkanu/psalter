@@ -39,3 +39,55 @@ export function renderSnippet(snippet: string, query: string): React.ReactNode {
     )
   )
 }
+
+/**
+ * A psalm match returned by the server's search endpoint.
+ *
+ * The listing's search asks the server for the matches that live deeper in a
+ * psalm's text (issue #154) — the endpoint already searches the whole text,
+ * the listing only searched the first line.
+ */
+export interface PsalmSearchHit {
+  /** The psalm's id. */
+  id: number
+  /** The versification's id — the stable key for a row. */
+  versionId?: number | null
+  slug?: string | null
+  firstLine?: string | null
+  /** The text around the match. */
+  snippet?: string | null
+}
+
+/**
+ * Merge the listing's own matches with the server's full-text matches.
+ *
+ * The listing keeps its own matches first, in its own order: a word in the
+ * first line is the better answer, and the first line is the better excerpt.
+ * A server match for a versification the listing did not match is added
+ * after them, carrying the server's snippet.
+ *
+ * Rows are matched by versification id, not by psalm id: a psalm with several
+ * versifications must list the one that matched, and its slug depends on
+ * whether the psalm is multi-version.
+ */
+export function mergePsalmSearchResults<
+  T extends { id: number; versionId: number | null; snippet: string | null },
+>(
+  localRows: T[],
+  hits: PsalmSearchHit[],
+  rowsByVersionId: Map<number | null, T>,
+): T[] {
+  if (hits.length === 0) return localRows
+  const merged = [...localRows]
+  const seen = new Set(localRows.map((r) => r.versionId))
+  for (const hit of hits) {
+    const versionId = hit.versionId ?? null
+    if (versionId === null) continue
+    if (seen.has(versionId)) continue
+    const row = rowsByVersionId.get(versionId)
+    if (!row) continue
+    seen.add(versionId)
+    merged.push({ ...row, snippet: hit.snippet ?? null })
+  }
+  return merged
+}
