@@ -5,6 +5,10 @@ import type { Metadata } from "next"
 import { fetchTuneDetail, fetchTuneBySlug, fetchTuneSlugs, fetchTuneMelismaStatus } from "@/db/queries/tunes"
 import { fetchPsalmsByMeter, fetchPsalmListRows } from "@/db/queries/psalms"
 import { deriveVersionSlug, stripStar } from "@/lib/psalm-slugs"
+import {
+  isFirstVersionLabel,
+  isSecondVersionLabel,
+} from "@/lib/canonical-psalm-version"
 import { tuneNameToSlug, isNumericTuneSlug } from "@/lib/tune-slug"
 import { deriveTuneJpgPages } from "@/lib/tune-jpg-urls"
 import { sopranoOnly, pickAbcWithMarkers } from "@/lib/utils"
@@ -78,7 +82,11 @@ export default async function TunePage({ params }: PageProps) {
     if (!pv || p?.id == null || seenVersionIds.has(pv.id)) continue
     seenVersionIds.add(pv.id)
     const pn = pv.psalterNumber ?? ''
-    const isMultiVersion = !!(pn.includes('First') || pn.includes('Second') || /\d+:\d+/.test(pn))
+    const isMultiVersion = !!(
+      isFirstVersionLabel(pn) ||
+      isSecondVersionLabel(pn) ||
+      /\d+:\d+/.test(pn)
+    )
     const rawLabel = deriveVersionSlug(p.id, pv.psalterNumber ?? null, isMultiVersion)
     versionEntries.push({
       psalmVersionId: pv.id,

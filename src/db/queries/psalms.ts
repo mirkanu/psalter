@@ -4,7 +4,11 @@ import { eq, asc, sql, and } from "drizzle-orm"
 import { psalms, psalmVersions, psalmVersionTunes, tunes } from "@/db/schema"
 import type { PsalmRow } from "@/components/PsalmListingGrid"
 import { deriveVersionSlug, stripStar } from "@/lib/psalm-slugs"
-import { resolveCanonicalVersion } from "@/lib/canonical-psalm-version"
+import {
+  isFirstVersionLabel,
+  isSecondVersionLabel,
+  resolveCanonicalVersion,
+} from "@/lib/canonical-psalm-version"
 
 export async function fetchPsalmIds(): Promise<number[]> {
   const rows = await db.select({ id: psalms.id }).from(psalms).orderBy(asc(psalms.id))
@@ -180,8 +184,8 @@ export async function fetchPsalmListRows(): Promise<PsalmRow[]> {
   }
   function versionOrder(pn: string | null): number {
     if (!pn) return 0
-    if (pn.includes('First')) return 0
-    if (pn.includes('Second')) return 1
+    if (isFirstVersionLabel(pn)) return 0
+    if (isSecondVersionLabel(pn)) return 1
     return 0
   }
 

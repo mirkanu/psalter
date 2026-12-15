@@ -17,8 +17,41 @@ import {
 } from "@/db/schema"
 import {
   RECOMMENDED_LABEL_PATTERN,
+  SECTION_LABEL_REGEX,
   VERSIFICATION_LABEL_PATTERN,
 } from "@/lib/canonical-psalm-version"
+
+/**
+ * The rule's first ordering key, in SQL: is this row a *versification*?
+ *
+ * A versification is a row whose label carries the "Version" marker and is
+ * **not** a verse-range section. Both halves matter: the TypeScript
+ * classifier in `src/lib/canonical-psalm-version.ts` checks the section shape
+ * first, so a label like "119:1-8 (Version 1)" is a section there. Excluding
+ * section-shaped labels here is what keeps the two expressions of the rule
+ * from drifting apart.
+ *
+ * The alias is `pv` in every query that uses this.
+ */
+export const IS_VERSIFICATION = sql`(
+  pv.psalter_number LIKE ${VERSIFICATION_LABEL_PATTERN}
+  AND pv.psalter_number !~ ${SECTION_LABEL_REGEX}
+)`
+
+/**
+ * The rule's second ordering key, in SQL: is this row the *recommended*
+ * versification?
+ *
+ * "Recommended" only counts among the versifications — the TypeScript rule
+ * looks for it inside the versification pool, so a row that carried the
+ * marker without being a versification would be a marker the rule ignores.
+ * Gating it here keeps the two expressions of the rule identical.
+ */
+export const IS_RECOMMENDED_VERSIFICATION = sql`(
+  pv.psalter_number LIKE ${RECOMMENDED_LABEL_PATTERN}
+  AND pv.psalter_number LIKE ${VERSIFICATION_LABEL_PATTERN}
+  AND pv.psalter_number !~ ${SECTION_LABEL_REGEX}
+)`
 
 // --- Topics (Themes) ---
 
@@ -73,8 +106,8 @@ export const fetchPsalmsByTopic = cache(async function fetchPsalmsByTopic(topicI
     LEFT JOIN psalm_versions pv ON pv.psalm_id = p.id
     WHERE pt.topic_id = ${topicId}
     ORDER BY p.id,
-      (pv.psalter_number LIKE ${VERSIFICATION_LABEL_PATTERN}) DESC NULLS LAST,
-      (pv.psalter_number LIKE ${RECOMMENDED_LABEL_PATTERN}) DESC NULLS LAST,
+      ${IS_VERSIFICATION} DESC NULLS LAST,
+      ${IS_RECOMMENDED_VERSIFICATION} DESC NULLS LAST,
       pv.id
   `)
   return rows as unknown as Array<{ id: number; firstLine: string | null; meter: string | null }>
@@ -126,8 +159,8 @@ export const fetchPsalmDetailsByNavesTopic = cache(async function fetchPsalmDeta
     LEFT JOIN psalm_versions pv ON pv.psalm_id = p.id
     WHERE vnt.naves_topic_id = ${topicId}
     ORDER BY p.id,
-      (pv.psalter_number LIKE ${VERSIFICATION_LABEL_PATTERN}) DESC NULLS LAST,
-      (pv.psalter_number LIKE ${RECOMMENDED_LABEL_PATTERN}) DESC NULLS LAST,
+      ${IS_VERSIFICATION} DESC NULLS LAST,
+      ${IS_RECOMMENDED_VERSIFICATION} DESC NULLS LAST,
       pv.id
   `)
   return rows as unknown as Array<{ id: number; firstLine: string | null; meter: string | null }>
@@ -155,8 +188,8 @@ export const fetchMessianicPsalms = cache(async function fetchMessianicPsalms() 
     FROM messianic_psalms mp
     LEFT JOIN psalm_versions pv ON pv.psalm_id = mp.psalm_id
     ORDER BY mp.psalm_id,
-      (pv.psalter_number LIKE ${VERSIFICATION_LABEL_PATTERN}) DESC NULLS LAST,
-      (pv.psalter_number LIKE ${RECOMMENDED_LABEL_PATTERN}) DESC NULLS LAST,
+      ${IS_VERSIFICATION} DESC NULLS LAST,
+      ${IS_RECOMMENDED_VERSIFICATION} DESC NULLS LAST,
       pv.id
   `)
   return rows as unknown as Array<{
@@ -200,8 +233,8 @@ export const fetchPsalmsByAuthor = cache(async function fetchPsalmsByAuthor(auth
     LEFT JOIN psalm_versions pv ON pv.psalm_id = p.id
     WHERE p.author = ${author}
     ORDER BY p.id,
-      (pv.psalter_number LIKE ${VERSIFICATION_LABEL_PATTERN}) DESC NULLS LAST,
-      (pv.psalter_number LIKE ${RECOMMENDED_LABEL_PATTERN}) DESC NULLS LAST,
+      ${IS_VERSIFICATION} DESC NULLS LAST,
+      ${IS_RECOMMENDED_VERSIFICATION} DESC NULLS LAST,
       pv.id
   `)
   return rows as unknown as Array<{ id: number; firstLine: string | null; meter: string | null }>

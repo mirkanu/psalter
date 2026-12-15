@@ -5,6 +5,7 @@ import {
   isSecondVersionLabel,
   RECOMMENDED_LABEL_PATTERN,
   RECOMMENDED_MARKER,
+  SECTION_LABEL_REGEX,
   isRecommendedVersionLabel,
   isVerseRangeSection,
   isVersificationLabel,
@@ -199,6 +200,26 @@ describe('classifyVersionLabel', () => {
       expect(isVersificationLabel(label)).toBe(kind === 'versification')
       expect(isVerseRangeSection(label)).toBe(kind === 'section')
     }
+  })
+
+  it('treats a section-shaped label as a section even when it says "Version"', () => {
+    // The shape wins over the word: a verse-range section is a part of one
+    // text, never an alternative to another. The SQL expression of the rule
+    // excludes section-shaped labels for the same reason — see
+    // `SECTION_LABEL_REGEX` and the equivalence test in explore.test.ts.
+    expect(classifyVersionLabel('119:1-8 (Version 1)')).toBe('section')
+    expect(isVersificationLabel('119:1-8 (Version 1)')).toBe(false)
+  })
+})
+
+describe('the section shape is one shape in three spellings', () => {
+  it('uses the same pattern for the classifier and for SQL', () => {
+    // JavaScript RegExp and Postgres `~` both read `\d` as a digit class and
+    // `^` as the start anchor, so one pattern serves both.
+    expect(new RegExp(SECTION_LABEL_REGEX).test('119:1-8 (1)')).toBe(true)
+    expect(new RegExp(SECTION_LABEL_REGEX).test('119:1-8 (Version 1)')).toBe(true)
+    expect(new RegExp(SECTION_LABEL_REGEX).test('45 (First Version)')).toBe(false)
+    expect(new RegExp(SECTION_LABEL_REGEX).test('23')).toBe(false)
   })
 })
 
