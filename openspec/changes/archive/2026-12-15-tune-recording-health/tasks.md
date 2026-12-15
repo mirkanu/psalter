@@ -41,5 +41,5 @@
 ## 5. Ship
 
 - [x] 5.1 Open a PR against `master`, referencing issues #122 and #32.
-- [ ] 5.2 Merge, delete the branch, archive this change, and comment the outcome on issues #122 and #32.
+- [x] 5.2 Merge, delete the branch, archive this change, and comment the outcome on issues #122 and #32. **Done 2026-12-15: PR #191 merged (squash `09df6e33`), the branch deleted, this change archived, and the outcome commented on #122 and #32.**
 - [ ] 5.3 Deploy to production **only after the operator has tested it on the preview**.
