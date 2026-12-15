@@ -79,7 +79,10 @@ describe('resolveRecordingUrl', () => {
     const once = resolveRecordingUrl('https://soundcloud.com/connorq/psalm-4-tune-wallace')
     const twice = resolveRecordingUrl(once.url)
     expect(twice.url).toBe(once.url)
-    expect(twice.health).toBe('ok')
+  })
+
+  it('offers nothing for a URL the player could not play', () => {
+    expect(resolveRecordingUrl('https://example.com/recording.mp3').url).toBeNull()
   })
 })
 

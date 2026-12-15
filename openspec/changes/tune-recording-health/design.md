@@ -24,10 +24,11 @@ holds **561** public recordings. Their titles name the tune
 tune table.
 
 **The catalogue's slugs are not trustworthy.** 176 of the 561 tracks have a
-slug whose tune segment disagrees with the title — `psalm-93-tune-st-magnus`
-is titled "Psalm 62 v5-8 (Tune: Howard)", and `psalm-4-tune-wallace-smv` is
-titled "Harington". The title is the authority; the slug is a label the
-uploader copied and reused.
+slug whose tune segment disagrees with the title — `psalm-3-tune-toronto-bopfw`
+is titled "Psalm 144 (Tune: Lennox)", `psalm-131-tune-spohr` is titled
+"Psalm 131 (Tune: Humility)", and `psalm-95-tune-bon-accord` is titled
+"Psalm 48 (Tune: St Magnus)". The title is the authority; the slug is a label
+the uploader copied and reused.
 
 ## Goals / Non-Goals
 
@@ -103,19 +104,28 @@ kind of substitution the catalogue already contains.
 St. Peter, Kingsfold, Elrig, Trentham, London New, Soldau and Tallis have
 no recording of that tune in the catalogue. Their URLs are recorded as
 unusable: the site offers no recording for them rather than a broken player.
-Six of the seven have a YouTube recording, which the tune page already falls
-back to.
+Four of the seven (St. Peter, Kingsfold, London New, Soldau) have a YouTube
+recording in the database — which the site does not offer on any surface
+today (see below).
 
-### The sing view's recording source stays SoundCloud-only
+### The recording source stays SoundCloud-only, and the YouTube recordings stay unplayed
 
-Four of the seven tunes with no usable recording (St. Peter, Kingsfold, London
-New, Soldau) have a YouTube recording in the database. The site does not
-offer it anywhere: the sing view's recording player is the SoundCloud widget,
-whose 80-pixel bar profile cannot carry a 16:9 video, and the tune page uses
-the same bar. Wiring YouTube into the sing view is a feature of its own — a
-second player in the bar, and a layout that has to work on a phone — and it
-is left out of a bug fix. What the change does is to make sure the site
-never opens a player that says the URL is invalid.
+The site's recording player is the SoundCloud widget: the sing view's mini
+bar and the tune page both use it. Four of the seven tunes with no usable
+recording (St. Peter, Kingsfold, London New, Soldau) have a YouTube
+recording in the database, and 108 of the 172 tunes have one, but the site
+offers none of them — the widget cannot play them, and no other player is
+rendered on those surfaces.
+
+Wiring YouTube into the sing view is a feature of its own — a second player
+in an 80-pixel bar, and a layout that has to work on a phone — and it is
+left out of a bug fix. What this change does is to make sure the site never
+opens a player that says the URL is invalid. Offering the YouTube recordings
+the site already holds is tracked separately (issue #192).
+
+(The site's other recording player, `TuneAudioPlayer`, does fall back to
+YouTube — but no page renders it today. It is kept correct for when it is
+used again.)
 
 ## Risks / Trade-offs
 

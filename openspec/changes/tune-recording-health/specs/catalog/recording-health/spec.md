@@ -30,7 +30,8 @@ the system SHALL offer no recording rather than a player that fails.
 
 - **WHEN** a stored recording URL resolves to a recording of a different piece
 - **THEN** that recording is not offered
-- **AND** the tune's other recording, if it has one, is offered instead
+- **AND** the tune is offered no recording, because the site's recording
+  player plays SoundCloud recordings and this one cannot be played
 
 ### Requirement: The replacement is recorded, not guessed at request time
 

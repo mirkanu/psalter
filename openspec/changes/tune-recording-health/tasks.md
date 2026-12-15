@@ -19,6 +19,17 @@
 - [x] 3.1 `scripts/check-tune-recordings.ts` checks every tune's recording URL against SoundCloud and reports: the URLs that no longer resolve, the recordings that resolve to a different piece, the recorded replacements that no longer resolve, and the recorded unusable URLs that now work. It writes nothing.
 - [x] 3.2 The script's check lives in `src/lib/soundcloud-urls.ts`, so the audit and the site cannot disagree about what "works" means.
 
+## 3a. The review's findings
+
+- [x] 3a.1 The proposal, design and spec no longer promise a YouTube fallback the product does not have. The site's recording player is the SoundCloud widget, and the YouTube recordings the database holds are offered nowhere — tracked as issue #192.
+- [x] 3a.2 The design's factual claims are corrected: four of the seven tunes with no replacement have a YouTube recording (not six), and the slug/title examples are the ones the catalogue actually holds.
+- [x] 3a.3 The audit also reports a recorded replacement that now points at another recording, not only one that has stopped resolving.
+- [x] 3a.4 The title matcher is tightened: a name is not allowed to match inside a much longer one ("Eden" is not inside "Sweden"), and a number spelled out matches the digits ("Old Hundredth" is "Old 100th"). `src/lib/soundcloud-urls.test.ts` pins the awkward cases.
+- [x] 3a.5 The tune list's "has a recording" sort uses the resolved recording, so a tune whose recording cannot play is not sorted among the tunes that have one.
+- [x] 3a.6 The dev comparison page resolves the recording too, so no path is left where a dead URL reaches a player.
+- [x] 3a.7 `npm run check:recordings` runs the audit, and AGENTS.md says so.
+- [x] 3a.8 `resolveRecordingUrl` offers nothing for a URL the player could not play (a host that is not SoundCloud).
+
 ## 4. Verify
 
 - [x] 4.1 `npm test` — the new tests pass, and the pre-existing failure set is unchanged from `master` (29 failures).

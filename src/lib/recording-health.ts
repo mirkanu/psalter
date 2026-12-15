@@ -33,6 +33,9 @@
  * moment somebody re-shares it.
  */
 
+/** The URL the site's recording player can actually play. */
+const SOUNDCLOUD_URL_PATTERN = /^https:\/\/(?:[a-z0-9-]+\.)*soundcloud\.com\//i
+
 /** What the site knows about a stored recording URL. */
 export type RecordingHealth =
   /** The URL stands as it is; it is not in the records below. */
@@ -212,7 +215,10 @@ export function resolveRecordingUrl(
   url: string | null | undefined,
 ): RecordingUrlResolution {
   if (!url || !url.trim()) return { url: null, health: 'none' }
-  if (!url.trim().startsWith('http')) return { url: null, health: 'none' }
+  // Only a SoundCloud URL can be played: the site's recording player is the
+  // SoundCloud widget, and handing it any other URL produces the same
+  // "invalid SoundCloud URL" message the change exists to remove.
+  if (!SOUNDCLOUD_URL_PATTERN.test(url.trim())) return { url: null, health: 'none' }
 
   const key = canonicalRecordingUrl(url)
 

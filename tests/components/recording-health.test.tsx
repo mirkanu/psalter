@@ -1,18 +1,19 @@
 // @vitest-environment jsdom
 // #122, #32 — a recording that cannot play.
 //
-// Three behaviour contracts:
+// The behaviour contracts, on the surfaces the visitor actually meets:
+//
 //   1. A deleted recording is replaced by the congregation's live recording
 //      of the same tune, and the player points at that.
 //   2. A deleted recording with no replacement is offered as nothing — the
-//      player never opens the SoundCloud widget on a URL that cannot play.
-//   3. The tune page's player falls back to the tune's YouTube recording
-//      when there is no usable SoundCloud recording.
+//      player never opens the SoundCloud widget on a URL that cannot play,
+//      and the visitor is not offered a recording source they cannot use.
+//   3. The legacy view's embed uses the same resolved recording.
 import { describe, it, expect, afterEach } from 'vitest'
 import React from 'react'
-import { render, cleanup, fireEvent, waitFor } from '@testing-library/react'
+import { render, cleanup, waitFor } from '@testing-library/react'
 import { PlayMiniBar } from '@/components/singing/PlayMiniBar'
-import { TuneAudioPlayer } from '@/components/TuneAudioPlayer'
+import { NotationRenderer } from '@/components/notation/NotationRenderer'
 
 const DEAD_WALLACE =
   'https://soundcloud.com/connorq/psalm-4-tune-wallace?si=821d619c683e4576ac5c676b4a527e0c'
@@ -63,7 +64,7 @@ describe('PlayMiniBar — the recording it plays', () => {
     expect(container.textContent).not.toContain('SoundCloud')
   })
 
-  it('does not open the recording player for a dead URL, but keeps the notation player', () => {
+  it('does not offer a recording source for a recording that cannot play', () => {
     const { container } = render(
       <PlayMiniBar
         abc={'X:1\nT:Test\nM:4/4\nL:1/4\nK:G\nC2 E2 4G2|]'}
@@ -77,37 +78,58 @@ describe('PlayMiniBar — the recording it plays', () => {
         melismaStatus="approved"
       />,
     )
+    // The notation player is still offered — the tune's digital notation is
+    // approved — but there is no recording to switch to, so no switch.
     expect(container.querySelector('iframe')).toBeNull()
+    expect(container.querySelector('[data-audio-source-toggle]')).toBeNull()
+  })
+
+  it('offers the switch when the recording can play', () => {
+    const { container } = render(
+      <PlayMiniBar
+        abc={'X:1\nT:Test\nM:4/4\nL:1/4\nK:G\nC2 E2 4G2|]'}
+        mounted
+        visible
+        onCollapse={() => {}}
+        isPlaying={false}
+        onPlayingChange={() => {}}
+        soundcloudUrl={DEAD_WALLACE}
+        tuneName="Wallace"
+        melismaStatus="approved"
+      />,
+    )
+    expect(container.querySelector('[data-audio-source-toggle]')).not.toBeNull()
   })
 })
 
-describe('TuneAudioPlayer — the recording it plays', () => {
-  it('falls back to the YouTube recording when the SoundCloud one is gone', () => {
+describe('NotationRenderer — the legacy view embed', () => {
+  const base = {
+    showLyrics: true,
+    lyrics: 'In thy great indignation',
+    lyricsStructured: null,
+    stanzaMeter: 'CM',
+    meter: 'CM',
+    abc: '',
+    staffJpgUrl: null,
+    solfegeJpgUrl: null,
+    soundcloudUrl: null,
+    youtubeUrl: null,
+  } as const
+
+  it('opens no embed for a recording that cannot play', () => {
     const { container } = render(
-      <TuneAudioPlayer
-        soundcloudUrl={DEAD_ST_PETER}
-        youtubeUrl="https://youtu.be/rhSWZX74goY"
-        tuneName="St. Peter"
-      />,
+      <NotationRenderer {...base} viewMode="legacy" tuneName="St. Peter" soundcloudUrl={DEAD_ST_PETER} />,
     )
-    fireEvent.click(container.querySelector('button')!)
-    const src = container.querySelector('iframe')!.getAttribute('src') ?? ''
-    expect(src).toContain('youtube.com/embed/rhSWZX74goY')
+    expect(container.querySelector('[data-legacy-soundcloud]')).toBeNull()
   })
 
-  it('uses the SoundCloud recording when it can play', () => {
+  it('embeds the live recording of the same tune when the stored one is dead', () => {
     const { container } = render(
-      <TuneAudioPlayer soundcloudUrl={DEAD_WALLACE} youtubeUrl={null} tuneName="Wallace" />,
+      <NotationRenderer {...base} viewMode="legacy" tuneName="Wallace" soundcloudUrl={DEAD_WALLACE} />,
     )
-    fireEvent.click(container.querySelector('button')!)
-    const src = decodeURIComponent(container.querySelector('iframe')!.getAttribute('src') ?? '')
+    const iframe = container.querySelector('[data-legacy-soundcloud]')
+    expect(iframe).not.toBeNull()
+    const src = decodeURIComponent(iframe!.getAttribute('src') ?? '')
     expect(src).toContain(LIVE_WALLACE)
-  })
-
-  it('offers nothing at all when there is no recording to play', () => {
-    const { container } = render(
-      <TuneAudioPlayer soundcloudUrl={DEAD_ST_PETER} youtubeUrl={null} tuneName="St. Peter" />,
-    )
-    expect(container.querySelector('button')).toBeNull()
   })
 })

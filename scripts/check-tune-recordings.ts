@@ -98,6 +98,14 @@ async function main() {
     const check = await checkSoundcloudUrl(r.tune, r.liveUrl)
     if (!check.ok) {
       drift.push({ url: r.liveUrl, tune: r.tune, problem: 'the replacement no longer resolves' })
+    } else if (check.mismatched) {
+      // The replacement resolves, but to a recording of another piece — the
+      // failure the catalogue is scanned for.
+      drift.push({
+        url: r.liveUrl,
+        tune: r.tune,
+        problem: `the replacement now points at another recording ("${check.title ?? 'no title'}")`,
+      })
     }
   }
   for (const u of recorded.unusable) {
@@ -160,7 +168,7 @@ async function main() {
     }
     console.log(`\nDRIFT (${drift.length}) — the record no longer matches reality:`)
     for (const d of drift) console.log(`  ${d.tune} — ${d.problem} — ${d.url}`)
-    console.log(`\nHYGIENE (${hygiene.length}) — a youtube_url that is not a YouTube URL:`)
+    console.log(`\nINFORMATIONAL (${hygiene.length}) — a youtube_url that is not a YouTube URL:`)
     for (const h of hygiene) console.log(`  #${h.id} ${h.name} — ${h.youtubeUrl}`)
   }
 

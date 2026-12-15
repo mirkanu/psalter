@@ -31,8 +31,11 @@ tune at all.
   catalogue has a recording of the same tune. The replacement is recorded in
   the repository, keyed by the dead URL, so it is reviewable and reversible.
 - **A dead recording with no replacement is not offered.** The site never
-  opens a player that will say the URL is invalid; where the tune has a
-  YouTube recording, that is used instead.
+  opens a player that will say the URL is invalid. The site's recording
+  player plays SoundCloud recordings, so a tune whose recording cannot play
+  is offered no recording; the YouTube recordings the database also holds
+  are not offered on any surface today, and that is a separate piece of
+  work (issue #192).
 - **A recording of the wrong piece is not offered.** Two URLs point at a
   stranger's recording of a different hymn.
 - **The recording data is auditable.** A script checks every recording URL

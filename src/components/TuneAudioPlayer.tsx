@@ -18,6 +18,10 @@ export function TuneAudioPlayer({ soundcloudUrl, youtubeUrl, tuneName }: TuneAud
   // congregation's live recording of the same tune where one exists, and to
   // nothing where none does — in which case the YouTube recording stands in,
   // rather than a player that says the URL is invalid.
+  //
+  // NOTE: no page renders this component today (the tune page uses
+  // TuneMiniBarSection). It is kept correct for when it is used again, so
+  // that it cannot become the one path where a dead URL reaches a player.
   const scUrl = resolveRecordingUrl(soundcloudUrl).url
   const hasSc = !!scUrl
   const ytEmbedBase = toEmbedUrl(youtubeUrl)
