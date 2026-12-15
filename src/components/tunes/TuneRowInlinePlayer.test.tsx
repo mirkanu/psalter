@@ -27,6 +27,32 @@ describe('hasTuneImages', () => {
   })
 })
 
+describe('a recording that cannot play (#122, #32)', () => {
+  const DEAD = 'https://soundcloud.com/connorq/psalm-1-st-peter?si=98986aeb26264d1c9429e23554202320'
+
+  it('does not open the recording tab for a recording that cannot play', () => {
+    expect(initialPlayerTab({ soundcloudUrl: DEAD })).toBe('abc')
+  })
+
+  it('opens the recording tab for the live recording of the same tune', () => {
+    expect(initialPlayerTab({ soundcloudUrl: 'https://soundcloud.com/connorq/psalm-4-tune-wallace' })).toBe(
+      'recording',
+    )
+  })
+
+  it('still counts a tune with only a recording as having media', () => {
+    expect(
+      hasAnyTuneMedia({
+        abcNotation: null,
+        abcSatb: null,
+        staffPages: [],
+        solfegePages: [],
+        soundcloudUrl: 'https://soundcloud.com/connorq/psalm-23-tune-crimond',
+      }),
+    ).toBe(true)
+  })
+})
+
 describe('hasAnyTuneMedia', () => {
   it('is false when there is no recording, no ABC and no images', () => {
     expect(

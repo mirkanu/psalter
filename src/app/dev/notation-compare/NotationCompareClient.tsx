@@ -5,6 +5,7 @@ import { useState, useMemo, useEffect, useCallback } from 'react'
 import type { TuneRow } from './page'
 import { solFaToAbc, solFaToAbcMultiVoice } from '@/lib/solfege-parser'
 import { HYMNARY_FETCH_IDS } from '@/lib/hymnary-lookup'
+import { resolveRecordingUrl } from '@/lib/recording-health'
 
 const AbcPlayerPanel = dynamic(() => import('./AbcPlayerPanel'), { ssr: false })
 
@@ -131,8 +132,13 @@ function toYouTubeEmbed(url: string | null): string | null {
 }
 
 function toSoundCloudEmbed(url: string | null): string | null {
-  if (!url || !url.startsWith('http') || !url.includes('soundcloud.com')) return null
-  return `https://w.soundcloud.com/player/?url=${encodeURIComponent(url)}&color=%23ff5500&auto_play=false&hide_related=true&show_comments=false&show_user=true&show_reposts=false`
+  // 2026-12-15 (catalog/recording-health): the recording URL is resolved
+  // before it is embedded here too — a deleted track is replaced by the
+  // congregation's live recording of the same tune where one exists, and
+  // offered as nothing where none does.
+  const resolved = resolveRecordingUrl(url).url
+  if (!resolved || !resolved.startsWith('http') || !resolved.includes('soundcloud.com')) return null
+  return `https://w.soundcloud.com/player/?url=${encodeURIComponent(resolved)}&color=%23ff5500&auto_play=false&hide_related=true&show_comments=false&show_user=true&show_reposts=false`
 }
 
 // ── Sub-components ────────────────────────────────────────────────────────────

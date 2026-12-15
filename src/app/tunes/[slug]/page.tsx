@@ -16,6 +16,7 @@ import { buildNotationRendererProps } from "@/lib/notation-renderer-props"
 import { Badge } from "@/components/ui/badge"
 import { TuneMiniBarSection } from "@/components/TuneMiniBarSection"
 import { resolveAudioSources } from "@/lib/audio-sources"
+import { resolveRecordingUrl } from "@/lib/recording-health"
 import { PsalmsByTuneSection } from "@/components/PsalmsByTuneSection"
 import { TunePageTabs } from "../_components/TunePageTabs"
 
@@ -125,10 +126,15 @@ export default async function TunePage({ params }: PageProps) {
   // notation is APPROVED — the same rule the notation rendering follows
   // (issue #15 / #123 / #139). A tune with no approved digital notation and
   // no recording gets no audio section at all.
+  // 2026-12-15 (catalog/recording-health): the recording URL is resolved
+  // before it is offered — a deleted track is replaced by the congregation's
+  // live recording of the same tune where one exists, and offered as nothing
+  // where none does.
+  const resolvedSoundcloudUrl = resolveRecordingUrl(tune.soundcloudUrl).url
   const audioSources = resolveAudioSources({
     hasAbc: !!bestAbc && bestAbc.trim().length > 0,
     melismaStatus: latestMelismaStatus,
-    hasRecording: !!tune.soundcloudUrl && tune.soundcloudUrl.startsWith('http'),
+    hasRecording: !!resolvedSoundcloudUrl,
   })
 
   const firstLinkedPsalmVersion = tune.psalmVersionTunes?.[0]?.psalmVersion ?? null
@@ -224,7 +230,7 @@ export default async function TunePage({ params }: PageProps) {
               immediately under the tune name, on both tabs. */}
           <TuneMiniBarSection
             abc={bestAbc}
-            soundcloudUrl={tune.soundcloudUrl ?? null}
+            soundcloudUrl={resolvedSoundcloudUrl}
             tuneName={tune.name ?? `Tune ${tune.id}`}
             variant="flow"
             melismaStatus={latestMelismaStatus}

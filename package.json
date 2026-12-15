@@ -16,7 +16,8 @@
     "verify": "tsx scripts/verify-migration.ts",
     "verify:dev-locked": "bash scripts/verify-dev-surface-locked.sh",
     "email:test": "tsx scripts/send-test-email.ts",
-    "test": "vitest"
+    "test": "vitest",
+    "check:recordings": "tsx scripts/check-tune-recordings.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.95.2",

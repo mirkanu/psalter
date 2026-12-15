@@ -12,6 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/u
 import { Checkbox } from "@/components/ui/checkbox"
 import { Badge } from "@/components/ui/badge"
 import { stickyChromeOffsets } from "@/lib/sticky-chrome"
+import { resolveRecordingUrl } from "@/lib/recording-health"
 import { TuneRowInlinePlayer, hasAnyTuneMedia } from "@/components/tunes/TuneRowInlinePlayer"
 import { TieredTuneRowList } from "@/components/tune-picker/TieredTuneRowList"
 import type { PsalmVersionTuneTiers } from "@/db/queries/tunes"
@@ -105,6 +106,10 @@ export function buildTuneCsv(allTunes: TuneRow[]): string {
     t.inPrcaPsalter ? 'Yes' : 'No',
     // D-11: the RAW SoundCloud destination URL. The TLIST-04 inline player derives its embed URL at
     // render time and never writes back to this field.
+    // 2026-12-15 (catalog/recording-health): the export is the record of what
+    // is stored, so it keeps the raw URL even where that URL no longer plays
+    // (the player offers the live replacement instead, or no recording at
+    // all). `npm run check:recordings` reports which rows those are.
     t.soundcloudUrl ?? '',
   ])
   return [headers, ...rows]
@@ -352,9 +357,16 @@ export function TuneTable({ tunes, onSelectTune, hideExport, initialMeter, hideM
           return (a.numberIn1979RpPsalter ?? 9999) - (b.numberIn1979RpPsalter ?? 9999)
         case 'prca':
           return (a.numInPrcaPsalter ?? 9999) - (b.numInPrcaPsalter ?? 9999)
-        case 'recording':
-          if (!!a.soundcloudUrl === !!b.soundcloudUrl) return (a.name ?? '').localeCompare(b.name ?? '')
-          return a.soundcloudUrl ? -1 : 1
+        case 'recording': {
+          // 2026-12-15 (catalog/recording-health): "has a recording" means
+          // "has a recording that can play" — the same answer the row's
+          // player gives, so a tune whose recording is gone is not sorted
+          // among the tunes that have one.
+          const aHas = !!resolveRecordingUrl(a.soundcloudUrl).url
+          const bHas = !!resolveRecordingUrl(b.soundcloudUrl).url
+          if (aHas === bHas) return (a.name ?? '').localeCompare(b.name ?? '')
+          return aHas ? -1 : 1
+        }
         case 'psalms':
         default:
           return b.recommendedPsalmIds.length - a.recommendedPsalmIds.length || (a.name ?? '').localeCompare(b.name ?? '')

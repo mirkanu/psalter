@@ -23,6 +23,7 @@ import { cn } from '@/lib/utils'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { useSwipeGesture } from '@/hooks/useSwipeGesture'
 import { isPhoneDevice } from '@/lib/device'
+import { resolveRecordingUrl } from '@/lib/recording-health'
 import AbcPlayer from '@/components/AbcPlayer'
 import { FullscreenOverlay } from './FullscreenOverlay'
 import { StanzaList } from './StanzaList'
@@ -521,6 +522,12 @@ export function NotationRenderer({
   staffInlineApproved = true,
   subtitle = null,
 }: NotationRendererProps) {
+  // 2026-12-15 (catalog/recording-health): the recording URL is resolved
+  // before it is offered — a deleted track is replaced by the congregation's
+  // live recording of the same tune where one exists, and offered as nothing
+  // where none does, so the legacy embed never opens a player that says the
+  // URL is invalid.
+  const resolvedSoundcloudUrl = resolveRecordingUrl(soundcloudUrl).url
   // chromeless mode permanently disables the FS overlay; the singing view IS the fullscreen.
   const allowFullscreen = !chromeless
   // ── Derived: phrases & cycles ──────────────────────────────────────────────
@@ -2796,11 +2803,11 @@ export function NotationRenderer({
     viewArea = (
       <div className="flex flex-col gap-3 w-full" data-legacy-view>
         <div data-legacy-embeds className="space-y-2 my-2">
-          {soundcloudUrl && soundcloudUrl.startsWith('http') ? (
+          {resolvedSoundcloudUrl ? (
             <iframe
               data-legacy-soundcloud
               title={`SoundCloud recording: ${tuneName || 'tune'}`}
-              src={`https://w.soundcloud.com/player/?url=${encodeURIComponent(soundcloudUrl)}&auto_play=false&hide_related=true&show_comments=false&show_user=false&show_reposts=false`}
+              src={`https://w.soundcloud.com/player/?url=${encodeURIComponent(resolvedSoundcloudUrl)}&auto_play=false&hide_related=true&show_comments=false&show_user=false&show_reposts=false`}
               // SoundCloud's embed widget accesses localStorage during init —
               // allow-same-origin is required for the widget bootstrap fetch,
               // see PlayMiniBar.tsx:325 for the full rationale.
@@ -2815,7 +2822,7 @@ export function NotationRenderer({
           {abc && abc.trim().length > 0 ? (
             <LegacyAudioEmbed
               abc={abc}
-              soundcloudUrl={soundcloudUrl}
+              soundcloudUrl={resolvedSoundcloudUrl}
               tuneName={tuneName || ''}
               melismaApproved={staffInlineApproved}
             />

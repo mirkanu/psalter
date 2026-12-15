@@ -23,6 +23,7 @@ import { FullscreenOverlay } from '@/components/notation/FullscreenOverlay'
 import { phrasesForMeter } from '@/lib/abc-phrase-meter-map'
 import { resolveStaffInlineApproved, shouldFallbackToSplit } from '@/lib/inline-staff-gating'
 import { resolveAudioSources } from '@/lib/audio-sources'
+import { resolveRecordingUrl } from '@/lib/recording-health'
 import { isIOSDevice, isStandaloneDisplayMode, isPhoneDevice } from '@/lib/device'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { useSwipeGesture } from '@/hooks/useSwipeGesture'
@@ -1027,7 +1028,13 @@ export function SingingView({
   )
   const tuneName = activeTune?.name ?? ''
   const youtubeUrl = activeTune?.youtubeUrl ?? null
-  const soundcloudUrl = activeTune?.soundcloudUrl ?? null
+  // 2026-12-15 (catalog/recording-health): the stored recording URL is
+  // resolved before it is offered — a deleted track is replaced by the
+  // congregation's live recording of the same tune where one exists, and
+  // offered as nothing where none does. The resolved URL is what every
+  // child component gets, so the sing view, the player and the legacy
+  // embed cannot disagree about which recording plays.
+  const soundcloudUrl = resolveRecordingUrl(activeTune?.soundcloudUrl).url
 
   // 2026-12-15 (singing/audio-sources): the SAME rule the player applies —
   // the digital (piano) source exists only when the tune's digital notation
@@ -1038,7 +1045,7 @@ export function SingingView({
   const audioResolution = resolveAudioSources({
     hasAbc: abc.trim().length > 0,
     melismaStatus: activeTune?.melismaStatus ?? null,
-    hasRecording: !!soundcloudUrl && soundcloudUrl.startsWith('http'),
+    hasRecording: !!soundcloudUrl,
   })
   const hasAudio = audioResolution.sources.length > 0
 
