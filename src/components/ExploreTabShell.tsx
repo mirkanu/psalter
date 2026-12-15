@@ -65,6 +65,7 @@ function TopicGrid({ topics }: { topics: TopicItem[] }) {
 
 function ExploreTabInner(props: ExploreTabShellProps) {
   const exploreTabsRef = useRef<HTMLDivElement>(null)
+  const exploreSubTabsRef = useRef<HTMLDivElement>(null)
   const {
     whenYouTopics,
     mainTopics,
@@ -97,46 +98,57 @@ function ExploreTabInner(props: ExploreTabShellProps) {
       {/* #167: the strip is read sideways on a phone (638px of tabs in a
           390px screen) with nothing to say so. The cue fades its trailing
           edge and adds a "swipe for more" hint — and the sticky block wraps
-          both, so they stay with the strip while it is stuck. */}
-      <div className="sticky top-[64px] z-10 bg-background/95 backdrop-blur-sm border-b border-border">
-      <HorizontalScrollCue scrollRef={exploreTabsRef}>
-      <TabsList ref={exploreTabsRef} className="h-10 overflow-x-auto overflow-y-hidden flex whitespace-nowrap w-full rounded-none justify-start">
-        <TabsTrigger value="themes" className="flex items-center">
-          <Palette className="w-4 h-4 mr-1.5" />
-          Themes
-        </TabsTrigger>
-        <TabsTrigger value="in-the-nt" className="flex items-center">
-          <BookOpen className="w-4 h-4 mr-1.5" />
-          In the NT
-        </TabsTrigger>
-        <TabsTrigger value="messianic" className="flex items-center">
-          <Gem className="w-4 h-4 mr-1.5" />
-          Messianic
-        </TabsTrigger>
-        <TabsTrigger value="other-topics" className="flex items-center">
-          <Library className="w-4 h-4 mr-1.5" />
-          Other Topics
-        </TabsTrigger>
-        <TabsTrigger value="authors" className="flex items-center">
-          <Users className="w-4 h-4 mr-1.5" />
-          Authors
-        </TabsTrigger>
-        <TabsTrigger value="catechism" className="flex items-center">
-          <ScrollText className="w-4 h-4 mr-1.5" />
-          Catechism
-        </TabsTrigger>
-      </TabsList>
-      </HorizontalScrollCue>
+          both, so they stay with the strip while it is stuck.
+          The strip's own background is transparent so that the block's
+          translucent background reads through it exactly as the single
+          element did before (the variant's own `bg-muted` would otherwise
+          paint an opaque bar). */}
+      <div className="sticky top-[64px] z-10 bg-background/95 backdrop-blur-sm">
+        <HorizontalScrollCue scrollRef={exploreTabsRef}>
+          <TabsList
+            ref={exploreTabsRef}
+            className="h-10 overflow-x-auto overflow-y-hidden flex whitespace-nowrap w-full rounded-none justify-start bg-transparent border-b border-border"
+          >
+            <TabsTrigger value="themes" className="flex items-center">
+              <Palette className="w-4 h-4 mr-1.5" />
+              Themes
+            </TabsTrigger>
+            <TabsTrigger value="in-the-nt" className="flex items-center">
+              <BookOpen className="w-4 h-4 mr-1.5" />
+              In the NT
+            </TabsTrigger>
+            <TabsTrigger value="messianic" className="flex items-center">
+              <Gem className="w-4 h-4 mr-1.5" />
+              Messianic
+            </TabsTrigger>
+            <TabsTrigger value="other-topics" className="flex items-center">
+              <Library className="w-4 h-4 mr-1.5" />
+              Other Topics
+            </TabsTrigger>
+            <TabsTrigger value="authors" className="flex items-center">
+              <Users className="w-4 h-4 mr-1.5" />
+              Authors
+            </TabsTrigger>
+            <TabsTrigger value="catechism" className="flex items-center">
+              <ScrollText className="w-4 h-4 mr-1.5" />
+              Catechism
+            </TabsTrigger>
+          </TabsList>
+        </HorizontalScrollCue>
       </div>
 
       <TabsContent value="themes">
         <Tabs value={subTab} onValueChange={handleSubTabChange}>
-          <TabsList className="mt-4 overflow-x-auto overflow-y-hidden">
-            <TabsTrigger value="main-topic">Main Topic</TabsTrigger>
-            <TabsTrigger value="mood">Mood</TabsTrigger>
-            <TabsTrigger value="song-type">Song Type</TabsTrigger>
-            <TabsTrigger value="when-you">When you...</TabsTrigger>
-          </TabsList>
+          {/* The sub-tab strip is a list read sideways too, so it carries the
+              same cue (which shows nothing while it fits). */}
+          <HorizontalScrollCue scrollRef={exploreSubTabsRef}>
+            <TabsList ref={exploreSubTabsRef} className="mt-4 overflow-x-auto overflow-y-hidden">
+              <TabsTrigger value="main-topic">Main Topic</TabsTrigger>
+              <TabsTrigger value="mood">Mood</TabsTrigger>
+              <TabsTrigger value="song-type">Song Type</TabsTrigger>
+              <TabsTrigger value="when-you">When you...</TabsTrigger>
+            </TabsList>
+          </HorizontalScrollCue>
 
           <TabsContent value="main-topic">
             <TopicGrid topics={mainTopics} />

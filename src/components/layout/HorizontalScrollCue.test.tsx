@@ -55,9 +55,10 @@ describe('HorizontalScrollCue', () => {
     await waitFor(() => {
       expect(container.querySelector('[data-scroll-cue-hint]')).not.toBeNull()
     })
-    // The fade is on the wrapper, so it travels with a sticky strip. (jsdom
-    // does not implement the mask-image property, so the fade itself is
-    // verified in the browser, on the preview.)
+    // The fade is on the strip, so it travels with a sticky strip and does
+    // not reach the hint below it. (jsdom does not implement the mask-image
+    // property, so the fade itself is verified in the browser, on the
+    // preview.)
     const cue = container.querySelector('[data-scroll-cue="more"]')
     expect(cue).not.toBeNull()
   })

@@ -10,9 +10,9 @@ meant to be read sideways. Content that continues off-screen must read as
 
 ### Requirement: Horizontal overflow is announced
 
-Where a strip of content is read horizontally on a phone and it does not fit
-the screen, the site SHALL show that it continues — an edge fade at the
-trailing edge, and a short "swipe for more" hint.
+Where a row of items is read horizontally on a phone — a tab strip, a chip row
+— and it does not fit the screen, the site SHALL show that it continues — an
+edge fade at the trailing edge, and a short "swipe for more" hint.
 
 The cue SHALL appear only while there is content beyond the edge, and SHALL
 disappear once the strip has been scrolled to its end or once everything fits.
@@ -22,6 +22,17 @@ disappear once the strip has been scrolled to its end or once everything fits.
 - **WHEN** a visitor opens a page whose tab strip is wider than the phone screen
 - **THEN** the trailing edge of the strip is faded
 - **AND** a short hint says that the strip can be swiped
+
+#### Scenario: A control cluster in a fixed-height bar
+
+- **WHEN** a control cluster scrolls inside a bar of a fixed height
+- **THEN** no hint is added to it, because the bar's height cannot change
+
+#### Scenario: A chip row
+
+- **WHEN** a visitor opens a page whose row of filter chips is wider than the phone screen
+- **THEN** the trailing edge of the row is faded
+- **AND** a short hint says that the row can be swiped
 
 #### Scenario: A strip that fits
 

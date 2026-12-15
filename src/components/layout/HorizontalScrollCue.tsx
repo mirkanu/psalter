@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, type ReactNode, type RefObject } from 'react'
+import { useLayoutEffect, useState, type ReactNode, type RefObject } from 'react'
 
 interface Props {
   /**
@@ -26,7 +26,7 @@ const TRAILING_FADE =
 /**
  * HorizontalScrollCue — says "this is read sideways".
  *
- * On a phone a strip of tabs or metadata is often wider than the screen. The
+ * On a phone a strip of tabs or chips is often wider than the screen. The
  * visitor then sees the content stop at the edge with nothing to say that
  * more is there, and reads the trailing items as missing rather than as
  * "scroll for more" (issue #167).
@@ -52,7 +52,11 @@ export function HorizontalScrollCue({
 }: Props) {
   const [hasMore, setHasMore] = useState(false)
 
-  useEffect(() => {
+  // useLayoutEffect, not useEffect: the hint is a line of text that changes
+  // the height of the block it sits in, and on a sticky strip that height
+  // change would be a visible jump. Measured before the first paint, it is
+  // simply part of the first frame.
+  useLayoutEffect(() => {
     const el = scrollRef.current
     if (!el) return
 
@@ -69,6 +73,11 @@ export function HorizontalScrollCue({
     // the window resize still keep the measurement fresh.
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(report) : null
     ro?.observe(el)
+    // The strip's own box does not change when its CONTENT gets wider (a
+    // webfont that widens the labels, an image that loads late), so the
+    // content element is observed too — that is what changes.
+    const content = el.firstElementChild
+    if (content) ro?.observe(content)
     // A webfont or a late-loading image can change the strip's width after
     // the first measurement.
     window.addEventListener('resize', report)
@@ -79,15 +88,21 @@ export function HorizontalScrollCue({
     }
   }, [scrollRef])
 
+  // The fade lives on the STRIP, not on the wrapper: the wrapper also holds
+  // the hint, and the hint must not be faded.
+  useLayoutEffect(() => {
+    const el = scrollRef.current
+    if (!el) return
+    el.style.maskImage = hasMore ? TRAILING_FADE : ''
+    el.style.webkitMaskImage = hasMore ? TRAILING_FADE : ''
+    return () => {
+      el.style.maskImage = ''
+      el.style.webkitMaskImage = ''
+    }
+  }, [hasMore, scrollRef])
+
   return (
-    <div
-      className={className}
-      data-scroll-cue={hasMore ? 'more' : undefined}
-      // The fade is a mask on the wrapper rather than an overlay element: a
-      // mask belongs to the box it is on and travels with it, so it stays
-      // put when the strip inside it is sticky.
-      style={hasMore ? { maskImage: TRAILING_FADE, WebkitMaskImage: TRAILING_FADE } : undefined}
-    >
+    <div className={className} data-scroll-cue={hasMore ? 'more' : undefined}>
       {children}
       {hasMore && (
         <p data-scroll-cue-hint className="mt-1 text-xs text-muted-foreground">

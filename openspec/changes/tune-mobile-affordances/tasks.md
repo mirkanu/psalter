@@ -13,6 +13,7 @@
 - [x] 2.3 The hint sits in the page's flow, below the strip, so it never covers an item. Verify by screenshot at 390 px that every item is readable.
 - [x] 2.4 Apply the cue to the psalm Study page's tab strip (`src/app/psalms/[id]/study/page.tsx`, the strip that cuts "Messianic" off mid-word at 390 px). Verify by screenshot at 390 px that the strip's overflow is announced.
 - [x] 2.5 Apply the cue to the Explore tab strip (`src/components/ExploreTabShell.tsx`), which scrolls sideways on a phone with the same lack of cue. Verify by screenshot at 390 px.
+- [x] 2.7 The Explore sub-tab strip and the Explore author-filter chip row carry the same cue, so the rule holds for every row of items that is read sideways (the cue shows nothing while they fit, which they do at 390 px). The sing view's audio-control cluster is deliberately not covered: a hint cannot be added inside a fixed-height bar.
 - [x] 2.6 The tune page's metadata rows and the psalm Study page's metadata block: confirm they wrap rather than overflow at 390 / 640 / 740 / 768 px, and give them the cue if any of them can overflow. **Measured: no element on `/tunes/[slug]`, `/psalms/[id]` or `/psalms/[id]/study` overflows horizontally at 390, 640, 700, 740 or 768 px — the metadata rows wrap, so they need no cue.**
 
 ## 3. The dead component
