@@ -1,8 +1,9 @@
 'use client'
 
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import { ChevronUp } from "lucide-react"
+import { HorizontalScrollCue } from "@/components/layout/HorizontalScrollCue"
 
 interface PsalmWithAuthorData {
   id: number
@@ -35,6 +36,7 @@ const AUTHOR_COLORS: Record<string, string> = {
 
 export function AuthorsTable({ psalms }: { psalms: PsalmWithAuthorData[] }) {
   const [selectedAuthor, setSelectedAuthor] = useState<string | null>(null)
+  const authorChipsRef = useRef<HTMLDivElement>(null)
   const router = useRouter()
 
   const filtered = selectedAuthor
@@ -52,20 +54,24 @@ export function AuthorsTable({ psalms }: { psalms: PsalmWithAuthorData[] }) {
       <p className="text-sm text-muted-foreground mb-4">
         Sorted from earliest date; some data is conjecture. Source: blueletterbible.org
       </p>
-      <div className="flex gap-2 mb-4 overflow-x-auto pb-1">
-        {AUTHORS.map((author) => (
-          <button
-            key={author}
-            onClick={() => setSelectedAuthor(selectedAuthor === author ? null : author)}
-            className={selectedAuthor === author
-              ? "bg-primary text-primary-foreground rounded-full px-3 py-1 text-sm whitespace-nowrap shrink-0 active:bg-primary/90 active:translate-y-px transition-all duration-75"
-              : "border border-border rounded-full px-3 py-1 text-sm bg-background hover:bg-muted whitespace-nowrap shrink-0 active:bg-muted active:translate-y-px transition-all duration-75"
-            }
-          >
-            {author}
-          </button>
-        ))}
-      </div>
+      {/* The author chips are a row read sideways on a phone, so they carry
+          the same cue as the tab strips (it shows nothing while they fit). */}
+      <HorizontalScrollCue scrollRef={authorChipsRef}>
+        <div ref={authorChipsRef} className="flex gap-2 mb-4 overflow-x-auto pb-1">
+          {AUTHORS.map((author) => (
+            <button
+              key={author}
+              onClick={() => setSelectedAuthor(selectedAuthor === author ? null : author)}
+              className={selectedAuthor === author
+                ? "bg-primary text-primary-foreground rounded-full px-3 py-1 text-sm whitespace-nowrap shrink-0 active:bg-primary/90 active:translate-y-px transition-all duration-75"
+                : "border border-border rounded-full px-3 py-1 text-sm bg-background hover:bg-muted whitespace-nowrap shrink-0 active:bg-muted active:translate-y-px transition-all duration-75"
+              }
+            >
+              {author}
+            </button>
+          ))}
+        </div>
+      </HorizontalScrollCue>
       <div className="overflow-x-auto rounded-md border border-border">
         <table className="w-full text-sm">
           <thead>
