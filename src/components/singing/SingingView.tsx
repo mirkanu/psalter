@@ -22,6 +22,7 @@ import { setChromeHidden } from '@/lib/chrome-hidden-store'
 import { FullscreenOverlay } from '@/components/notation/FullscreenOverlay'
 import { phrasesForMeter } from '@/lib/abc-phrase-meter-map'
 import { resolveStaffInlineApproved, shouldFallbackToSplit } from '@/lib/inline-staff-gating'
+import { resolveAudioSources } from '@/lib/audio-sources'
 import { isIOSDevice, isStandaloneDisplayMode, isPhoneDevice } from '@/lib/device'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { useSwipeGesture } from '@/hooks/useSwipeGesture'
@@ -1000,6 +1001,19 @@ export function SingingView({
   const youtubeUrl = activeTune?.youtubeUrl ?? null
   const soundcloudUrl = activeTune?.soundcloudUrl ?? null
 
+  // 2026-12-15 (singing/audio-sources): the SAME rule the player applies —
+  // the digital (piano) source exists only when the tune's digital notation
+  // is APPROVED; the recording source exists only when there is a
+  // recording. A tune with neither offers no audio at all, so the Play
+  // button is hidden rather than opening an empty player (the bar itself
+  // renders nothing in that case).
+  const audioResolution = resolveAudioSources({
+    hasAbc: abc.trim().length > 0,
+    melismaStatus: activeTune?.melismaStatus ?? null,
+    hasRecording: !!soundcloudUrl && soundcloudUrl.startsWith('http'),
+  })
+  const hasAudio = audioResolution.sources.length > 0
+
   // Task 3 (04.9.14-03): final visibility passed to PlayMiniBar combines the
   // manual toggle (collapse button / play state) with scroll-driven
   // auto-hide. A manual collapse (miniBarVisible=false) is NOT restored by
@@ -1493,7 +1507,7 @@ export function SingingView({
         // the embeds are always-on at the top of the notation area.
         isPlaying={isPlaying}
         playerOpen={audioPlayerOpen}
-        hidePlayButton={viewMode === 'legacy'}
+        hidePlayButton={viewMode === 'legacy' || !hasAudio}
         onPlayToggle={handlePlayToggle}
         onGearOpen={() => setGearOpen(true)}
         // 2026-09-02: fullscreen button (icon-only) sits just left of Play.
@@ -1548,6 +1562,8 @@ export function SingingView({
           tuneName={tuneName}
           onHeightChange={setMiniBarHeight}
           variant="inline"
+          melismaStatus={activeTune?.melismaStatus ?? null}
+          surface="sing"
         />
       )}
       {/* GearDrawer removed — settings now via GearPopover rendered in GlassBottomBar gear slot */}
@@ -1594,7 +1610,7 @@ export function SingingView({
             // hidePlayButton hides it entirely in Legacy view.
             isPlaying={isPlaying}
             playerOpen={audioPlayerOpen}
-            hidePlayButton={viewMode === 'legacy'}
+            hidePlayButton={viewMode === 'legacy' || !hasAudio}
             onPlayToggle={handlePlayToggle}
             onGearOpen={() => setGearOpen(true)}
             onFullscreenToggle={() => setIsFullscreen(false)}

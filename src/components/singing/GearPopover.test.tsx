@@ -34,15 +34,25 @@ function renderGearPopover(overrides: Partial<React.ComponentProps<typeof GearPo
   return render(<GearPopover {...defaultProps} {...overrides} />)
 }
 
-// 2026-09-05: The "Score: Digital | Original scan" sub-toggle is HIDDEN in the
-// gear menu because Staff split-leaf now ALWAYS renders the scanned JPG
-// (forceStaffJpgFallback in NotationRenderer.tsx). The JSX block and its
-// showScoreSourceRow derivation are preserved (gated on `false &&`) for
-// future re-activation — see [[project-staff-split-leaf-disabled]]. Tests
-// below verify the row is currently NOT rendered in any configuration that
-// previously would have shown it.
-describe('GearPopover — Score: Digital / Original scan row (hidden 2026-09-05)', () => {
-  it('is hidden in APPROVED Staff Split-Leaf even when a scan exists', () => {
+// 2026-12-15 (singing/audio-sources): the "Score: Digital | Original scan"
+// sub-toggle is RESTORED for issue #48. It is offered in the INLINE staff
+// view — where live abcjs is what renders and the scanned sheet is the
+// alternative. Staff split-leaf always renders the scan already
+// (forceStaffJpgFallback in NotationRenderer.tsx), so there is nothing to
+// switch between there and the row stays hidden.
+describe('GearPopover — Score: Digital / Original scan row (restored 2026-12-15)', () => {
+  it('is SHOWN in APPROVED INLINE Staff when a scan exists', () => {
+    renderGearPopover({
+      viewMode: 'staff',
+      staffInlineApproved: true,
+      originalScanAvailable: true,
+    })
+    expect(document.querySelector('[data-settings-sub="score-source"]')).not.toBeNull()
+    expect(screen.getByRole('radio', { name: 'Digital' })).toBeTruthy()
+    expect(screen.getByRole('radio', { name: 'Original scan' })).toBeTruthy()
+  })
+
+  it('is hidden in Staff Split-Leaf, which always renders the scan', () => {
     renderGearPopover({
       viewMode: 'staff-split',
       staffInlineApproved: true,
@@ -51,17 +61,8 @@ describe('GearPopover — Score: Digital / Original scan row (hidden 2026-09-05)
     expect(document.querySelector('[data-settings-sub="score-source"]')).toBeNull()
   })
 
-  it('is hidden in INLINE Staff layout', () => {
-    renderGearPopover({
-      viewMode: 'staff',
-      staffInlineApproved: true,
-      originalScanAvailable: true,
-    })
-    expect(document.querySelector('[data-settings-sub="score-source"]')).toBeNull()
-  })
-
   it('is hidden when originalScanAvailable is false', () => {
-    renderGearPopover({ originalScanAvailable: false })
+    renderGearPopover({ viewMode: 'staff', originalScanAvailable: false })
     expect(document.querySelector('[data-settings-sub="score-source"]')).toBeNull()
   })
 
@@ -75,22 +76,23 @@ describe('GearPopover — Score: Digital / Original scan row (hidden 2026-09-05)
     expect(document.querySelector('[data-settings-sub="score-source"]')).toBeNull()
   })
 
-  it('is hidden in unapproved Staff Split-Leaf', () => {
+  it('is hidden in unapproved Inline Staff', () => {
     renderGearPopover({
-      viewMode: 'staff-split',
+      viewMode: 'staff',
       staffInlineApproved: false,
       originalScanAvailable: true,
     })
     expect(document.querySelector('[data-settings-sub="score-source"]')).toBeNull()
   })
 
-  it('does not render the Digital or Original scan radio buttons', () => {
+  it('reflects the current source in the radio states', () => {
     renderGearPopover({
-      viewMode: 'staff-split',
+      viewMode: 'staff',
       staffInlineApproved: true,
       originalScanAvailable: true,
+      showOriginal: true,
     })
-    expect(screen.queryByRole('radio', { name: 'Digital' })).toBeNull()
-    expect(screen.queryByRole('radio', { name: 'Original scan' })).toBeNull()
+    expect(screen.getByRole('radio', { name: 'Original scan' }).getAttribute('aria-checked')).toBe('true')
+    expect(screen.getByRole('radio', { name: 'Digital' }).getAttribute('aria-checked')).toBe('false')
   })
 })

@@ -1,10 +1,16 @@
 'use client'
 
-import { useEffect, useRef, useState, type TransitionEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type TransitionEvent } from 'react'
 import { ChevronDown, Piano, Film } from 'lucide-react'
 import { toast } from 'sonner'
 import { AbcAudioControls } from './AbcAudioControls'
 import { cn } from '@/lib/utils'
+import {
+  resolveAudioSources,
+  resolveChosenSource,
+  shouldShowTour,
+  tourKeyFor,
+} from '@/lib/audio-sources'
 
 interface Props {
   abc: string
@@ -42,6 +48,24 @@ interface Props {
    *    - the "no-abc + has-sc → soundcloud" re-force (line ~103) is suppressed
    *  Mirrors `hideSourceToggle`'s scope — only Legacy view sets it. */
   forceSource?: 'midi' | 'soundcloud'
+  /**
+   * The active tune's latest explicit melisma decision (`approved`,
+   * `not_approved`, or null when there is no decision row).
+   *
+   * The digital audio source exists only when the digital notation is
+   * **approved**: the site shows a non-approved tune's scanned score sheet
+   * rather than its live notation, and offering the playback of that notation
+   * would have the visitor reading one thing and hearing another (issues
+   * #123, #139). Pass `null` for a tune with no decision — that is "not
+   * approved", not "unknown".
+   */
+  melismaStatus?: string | null
+  /**
+   * Which surface this bar belongs to. The one-time hint is remembered **per
+   * surface**, so meeting it on the tune page does not consume it on the
+   * psalm sing view (issue #165).
+   */
+  surface?: 'sing' | 'tune'
 }
 
 export function PlayMiniBar({
@@ -58,6 +82,8 @@ export function PlayMiniBar({
   hideSourceToggle = false,
   embedded = false,
   forceSource,
+  melismaStatus = null,
+  surface = 'sing',
 }: Props) {
   const [hidden, setHidden] = useState(!visible)
   const rootRef = useRef<HTMLDivElement | null>(null)
@@ -66,6 +92,24 @@ export function PlayMiniBar({
   // Bug 3 (260717-mwv): audio-only tunes (no ABC at all) must never attempt
   // to render the (broken, because `abc` is empty) ABC audio controls.
   const hasAbc = !!abc && abc.trim().length > 0
+
+  // ── The rule (singing/audio-sources) ─────────────────────────────────────
+  // The digital source (the abcjs piano playback) exists only when the tune's
+  // digital notation is APPROVED — the same explicit-approval rule that
+  // decides whether the live staff is rendered at all
+  // (`resolveStaffInlineApproved`). A tune whose notation the site refuses to
+  // show must not be heard either: the visitor would read the approved scan
+  // and hear the unapproved digital version (issues #123, #139).
+  //
+  // `resolveAudioSources` owns the rule; this component only supplies what
+  // it knows and renders the result.
+  const resolution = useMemo(
+    () => resolveAudioSources({ hasAbc, melismaStatus, hasRecording: hasSc }),
+    [hasAbc, melismaStatus, hasSc],
+  )
+  const digitalAvailable = resolution.sources.includes('digital')
+  const recordingAvailable = resolution.sources.includes('recording')
+
   // Phase 20-02 (D-11, Pitfall 1): audioSource value space changed from
   // 'abc' | 'soundcloud' to 'midi' | 'soundcloud'. The 'abc' literal here
   // was confusing (sounded like "ABC notation") and mis-mapped the MIDI
@@ -74,9 +118,22 @@ export function PlayMiniBar({
   // `psalter.audioLastSelected`. Existing localStorage entries under the
   // legacy 'psalter-audio-source' key with value 'abc' migrate to 'midi'
   // on hydrate (see below).
-  const [audioSource, setAudioSource] = useState<'midi' | 'soundcloud'>(() => (!hasAbc && hasSc ? 'soundcloud' : 'midi'))
+  //
+  // This state is the visitor's PREFERENCE (what they last chose), not what
+  // is playing: the effective source below resolves the preference against
+  // what the tune actually offers, so a remembered 'midi' falls back to the
+  // recording when the digital notation is not approved.
+  const [preferredSource, setPreferredSource] = useState<'midi' | 'soundcloud' | null>(null)
   const [audioSourceRestored, setAudioSourceRestored] = useState(false)
   const [showTour, setShowTour] = useState(false)
+
+  /** The remembered choice, honoured only when it is still on offer. */
+  const chosenSource = resolveChosenSource(
+    preferredSource === 'midi' ? 'digital' : preferredSource === 'soundcloud' ? 'recording' : null,
+    resolution,
+  )
+  const audioSource =
+    chosenSource === 'digital' ? 'midi' : chosenSource === 'recording' ? 'soundcloud' : null
 
   useEffect(() => {
     if (visible) setHidden(false)
@@ -94,48 +151,45 @@ export function PlayMiniBar({
   // SoundCloud in Legacy when the user had switched the popup earlier.
   useEffect(() => {
     if (forceSource) {
-      setAudioSource(forceSource)
+      setPreferredSource(forceSource)
       setAudioSourceRestored(true)
       return
     }
     try {
       const newRaw = window.localStorage.getItem('psalter.audioLastSelected')
       const oldRaw = window.localStorage.getItem('psalter-audio-source')
-      let resolved: 'midi' | 'soundcloud'
       if (newRaw === 'midi' || newRaw === 'soundcloud') {
-        resolved = newRaw
+        setPreferredSource(newRaw)
       } else if (oldRaw === 'abc' || oldRaw === 'soundcloud') {
-        resolved = oldRaw === 'abc' ? 'midi' : 'soundcloud'
+        const resolved = oldRaw === 'abc' ? 'midi' : 'soundcloud'
         window.localStorage.setItem('psalter.audioLastSelected', resolved)
         window.localStorage.removeItem('psalter-audio-source')
-      } else {
-        resolved = (!hasAbc && hasSc) ? 'soundcloud' : 'midi'
+        setPreferredSource(resolved)
       }
-      setAudioSource(resolved)
     } catch { /* ignore */ }
     setAudioSourceRestored(true)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Bug 3 (260717-mwv): re-force SoundCloud whenever this instance has no
-  // ABC — covers both a stale localStorage restore AND a later tune-switch
-  // to an audio-only tune (this component instance persists across tune
-  // switches; only its props change). Suppressed when `forceSource` is
-  // set so Legacy's MIDI player doesn't flip to SoundCloud if the active
-  // tune has no ABC.
-  useEffect(() => {
-    if (forceSource) return
-    if (!hasAbc && hasSc) setAudioSource('soundcloud')
-  }, [hasAbc, hasSc, forceSource])
 
   // Phase 20-02 (D-11): write-only persistence to the NEW key. The old
   // `psalter-audio-source` key is no longer written — migration in the
   // hydrate effect above handles the existing entries. Suppressed when
   // `forceSource` is set so this instance can't pollute the popup's
   // shared localStorage key.
+  //
+  // 2026-12-15 (singing/audio-sources): an EXPLICIT preference is never
+  // overwritten by a fallback. A visitor who prefers the piano keeps that
+  // preference even on a tune whose digital notation is not approved and
+  // where the recording is played instead — otherwise the fallback would
+  // become their standing preference for every other tune, and the piano
+  // would never come back. The stored value is therefore written only when
+  // there is none yet (establishing the default) or when the visitor
+  // explicitly switches (see the toggle handler).
   useEffect(() => {
     if (forceSource) return
     if (!audioSourceRestored) return
+    if (!audioSource) return
     try {
+      if (window.localStorage.getItem('psalter.audioLastSelected') !== null) return
       window.localStorage.setItem('psalter.audioLastSelected', audioSource)
     } catch { /* ignore */ }
   }, [audioSource, audioSourceRestored, forceSource])
@@ -149,44 +203,80 @@ export function PlayMiniBar({
   // versa for MIDI), surface a sonner toast explaining the gap and pointing
   // at the audio-mode toggle. Uses the existing toast-once ref pattern so a
   // repeated open/close of the bar doesn't fire the toast again.
+  //
+  // 2026-12-15 (singing/audio-sources): the rule now withholds a source
+  // rather than offering it and then reporting it missing, so the "piano
+  // player not available" notice can no longer fire for a missing recording.
+  // What remains is the case where the visitor's REMEMBERED choice is not on
+  // offer for this tune, and the bar silently plays the other source. That
+  // deserves a word, because the control they expected is simply not there.
   const mirrorToastShownRef = useRef(false)
   useEffect(() => {
     if (!audioSourceRestored) return
-    if (mirrorToastShownRef.current) return
-    if (audioSource === 'soundcloud' && !hasSc) {
-      toast('Sung recording not available for this tune. Try switching to the piano player by pressing the piano button on the left.')
-      mirrorToastShownRef.current = true
-    } else if (audioSource === 'midi' && !hasAbc) {
-      toast('Piano player not available for this tune. Try switching to the sung recording by pressing the sung recording button on the left.')
-      mirrorToastShownRef.current = true
-    } else if (audioSource === 'midi' && hasAbc) {
-      // MIDI URL present — reset so a later switch back to SoundCloud-on-no-URL
-      // fires the toast again.
+    if (!preferredSource) return
+    const rememberedIsDigital = preferredSource === 'midi'
+    const rememberedAvailable = rememberedIsDigital ? digitalAvailable : recordingAvailable
+    if (rememberedAvailable) {
       mirrorToastShownRef.current = false
-    } else if (audioSource === 'soundcloud' && hasSc) {
-      mirrorToastShownRef.current = false
+      return
     }
-  }, [audioSource, audioSourceRestored, hasAbc, hasSc])
+    if (mirrorToastShownRef.current) return
+    mirrorToastShownRef.current = true
+    if (rememberedIsDigital && recordingAvailable) {
+      toast('Piano player not available for this tune — playing the sung recording instead.')
+    } else if (!rememberedIsDigital && digitalAvailable) {
+      toast('Sung recording not available for this tune — playing the piano instead.')
+    }
+  }, [preferredSource, audioSourceRestored, digitalAvailable, recordingAvailable])
 
-  // One-time tour: show on first player mount
+  // One-time tour: show on first player mount.
+  //
+  // 2026-12-15 (singing/audio-sources): the key is PER SURFACE. The tour is
+  // one-time, but it used to be one-time *globally* — `psalter-player-toured`
+  // — so the tune page (which mounts the bar immediately) consumed the hint
+  // and the psalm sing view (which mounts it only when the visitor presses
+  // play) never taught the toggle (issue #165).
+  //
+  // The legacy global key is still honoured on read for the TUNE surface,
+  // where it was historically shown; the sing surface starts fresh, because
+  // the whole point of the fix is that a visitor who met the hint on the tune
+  // page still meets it in the sing view.
   useEffect(() => {
-    if (!hasSc) return
-    try {
-      if (!window.localStorage.getItem('psalter-player-toured')) {
-        setShowTour(true)
-      }
-    } catch { /* ignore */ }
-  }, [hasSc])
+    // Only teach a switch that exists.
+    if (!resolution.canSwitch) return
+    if (shouldShowTour(window.localStorage, surface, resolution.canSwitch)) {
+      setShowTour(true)
+    }
+  }, [resolution.canSwitch, surface])
 
   const dismissTour = () => {
     setShowTour(false)
-    try { window.localStorage.setItem('psalter-player-toured', '1') } catch { /* ignore */ }
+    try { window.localStorage.setItem(tourKeyFor(surface), '1') } catch { /* ignore */ }
   }
 
-  const showScToggle = hasSc && hasAbc
-  const showDisclaimer = hasSc && audioSource === 'soundcloud'
+  // 2026-12-15 (singing/audio-sources): the source switch is offered only
+  // when the tune actually has more than one source. A tune whose digital
+  // notation is not approved has only the recording, so there is nothing to
+  // switch to and no switch is shown (and no hint is taught).
+  const showScToggle = resolution.canSwitch && !hideSourceToggle
+  const showDisclaimer = recordingAvailable && audioSource === 'soundcloud'
   const isScMode = audioSource === 'soundcloud'
   const barHeight = isScMode ? 'h-[80px]' : 'h-[44px]'
+  /**
+   * A forced source (Legacy view's embedded player) is only honoured when the
+   * rule still offers it. When it does not — an unapproved tune — the bar
+   * renders nothing at all, rather than silently playing the other source
+   * (which in Legacy would duplicate the always-on SoundCloud iframe the
+   * legacy view renders itself).
+   */
+  const forcedSourceUnavailable =
+    forceSource !== undefined &&
+    (forceSource === 'midi' ? !digitalAvailable : !recordingAvailable)
+  /**
+   * A tune with no sources at all offers no audio: the bar renders nothing
+   * (the sing view hides its play button, and the tune page's bar is empty).
+   */
+  const noSources = resolution.sources.length === 0
 
   // Quick task 260713-a5b: on a FRESH mount into SoundCloud mode, the
   // <iframe> element is newly created concurrently with the AbcAudioControls
@@ -240,14 +330,21 @@ export function PlayMiniBar({
       return
     }
     const el = rootRef.current
-    if (!el) return
+    // The bar renders nothing when the tune offers no audio at all
+    // (`noSources`) or when a forced source is unavailable
+    // (`forcedSourceUnavailable`) — in that case the caller must reserve
+    // no bottom space, so report 0.
+    if (!el) {
+      onHeightChange(0)
+      return
+    }
     const report = () => onHeightChange(visible ? el.offsetHeight : 0)
     report()
     const ro = new ResizeObserver(report)
     ro.observe(el)
     return () => ro.disconnect()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mounted, hidden, visible, isScMode])
+  }, [mounted, hidden, visible, isScMode, noSources, forcedSourceUnavailable])
 
   const handleEnd = (e: TransitionEvent) => {
     if (e.propertyName !== 'transform' && e.propertyName !== 'opacity') return
@@ -255,6 +352,13 @@ export function PlayMiniBar({
   }
 
   if (!mounted) return null
+
+  // 2026-12-15 (singing/audio-sources): a tune that offers NO audio source
+  // gets no bar at all — there is nothing for the visitor to play, and an
+  // empty bar with a "Loading recording..." placeholder would be a lie.
+  // Same for a forced source that the rule withholds: the Legacy view's
+  // embedded player must not silently become the other source.
+  if (noSources || forcedSourceUnavailable) return null
 
   const isFixed = variant === 'fixed'
   const isInline = variant === 'inline'
@@ -330,7 +434,16 @@ export function PlayMiniBar({
         <div className="relative">
           <button
             type="button"
-            onClick={() => { setAudioSource((s) => (s === 'midi' ? 'soundcloud' : 'midi')); dismissTour() }}
+            onClick={() => {
+              // Switch to the OTHER source (both are on offer — the switch is
+              // only shown when there is more than one).
+              const next = audioSource === 'midi' ? 'soundcloud' : 'midi'
+              setPreferredSource(next)
+              // An explicit switch is a preference: record it, so it survives
+              // the fallback (see the persist effect above).
+              try { window.localStorage.setItem('psalter.audioLastSelected', next) } catch { /* ignore */ }
+              dismissTour()
+            }}
             aria-label={audioSource === 'midi' ? 'Switch to recording' : 'Switch to digital audio'}
             aria-describedby={showTour ? 'audio-source-tour' : undefined}
             data-audio-source-toggle
@@ -358,23 +471,30 @@ export function PlayMiniBar({
               )}
             />
           </button>
-          {/* B(f): One-time tour. 260918-#13: also pinned to the toggle
-              (mb-3 lines up under the toggle's bottom edge + the new -bottom-2
-              arrow indicator, so the visual arrow and the popup stack on the
-              same vertical axis). role=dialog + aria-modal gives screen
-              readers a clear announcement; id is referenced by
-              aria-describedby on the toggle so the description is announced
-              when the popup is up. The popup is auto-dismissed on click of
-              the toggle too (see setAudioSource handler). */}
+          {/* B(f): One-time tour.
+              2026-12-15 (singing/audio-sources): the popover is anchored to
+              the BAR, not to the toggle. The toggle is the leftmost control in
+              the bar, so a popover CENTRED on it starts about 90 px off the
+              left edge of a 390 px phone — it was clipped (issues #126, #114).
+              Anchoring to the bar's own left edge, with copy that WRAPS
+              instead of `whitespace-nowrap`, keeps the whole of it inside the
+              viewport at every width. The bar is `relative` so the popover
+              positions against it.
+
+              role=dialog + aria-modal gives screen readers a clear
+              announcement; id is referenced by aria-describedby on the
+              toggle so the description is announced when the popup is up.
+              The popup is auto-dismissed on click of the toggle too. */}
           {showScToggle && showTour && (
             <div
               id="audio-source-tour"
               role="dialog"
               aria-modal="false"
               aria-label="Tap to change audio format"
-              className="absolute bottom-full left-1/2 -translate-x-1/2 mb-3 z-50"
+              data-audio-source-tour
+              className="absolute bottom-full left-0 z-50 mb-3 w-[min(18rem,calc(100vw-1.5rem))] sm:w-64"
             >
-              <div className="bg-popover text-popover-foreground rounded-lg px-3 py-2 text-xs shadow-lg border whitespace-nowrap">
+              <div className="bg-popover text-popover-foreground rounded-lg px-3 py-2 text-xs shadow-lg border">
                 <p className="font-medium">Tap here to change audio format</p>
                 <button
                   onClick={dismissTour}
@@ -382,7 +502,7 @@ export function PlayMiniBar({
                 >
                   Got it
                 </button>
-                <div className="absolute top-full left-1/2 -translate-x-1/2 -mt-px">
+                <div className="absolute top-full left-[1.125rem] -mt-px">
                   <div className="w-2 h-2 bg-popover border-r border-b rotate-45 -translate-y-1" />
                 </div>
               </div>
@@ -392,7 +512,7 @@ export function PlayMiniBar({
       )}
 
       <div className="flex-1 min-w-0 overflow-x-auto">
-        {audioSource === 'midi' && hasAbc ? (
+        {audioSource === 'midi' && digitalAvailable ? (
           <AbcAudioControls
             abc={abc}
             isPlaying={isPlaying}

@@ -77,8 +77,23 @@ most singing happens — never teaches it.
 
 **The fix** makes the key per surface: `psalter-player-toured:tune` and
 `psalter-player-toured:sing`. The legacy global key is still honoured on
-read, so a visitor who has already dismissed the hint everywhere does not see
-it again.
+read — **on the tune surface only**, the surface where it was historically
+shown. The sing surface starts fresh, because the whole point of the fix is
+that a visitor who met the hint on the tune page still meets it in the sing
+view.
+
+The rule lives in the same module as the rest of the rule, so it can be
+tested without a browser:
+
+```ts
+export function tourKeyFor(surface: TourSurface): string
+export function shouldShowTour(storage: TourStorage, surface: TourSurface, canSwitch: boolean): boolean
+```
+
+`shouldShowTour` returns false when there is no switch to teach, false when
+this surface has already seen it, and true otherwise. A storage that throws
+(private mode) returns true — the hint is shown rather than the player
+breaking.
 
 ## The score-source toggle (#48)
 
@@ -88,14 +103,35 @@ nothing. The tune page kept its own version of the toggle, gated by
 `computeScanToggleVisible()` — which requires that live abcjs is what renders
 and that a scan exists.
 
-**The fix** gives `GearPopover` the same helper, so the toggle comes back on
-the psalm's inline-staff view (where the live notation does render) and stays
-hidden where it would do nothing.
+The tune page's helper, `computeScanToggleVisible()`, cannot be reused
+verbatim on the psalm page: it returns false unless `tunePageMode` is true,
+because the tune page has no gear popover at all. The psalm page therefore
+uses the equivalent condition expressed in its own terms — the inline staff
+view, with the approval gate satisfied and a scan on file:
+
+```ts
+const showScoreSourceRow =
+  isMusicNotes && isStaff && !isSplit && staffInlineApproved && originalScanAvailable
+```
+
+`!isSplit` is the load-bearing term: split-leaf always renders the scan
+(`forceStaffJpgFallback`), so a "Digital" option there would do nothing.
+
+**What the inline view does when the scan is shown.** The inline staff
+interleaves the `w:` lyric lines inside the abcjs SVG, so a flat scan cannot
+be interleaved with them. `AbcPlayer` already handles this: with
+`showOriginal` on, the SVG is replaced by the scanned image and the lyrics
+render below it (`renderLyricsBelow`). The lyric-to-note pairing is set
+aside, not broken — which is what a visitor asking for the original sheet
+wants.
 
 ## What this does not change
 
 - **The Legacy view** has its own always-on MIDI embed and hides the popup
-  player. It is untouched.
+  player. The embed is NOT untouched: it plays the digital notation, so it
+  obeys the same approval rule and renders nothing for an unapproved tune.
+  The SoundCloud embed that Legacy shows above it is unaffected — a
+  recording is a recording, not the digital notation.
 - **The synth's note highlight** (#31) is a separate problem inside the
   abcjs wiring.
 - **Which tune is playing** is untouched. This is about what the visitor may
@@ -103,7 +139,7 @@ hidden where it would do nothing.
 
 ## Risks
 
-- **84 tunes lose the digital player.** That is the point of the change, but
+- **74 tunes lose the digital player.** That is the point of the change, but
   it is a visible difference, and for a tune whose recording does not exist
   either, the audio goes away entirely. The rule says "no audio control is
   offered" in that case, which is a better answer than a player that plays

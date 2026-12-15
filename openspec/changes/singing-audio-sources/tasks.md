@@ -2,29 +2,31 @@
 
 ## 1. The rule
 
-- [ ] 1.1 Add `src/lib/audio-sources.ts` — `resolveAudioSources({ hasAbc, melismaStatus, hasRecording })` returning the available sources, whether they can be switched, and the default. Pure, no React, no DB.
-- [ ] 1.2 The digital source requires an **approved** melisma status: `status === 'approved'` and nothing else. Reuse `resolveStaffInlineApproved()` rather than re-deriving the rule.
-- [ ] 1.3 Unit-test the rule: approved + recording → two sources; not approved → recording only; no abc + recording → recording only; neither → none; one source → no switch; an unknown status string → not approved.
+- [x] 1.1 Add `src/lib/audio-sources.ts` — `resolveAudioSources({ hasAbc, melismaStatus, hasRecording })` returning the available sources, whether they can be switched, and the default. Pure, no React, no DB.
+- [x] 1.2 The digital source requires an **approved** melisma status: `status === 'approved'` and nothing else. Reuse `resolveStaffInlineApproved()` rather than re-deriving the rule.
+- [x] 1.3 Unit-test the rule: approved + recording → two sources; not approved → recording only; no abc + recording → recording only; neither → none; one source → no switch; an unknown status string → not approved.
 
 ## 2. The player bar
 
-- [ ] 2.1 `PlayMiniBar` takes the tune's approval status and applies `resolveAudioSources()`: the digital source is offered only when it is available, and the source switch only when there is more than one source.
-- [ ] 2.2 The remembered source (`psalter.audioLastSelected`) is honoured only when it is among the available sources; otherwise the available one is used.
-- [ ] 2.3 A tune with no sources offers no audio: the sing view's play button is not rendered, and the tune page's bar renders nothing.
-- [ ] 2.4 `SingingView` passes the active tune's melisma status into the player.
-- [ ] 2.5 The tune page (`/tunes/[slug]`) applies the same rule, so a tune behaves the same on both pages.
+- [x] 2.1 `PlayMiniBar` takes the tune's approval status and applies `resolveAudioSources()`: the digital source is offered only when it is available, and the source switch only when there is more than one source.
+- [x] 2.2 The remembered source (`psalter.audioLastSelected`) is honoured only when it is among the available sources; otherwise the available one is used.
+- [x] 2.3 A tune with no sources offers no audio: the sing view's play button is not rendered, and the tune page's bar renders nothing.
+- [x] 2.4 `SingingView` passes the active tune's melisma status into the player.
+- [x] 2.5 The tune page (`/tunes/[slug]`) applies the same rule, so a tune behaves the same on both pages.
 
 ## 3. The one-time hint
 
-- [ ] 3.1 The one-time key becomes per surface (`psalter-player-toured:tune`, `psalter-player-toured:sing`). The legacy global key is still honoured on read.
-- [ ] 3.2 The hint is anchored to the player bar rather than to the toggle, so it cannot be clipped by the edge of the screen, and its copy wraps instead of being `whitespace-nowrap`.
-- [ ] 3.3 The hint is shown only when there is a switch to teach.
-- [ ] 3.4 Check the hint at 390 px in every variant of the bar (fixed, inline, flow) — it must be entirely within the viewport.
+- [x] 3.1 The one-time key becomes per surface (`psalter-player-toured:tune`, `psalter-player-toured:sing`). The legacy global key is still honoured on read.
+- [x] 3.2 The hint is anchored to the player bar rather than to the toggle, so it cannot be clipped by the edge of the screen, and its copy wraps instead of being `whitespace-nowrap`.
+- [x] 3.3 The hint is shown only when there is a switch to teach.
+- [x] 3.4 Check the hint at 390 px in every variant of the bar (fixed, inline, flow) — it must be entirely within the viewport.
+- [x] 3.5 The per-surface rule lives in `src/lib/audio-sources.ts` (`tourKeyFor`, `shouldShowTour`) so it is unit-tested without a browser.
 
 ## 4. The score-source toggle (#48)
 
-- [ ] 4.1 `GearPopover` offers the Digital / Original scan toggle under the same condition the tune page uses (`computeScanToggleVisible()`), so it appears on the inline staff view where the live notation renders, and stays hidden where the scan is already the only rendering.
-- [ ] 4.2 The toggle is not offered for a tune with no digital notation, and not offered where no scan exists.
+- [x] 4.1 `GearPopover` offers the Digital / Original scan toggle again on the inline staff view — the view where the live notation renders — and stays hidden where the scan is already the only rendering (split-leaf). The tune page's helper `computeScanToggleVisible()` is tune-page-only (`tunePageMode`), so the psalm page states the equivalent condition in its own terms: inline staff, approval satisfied, scan on file. See `design.md`.
+- [x] 4.2 The toggle is not offered for a tune with no digital notation, and not offered where no scan exists.
+- [x] 4.3 The Legacy view's embedded piano player obeys the same rule (it plays the digital notation): it renders nothing for an unapproved tune, and the SoundCloud embed above it is unaffected.
 
 ## 5. Verify
 

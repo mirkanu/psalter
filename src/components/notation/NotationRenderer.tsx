@@ -2817,6 +2817,7 @@ export function NotationRenderer({
               abc={abc}
               soundcloudUrl={soundcloudUrl}
               tuneName={tuneName || ''}
+              melismaApproved={staffInlineApproved}
             />
           ) : null}
         </div>

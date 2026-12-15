@@ -135,34 +135,37 @@ export function GearPopover({
   const hasAnyNotation = staffAvailable || solfegeSplitAvailable
   const musicNotesBlocked = hasActiveTune && !hasAnyNotation
 
-  // 2026-09-05: "Score: Digital | Original scan" sub-toggle HIDDEN.
-  // Staff split-leaf now ALWAYS renders the scanned JPG (see
-  // [[project-staff-split-leaf-disabled]] and `forceStaffJpgFallback` in
-  // NotationRenderer.tsx). With digital split-leaf disabled, the only view
-  // where the swap would have meant anything is already force-JPG, so this
-  // toggle has no effect to expose to the user. The JSX block below is gated
-  // on `false && showScoreSourceRow` and the derivation is hard-coded to
-  // `false` so both pieces of code are preserved verbatim in source. To
-  // re-enable: restore the derivation and remove the `false &&` short-circuit.
+  // 2026-12-15 (singing/audio-sources): the "Score: Digital | Original scan"
+  // sub-toggle is BACK (issue #48 — "The 'Digital' vs 'JPEG' selector has
+  // disappeared from psalm singing Staff").
   //
-  // ORIGINAL DERIVATION (preserved for re-activation):
-  //   // The scan swap only does anything where live abcjs is what's rendering:
-  //   // staff / staff-split with the approval gate satisfied. In solfege-split
-  //   // the scan IS the render, and in an unapproved staff-split the scan is
-  //   // already force-shown (forceStaffJpgFallback) — offering "Digital"
-  //   // there would hand back the very inline rendering MOBILE-08 blocks.
-  //   //
-  //   // Quick 260822-fgb: the swap is offered ONLY in Split-Leaf layout,
-  //   // where the score panel is a standalone column. In Inline layout the
-  //   // staff is interleaved with the `w:` lyric lines, and substituting a
-  //   // flat scan there would break the lyric-to-note pairing.
-  //   const scanAlreadyForced = isStaff && isSplit && !staffInlineApproved
-  //   const showScoreSourceRow =
-  //     isMusicNotes && isStaff && isSplit && originalScanAvailable && !scanAlreadyForced
-  // Keep these references alive so TypeScript flags a re-activation that forgets to thread a value back into the void list.
-  void isMusicNotes; void isStaff; void isSplit; void originalScanAvailable; void staffInlineApproved
-  const scanAlreadyForced = false
-  const showScoreSourceRow = false
+  // It was hidden on 2026-09-05 because Staff SPLIT-LEAF always renders the
+  // scanned JPG (`forceStaffJpgFallback` in NotationRenderer.tsx routes every
+  // split view to `renderScannedPages`), so in split-leaf the row had nothing
+  // to switch between. The INLINE staff view was excluded at the same time
+  // for a different reason: the inline staff interleaves the `w:` lyric lines
+  // inside the abcjs SVG, so substituting a flat scan there would take the
+  // lyrics out of their note-by-note pairing.
+  //
+  // What the inline view actually does when the scan is shown: AbcPlayer
+  // swaps the SVG for the scanned image and the lyrics render below it
+  // (`renderLyricsBelow`, NotationRenderer.tsx) rather than interleaved. So
+  // the pairing is not broken — it is set aside, which is exactly what a
+  // visitor asking for the original sheet sheet wants. The same control, with
+  // the same two words, already exists on the tune page (NotationRenderer's
+  // `data-tune-scan-toggle` group); this row is its psalm-page counterpart.
+  //
+  // The condition is the same one the tune page uses: the swap is only
+  // offered where live abcjs is what is rendering — inline staff, with the
+  // approval gate satisfied and a scan on file.
+  const scanAlreadyForced = isStaff && isSplit && !staffInlineApproved
+  const showScoreSourceRow =
+    isMusicNotes &&
+    isStaff &&
+    !isSplit &&
+    staffInlineApproved &&
+    originalScanAvailable &&
+    !scanAlreadyForced
 
   const handleNotationChange = (notation: 'staff' | 'solfege') => {
     if (notation === 'staff' && !staffAvailable) {
@@ -476,14 +479,12 @@ export function GearPopover({
               </div>
             </div>
 
-            {/* Sub-toggle C: Score source (quick 260822-di9) — HIDDEN 2026-09-05.
-                Staff split-leaf now ALWAYS renders the scanned JPG
-                (forceStaffJpgFallback in NotationRenderer.tsx routes to
-                renderScannedPages), so a "Digital | Original scan" toggle
-                would have no effect — every staff-split view IS the scan.
-                Kept verbatim for easy re-activation when/if digital split-leaf
-                comes back. See [[project-staff-split-leaf-disabled]]. */}
-            {false && showScoreSourceRow && (
+            {/* Sub-toggle C: Score source (quick 260822-di9) — restored
+                2026-12-15 for issue #48. Shown in the INLINE staff view,
+                where the digital notation is what renders and the scanned
+                sheet is the alternative. Split-leaf stays excluded: it
+                always renders the scan already. */}
+            {showScoreSourceRow && (
               <div role="radiogroup" aria-label="Score source" data-settings-sub="score-source">
                 <span className="text-xs text-muted-foreground">Score:</span>
                 <div className="flex items-center gap-1 mt-1">
