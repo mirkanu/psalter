@@ -25,5 +25,5 @@
 
 - [x] 4.1 PR #180 — the backfill script and the change's planning artefacts.
 - [x] 4.2 A follow-up PR with the deploy cache fix — **PR #181**, opened after the preview confirmed the filters work.
-- [ ] 4.3 Merge, delete the branch, archive this change, and comment the outcome on issue #153.
+- [x] 4.3 Merge, delete the branch, archive this change, and comment the outcome on issue #153. **Done 2026-12-15: PR #181 merged (squash `03212466`), the branches deleted, this change archived, and the outcome commented on #153.**
 - [ ] 4.4 Run `scripts/backfill-tune-reference-flags.ts` against the **production** database (with the production env loaded) and redeploy, so the edge-cached `/tunes` page stops serving the old copy. **Production deploys wait for the operator's preview sign-off.**
