@@ -101,6 +101,23 @@ if [ ! -d "$build_slot/cache" ] && [ -d "$live/cache" ]; then
   cp -a "$live/cache" "$build_slot/cache"
 fi
 
+# …and then throw away the seeded *data* cache. Next's file-system cache keeps
+# two different things under `cache/`: the compile cache (Turbopack's, worth
+# keeping warm — a cold build costs minutes) and the data cache
+# (`cache/fetch-cache`, which holds the rows a query returned — NOT worth
+# keeping across a deploy).
+#
+# Without this, a database change does NOT reach the site on a redeploy, which
+# is the opposite of what the project guide says. The seeded entry for
+# `fetchAllTunes` survived the deploy of 2026-12-13 with the pre-backfill
+# rows still in it, and the build prerendered /tunes from them: the "In PRCA
+# Psalter" and "Famous Hymn" filters both returned zero results on a fresh
+# deploy, exactly as they had before the backfill.
+#
+# So: keep the compile cache, drop the data cache. The build then reads the
+# database afresh, which is what a deploy after a data change must do.
+rm -rf "$build_slot/cache/fetch-cache"
+
 # NOTE: the build runs inside `if !` on purpose. Under `set -e` a bare
 # failing command aborts the script immediately, which would skip the
 # metadata restore below and leave the live server reporting a commit that
