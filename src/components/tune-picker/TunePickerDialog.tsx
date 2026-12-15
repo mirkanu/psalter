@@ -57,6 +57,15 @@ export interface TunePickerDialogProps {
    * one meter (Sing view, Study tab) must pass the real total separately.
    */
   totalTuneCount?: number
+  /**
+   * An optional line of explanation shown at the top of the dialog.
+   *
+   * 2026-12-15 (psalms/no-default-tune): the picker opens by itself for a
+   * psalm with no default tune, and the reason it opened has to be on
+   * screen — otherwise the visitor is looking at a list of tunes with no
+   * idea why it appeared.
+   */
+  explanation?: string | null
 }
 
 export function TunePickerDialog({
@@ -70,6 +79,7 @@ export function TunePickerDialog({
   onSelect,
   useTable = false,
   totalTuneCount,
+  explanation,
 }: TunePickerDialogProps) {
   // Mode A — precentor surface: full TuneTable inside a wide Dialog.
   if (useTable) {
@@ -90,6 +100,14 @@ export function TunePickerDialog({
           // already uses successfully for this exact purpose.
           initialFocus={() => typeof window !== 'undefined' && window.innerWidth >= 768}
         >
+          {explanation && (
+            <p
+              data-tune-picker-explanation
+              className="rounded-md border border-amber-200 bg-amber-50 dark:bg-amber-900/20 dark:border-amber-800 px-3 py-2 text-sm text-amber-900 dark:text-amber-200"
+            >
+              {explanation}
+            </p>
+          )}
           <DialogHeader>
             <DialogTitle className="text-xl font-semibold">Select Tune</DialogTitle>
           </DialogHeader>
@@ -118,6 +136,7 @@ export function TunePickerDialog({
     tuneTiers={tuneTiers}
     currentTuneId={currentTuneId}
     onSelect={onSelect}
+    explanation={explanation}
   />
 }
 
@@ -128,6 +147,7 @@ interface StudyTabModeProps {
   tuneTiers?: PsalmVersionTuneTiers | null
   currentTuneId?: number | null
   onSelect: (tune: AlternateTune & TuneRow) => void | Promise<void>
+  explanation?: string | null
 }
 
 function StudyTabMode({
@@ -137,6 +157,7 @@ function StudyTabMode({
   tuneTiers,
   currentTuneId,
   onSelect,
+  explanation,
 }: StudyTabModeProps) {
   const [query, setQuery] = useState('')
 
@@ -154,6 +175,14 @@ function StudyTabMode({
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o) onClose() }}>
       <DialogContent className="max-w-lg max-h-[80vh] flex flex-col gap-4">
+        {explanation && (
+          <p
+            data-tune-picker-explanation
+            className="rounded-md border border-amber-200 bg-amber-50 dark:bg-amber-900/20 dark:border-amber-800 px-3 py-2 text-sm text-amber-900 dark:text-amber-200"
+          >
+            {explanation}
+          </p>
+        )}
         <DialogHeader>
           <DialogTitle>Select a Tune</DialogTitle>
         </DialogHeader>
