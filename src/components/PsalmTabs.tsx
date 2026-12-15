@@ -202,6 +202,14 @@ export function DaysContent({
   )
 }
 
+/**
+ * Topics that are not cross-references.
+ *
+ * "Psalms" is linked to 779 verses, because every psalm verse belongs to a
+ * psalm. Listing it says nothing about the verse (issue #108).
+ */
+const EXCLUDED_XREF_TOPIC_NAMES = new Set(['Psalms'])
+
 export function StudyContent(props: {
   psalm: PsalmDetail
   // Kept in the exported signature for backwards compatibility with existing
@@ -222,6 +230,13 @@ export function StudyContent(props: {
       const topics = v.verseNavesTopics
         .map((vnt) => vnt.navesTopic)
         .filter((t): t is NonNullable<typeof t> => !!t && !!t.name)
+        // 2026-12-15 (psalms/study-cross-references): "Psalms" is a Nave's
+        // topic on 779 verses — every verse of every psalm that carries it
+        // is, by definition, in a psalm. It is not a cross-reference; it
+        // restates what the page is about. The topic is named rather than
+        // identified by its id, so a re-import cannot bring it back by
+        // renumbering the table.
+        .filter((t) => !EXCLUDED_XREF_TOPIC_NAMES.has((t.name ?? '').trim()))
       const doctrines = v.verseDoctrines
         .map((vd) => vd.doctrine)
         .filter((d): d is NonNullable<typeof d> => !!d && !!d.name)

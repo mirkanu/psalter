@@ -103,6 +103,83 @@ describe('StudyContent cross-references section', () => {
     expect(screen.queryByTestId('study-xref-verse-2')).toBeNull()
   })
 
+  it('leaves out the "Psalms" topic, which restates what the page is about (#108)', () => {
+    const psalm = makePsalm([
+      {
+        id: 1,
+        verseNumber: 1,
+        kjvText: 'text',
+        verseNavesTopics: [
+          { navesTopic: { id: 119, name: 'Psalms' } },
+          { navesTopic: { id: 5, name: 'Praise' } },
+        ],
+        verseDoctrines: [],
+      },
+    ])
+    render(
+      <StudyContent psalm={psalm} kjvVerses={psalm.verses} navesSlugMap={{ '5': 'praise' }} />,
+    )
+    openXrefs()
+    expect(screen.getByText('Praise')).toBeTruthy()
+    expect(screen.queryByText('Psalms')).toBeNull()
+  })
+
+  it('omits a verse whose only topic is "Psalms"', () => {
+    const psalm = makePsalm([
+      {
+        id: 1,
+        verseNumber: 1,
+        kjvText: 'text',
+        verseNavesTopics: [{ navesTopic: { id: 119, name: 'Psalms' } }],
+        verseDoctrines: [],
+      },
+      {
+        id: 2,
+        verseNumber: 2,
+        kjvText: 'text',
+        verseNavesTopics: [{ navesTopic: { id: 5, name: 'Praise' } }],
+        verseDoctrines: [],
+      },
+    ])
+    render(
+      <StudyContent psalm={psalm} kjvVerses={psalm.verses} navesSlugMap={{ '5': 'praise' }} />,
+    )
+    openXrefs()
+    expect(screen.queryByTestId('study-xref-verse-1')).toBeNull()
+    expect(screen.getByTestId('study-xref-verse-2')).toBeTruthy()
+  })
+
+  it('keeps a doctrine that sits beside the "Psalms" topic', () => {
+    const psalm = makePsalm([
+      {
+        id: 1,
+        verseNumber: 1,
+        kjvText: 'text',
+        verseNavesTopics: [{ navesTopic: { id: 119, name: 'Psalms' } }],
+        verseDoctrines: [{ doctrine: { id: 7, name: 'Justification' } }],
+      },
+    ])
+    render(<StudyContent psalm={psalm} kjvVerses={psalm.verses} navesSlugMap={{}} />)
+    openXrefs()
+    expect(screen.getByText('Justification')).toBeTruthy()
+    expect(screen.queryByText('Psalms')).toBeNull()
+  })
+
+  it('omits the whole section when every verse carries only the "Psalms" topic', () => {
+    const psalm = makePsalm([
+      {
+        id: 1,
+        verseNumber: 1,
+        kjvText: 'text',
+        verseNavesTopics: [{ navesTopic: { id: 119, name: 'Psalms' } }],
+        verseDoctrines: [],
+      },
+    ])
+    render(<StudyContent psalm={psalm} kjvVerses={psalm.verses} navesSlugMap={{}} />)
+    expect(screen.queryByTestId('study-xref')).toBeNull()
+    expect(screen.queryByText('Cross-References')).toBeNull()
+  })
+
   it('omits the whole section when no verse has topics or doctrines', () => {
     const psalm = makePsalm([
       {
