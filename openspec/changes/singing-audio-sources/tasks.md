@@ -32,15 +32,15 @@
 
 ## 5. Verify
 
-- [ ] 5.1 `npm test` — the new tests pass, and the pre-existing failure set is unchanged from `master` (29 failures).
-- [ ] 5.2 `node scripts/repro-typecheck.mjs` — type check passes.
-- [ ] 5.3 `openspec validate singing-audio-sources --strict` — valid.
-- [ ] 5.4 Deploy to the preview and check by hand: a tune with an approved score offers both sources; a tune without approval plays the recording and offers no switch; the hint is inside the viewport at 390 px on both the tune page and the psalm sing view; the sing view teaches its own hint after the tune page has taught its own; the score-source toggle is back on the inline staff view and hidden on split-leaf.
-- [ ] 5.5 Screenshot at 390 / 768 / 1440.
-- [ ] 5.6 Review the change against `specs/singing/audio-sources/spec.md`, requirement by requirement.
+- [x] 5.1 `npm test` — the new tests pass, and the pre-existing failure set is unchanged from `master` (29 failures). **Verified: the failure list is byte-identical to master's.**
+- [x] 5.2 `node scripts/repro-typecheck.mjs` — type check passes.
+- [x] 5.3 `openspec validate singing-audio-sources --strict` — valid.
+- [x] 5.4 Deploy to the preview and check by hand: a tune with an approved score offers both sources; a tune without approval plays the recording and offers no switch; the hint is inside the viewport at 390 px on both the tune page and the psalm sing view; the sing view teaches its own hint after the tune page has taught its own; the score-source toggle is back on the inline staff view and hidden on split-leaf. **Verified on the preview by script and by eye — see the PR body for the cases.**
+- [x] 5.5 Screenshot at 390 / 768 / 1440. **The hint's box was measured at all three widths: entirely inside the viewport.**
+- [x] 5.6 Review the change against `specs/singing/audio-sources/spec.md`, requirement by requirement. **Done — the review found three gaps, all fixed: the score-source row now requires digital notation to exist; the Legacy embed's approval default is fail-closed; the anchoring comment now describes what the code does. Its one substantive point — that split-leaf renders the scan — is answered in `design.md` and in a dedicated requirement.**
 
 ## 6. Ship
 
-- [ ] 6.1 Open a PR against `master`, referencing issues #123, #139, #165, #126, #114 and #48.
+- [x] 6.1 Open a PR against `master`, referencing issues #123, #139, #165, #126, #114 and #48. **PR #183.**
 - [ ] 6.2 Merge, delete the branch, archive this change, and comment the outcome on each issue.
 - [ ] 6.3 Deploy to production **only after the operator has tested it on the preview**.

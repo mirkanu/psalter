@@ -261,9 +261,14 @@ export function PlayMiniBar({
   useEffect(() => {
     // Only teach a switch that exists.
     if (!resolution.canSwitch) return
-    if (shouldShowTour(window.localStorage, surface, resolution.canSwitch)) {
-      setShowTour(true)
-    }
+    try {
+      // Reading the `localStorage` PROPERTY can itself throw (a sandboxed
+      // frame, a split view), so the guard has to wrap the access, not only
+      // the read inside `shouldShowTour`.
+      if (shouldShowTour(window.localStorage, surface, resolution.canSwitch)) {
+        setShowTour(true)
+      }
+    } catch { /* ignore */ }
   }, [resolution.canSwitch, surface])
 
   const dismissTour = () => {
@@ -447,7 +452,7 @@ export function PlayMiniBar({
           Phase 21 fqz polish: hidden in the Legacy-view embedded player via
           `hideSourceToggle` — Legacy has its own MIDI-only audio surface, so
           the popup-style source switch would be unreachable / confusing. */}
-      {showScToggle && !hideSourceToggle && (
+      {showScToggle && (
         <div className="relative">
           <button
             type="button"
@@ -487,13 +492,13 @@ export function PlayMiniBar({
           </button>
           {/* B(f): One-time tour.
               2026-12-15 (singing/audio-sources): the popover is anchored to
-              the BAR, not to the toggle. The toggle is the leftmost control in
-              the bar, so a popover CENTRED on it starts about 90 px off the
-              left edge of a 390 px phone — it was clipped (issues #126, #114).
-              Anchoring to the bar's own left edge, with copy that WRAPS
-              instead of `whitespace-nowrap`, keeps the whole of it inside the
-              viewport at every width. The bar is `relative` so the popover
-              positions against it.
+              the TOGGLE, but LEFT-ALIGNED with it rather than CENTRED on it,
+              and its copy WRAPS instead of being `whitespace-nowrap`. A
+              popover centred on the toggle started about 90 px off the left
+              edge of a 390 px phone — it was clipped (issues #126, #114).
+              Left-aligned with the toggle, and bounded by the viewport
+              (`w-[min(18rem,calc(100vw-1.5rem))]`), the whole of it stays
+              inside the screen at every width.
 
               role=dialog + aria-modal gives screen readers a clear
               announcement; id is referenced by aria-describedby on the

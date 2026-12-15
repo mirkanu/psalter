@@ -15,6 +15,11 @@ interface Props {
    * is approved — the same rule the staff rendering and the popup player
    * follow. When it is not, this embed renders nothing (rather than playing
    * notation the site refuses to show).
+   *
+   * The default is FALSE — fail-closed, like every other part of this rule
+   * (`resolveStaffInlineApproved` treats "no decision" as "not approved"). A
+   * call site that forgets to pass it withholds the piano player; it never
+   * plays notation nobody approved.
    */
   melismaApproved?: boolean
 }
@@ -58,7 +63,7 @@ interface Props {
  *     the embedded player is decoupled from the popup's shared localStorage
  *     key entirely.
  */
-export function LegacyAudioEmbed({ abc, soundcloudUrl, tuneName, melismaApproved = true }: Props) {
+export function LegacyAudioEmbed({ abc, soundcloudUrl, tuneName, melismaApproved = false }: Props) {
   const [isPlaying, setIsPlaying] = useState(false)
 
   // 2026-12-15 (singing/audio-sources): no approved digital notation means no

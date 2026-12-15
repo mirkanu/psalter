@@ -61,6 +61,18 @@ describe('GearPopover — Score: Digital / Original scan row (restored 2026-12-1
     expect(document.querySelector('[data-settings-sub="score-source"]')).toBeNull()
   })
 
+  it('is hidden when the tune has no digital notation', () => {
+    // The switch is between the DIGITAL notation and the scan, so a tune
+    // with no digital notation has nothing to switch to.
+    renderGearPopover({
+      viewMode: 'staff',
+      staffAvailable: false,
+      staffInlineApproved: true,
+      originalScanAvailable: true,
+    })
+    expect(document.querySelector('[data-settings-sub="score-source"]')).toBeNull()
+  })
+
   it('is hidden when originalScanAvailable is false', () => {
     renderGearPopover({ viewMode: 'staff', originalScanAvailable: false })
     expect(document.querySelector('[data-settings-sub="score-source"]')).toBeNull()

@@ -38,6 +38,33 @@ The approval half of this is not new policy: the site already refuses to
 *show* unapproved digital notation. This change makes the audio obey the same
 rule, so that what a visitor hears and what a visitor reads are the same thing.
 
+## Why split-leaf does not withhold the piano
+
+The spec's headline is "the audio matches the notation the visitor is
+reading", and on the sing view there is a layout where the notation the
+visitor reads is the scan — split-leaf, which ALWAYS renders the scanned
+pages (`forceStaffJpgFallback` in NotationRenderer.tsx), even for an approved
+tune. Should the piano be withheld there too?
+
+**No.** The two cases are different in kind:
+
+- **Unapproved** is an *editorial* refusal: the site's precentors have not
+  checked the digital version's melismas, so the digital playback is of
+  something the site does not stand behind. The visitor reading the scan and
+  hearing the digital version would be hearing something the site has
+  declined to show.
+- **Split-leaf** is a *layout* choice: the digital split-leaf is disabled
+  because the two-column score-and-lyrics layout does not work with live
+  abcjs. The scan and the digital notation are the same approved music, and
+  the digital notation is rendered in the inline staff layout — the visitor can
+  see exactly what they hear by switching layout.
+
+Withholding the piano in split-leaf would also make the source switch's
+availability depend on the layout: the same visitor, on the same tune, would
+get the piano in one layout and the recording in the other, with the switch
+appearing and disappearing as they moved. That is a worse answer than the one
+the rule gives.
+
 ## Why the hint is off-screen
 
 The toggle is the leftmost control in the bar:

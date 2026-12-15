@@ -211,3 +211,50 @@ describe('PlayMiniBar — the remembered source is not on offer (2026-12-15)', (
     expect(window.localStorage.getItem('psalter.audioLastSelected')).toBe('midi')
   })
 })
+
+describe('PlayMiniBar — the one-time hint (2026-12-15)', () => {
+  const twoSources = {
+    abc: 'X:1\nT:test\nK:C\nC|]',
+    mounted: true,
+    visible: true,
+    onCollapse: () => {},
+    isPlaying: false,
+    onPlayingChange: () => {},
+    soundcloudUrl: 'https://soundcloud.com/example/track',
+    tuneName: 'Test',
+    melismaStatus: 'approved',
+  }
+
+  it('teaches the switch when there is one', async () => {
+    render(<PlayMiniBar {...twoSources} />)
+    await waitFor(() => {
+      expect(document.querySelector('[data-audio-source-tour]')).not.toBeNull()
+    }, { timeout: 2000 })
+  })
+
+  it('remembers the hint PER SURFACE when it is dismissed', async () => {
+    render(<PlayMiniBar {...twoSources} surface="tune" />)
+    await waitFor(() => {
+      expect(document.querySelector('[data-audio-source-tour]')).not.toBeNull()
+    }, { timeout: 2000 })
+    const gotIt = Array.from(document.querySelectorAll('button')).find(
+      (b) => b.textContent?.trim() === 'Got it',
+    )
+    expect(gotIt).toBeTruthy()
+    gotIt!.click()
+    await waitFor(() => {
+      expect(window.localStorage.getItem('psalter-player-toured:tune')).toBe('1')
+    }, { timeout: 2000 })
+    // The sing surface has its own key, so the hint is not consumed there.
+    expect(window.localStorage.getItem('psalter-player-toured:sing')).toBeNull()
+  })
+
+  it('does not teach a switch that does not exist', async () => {
+    // One source only (the recording): there is nothing to switch to.
+    render(<PlayMiniBar {...twoSources} abc="" melismaStatus="not_approved" />)
+    await waitFor(() => {
+      expect(document.querySelector('[data-play-mini-bar]')).not.toBeNull()
+    }, { timeout: 2000 })
+    expect(document.querySelector('[data-audio-source-tour]')).toBeNull()
+  })
+})

@@ -56,15 +56,30 @@ NOT show a switch.
 
 ### Requirement: The audio matches the notation the visitor is reading
 
-The system SHALL NOT offer a visitor the audio of a notation it does not show
-them. Where a tune's staff renders as a scanned score sheet, its digital
-playback SHALL NOT be offered either.
+The system SHALL NOT offer a visitor the audio of a notation the site refuses
+to show on **editorial** grounds. Where a tune's digital notation is not
+approved, its digital playback SHALL NOT be offered either: the staff the
+visitor reads is the scanned score sheet, and the audio they hear is the
+recording.
 
 #### Scenario: A non-approved tune reads as a scan
 
 - **WHEN** a visitor reads a tune whose digital notation is not approved
 - **THEN** the staff they see is the scanned score sheet
 - **AND** the audio they hear is the recording, not a playback of notation they cannot see
+
+### Requirement: A presentation layout does not withhold the digital playback
+
+The system SHALL offer the digital playback of an approved tune whatever
+layout renders it. Split-leaf renders the scanned sheet because the digital
+split-leaf is disabled — a layout decision, not an editorial one — and the
+scan and the digital notation are the same approved music.
+
+#### Scenario: An approved tune in split-leaf
+
+- **WHEN** a visitor reads an approved tune in the split-leaf layout, where the scan is what renders
+- **THEN** the digital playback is still offered
+- **AND** the inline staff layout shows the same digital notation they hear
 
 ### Requirement: The one-time hint is shown per surface and stays on screen
 

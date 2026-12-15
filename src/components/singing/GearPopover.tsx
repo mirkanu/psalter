@@ -158,14 +158,17 @@ export function GearPopover({
   // The condition is the same one the tune page uses: the swap is only
   // offered where live abcjs is what is rendering — inline staff, with the
   // approval gate satisfied and a scan on file.
-  const scanAlreadyForced = isStaff && isSplit && !staffInlineApproved
+  // `staffAvailable` is part of the condition: the switch is between the
+  // DIGITAL notation and the scan, so a tune with no digital notation has
+  // nothing to switch to (the "Digital" radio would offer a notation that
+  // does not exist).
   const showScoreSourceRow =
     isMusicNotes &&
     isStaff &&
     !isSplit &&
+    staffAvailable &&
     staffInlineApproved &&
-    originalScanAvailable &&
-    !scanAlreadyForced
+    originalScanAvailable
 
   const handleNotationChange = (notation: 'staff' | 'solfege') => {
     if (notation === 'staff' && !staffAvailable) {
