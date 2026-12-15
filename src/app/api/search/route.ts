@@ -19,8 +19,6 @@ export interface SearchResult {
   relevance: number
   // Psalm fields
   id: number
-  /** The versification's id — the stable key for a psalm version row. */
-  versionId?: number | null
   slug?: string
   firstLine?: string | null
   snippet?: string | null
@@ -45,12 +43,6 @@ export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url)
     const q = searchParams.get('q')?.trim() ?? ''
-    // `scope=psalms` asks for the psalm matches only, and for all of them.
-    // The psalm listing's search (issue #154) needs every versification that
-    // matches — a word like "the LORD" matches dozens of psalms, and the
-    // global search's 15-result cut would silently truncate the listing's
-    // results.
-    const psalmsOnly = searchParams.get('scope') === 'psalms'
 
     if (q.length < 1) {
       return NextResponse.json({ results: [] })
@@ -249,9 +241,7 @@ export async function GET(request: Request) {
         ),
         with: { psalm: true },
         orderBy: [asc(psalmVersions.psalmId), asc(psalmVersions.id)],
-        // 184 versifications exist, so this cannot truncate the psalm
-        // matches; the global search's own cut is applied further down.
-        limit: psalmsOnly ? 250 : 20,
+        limit: 20,
       })
 
       // Group by psalmId to detect multi-version psalms
@@ -277,7 +267,6 @@ export async function GET(request: Request) {
             type: 'psalm',
             relevance,
             id: psalmId,
-            versionId: v.id,
             slug,
             firstLine: v.firstLine ?? null,
             snippet,
@@ -288,7 +277,7 @@ export async function GET(request: Request) {
     }
 
     // Search tunes
-    const tuneRows = psalmsOnly ? [] : await db.query.tunes.findMany({
+    const tuneRows = await db.query.tunes.findMany({
       where: ilike(tunes.name, `%${q}%`),
       columns: { id: true, name: true, meter: true },
       limit: 10,
@@ -308,11 +297,9 @@ export async function GET(request: Request) {
       }
     })
 
-    const results = psalmsOnly
-      ? psalmMatches.sort((a, b) => a.relevance - b.relevance)
-      : [...psalmMatches, ...tuneMatches]
-          .sort((a, b) => a.relevance - b.relevance)
-          .slice(0, 15)
+    const results = [...psalmMatches, ...tuneMatches]
+      .sort((a, b) => a.relevance - b.relevance)
+      .slice(0, 15)
 
     return NextResponse.json({ results })
   } catch (err) {
