@@ -2883,18 +2883,37 @@ export function NotationRenderer({
     !tuneMeter ||
     !expectedSyllablesByLine(tuneMeter) ||
     phrasesForMeter(tuneMeter) === 1
+  //
+  // #137: a psalm with NO TUNE is not a psalm with a tune of no meter. The
+  // banner used to say "this tune has no meter recorded" about a tune that
+  // does not exist — the missing thing is the tune itself, and the fix is to
+  // pick one. The empty `tuneName` is what says "no tune" here:
+  // `buildNotationRendererProps` passes `fallbackTuneName: ''` for that case.
+  const noTune = !tuneName.trim()
   const shapeUnknownBanner = shapeUnknown && !meterMismatch ? (
     <div
-      data-meter-shape-unknown-banner
+      data-meter-shape-unknown-banner={noTune ? undefined : ''}
+      data-no-default-tune-banner={noTune ? '' : undefined}
       role="status"
       className="rounded-md border border-amber-200 bg-amber-50 dark:bg-amber-900/20 dark:border-amber-800 px-3 py-2 text-sm flex-shrink-0"
     >
-      <span className="font-semibold text-amber-900 dark:text-amber-200">Meter shape unknown</span>
-      <span className="text-amber-800 dark:text-amber-300">
-        {tuneMeter
-          ? ` — phrase count could not be derived from "${tuneMeter}". Lyric alignment is heuristic; cross-check with the tune book.`
-          : ' — this tune has no meter recorded. Lyric alignment is heuristic; cross-check with the tune book.'}
-      </span>
+      {noTune ? (
+        <>
+          <span className="font-semibold text-amber-900 dark:text-amber-200">No default tune</span>
+          <span className="text-amber-800 dark:text-amber-300">
+            {' — this psalm has no default tune yet. Pick one to see its notation; the lyric alignment below is heuristic until then.'}
+          </span>
+        </>
+      ) : (
+        <>
+          <span className="font-semibold text-amber-900 dark:text-amber-200">Meter shape unknown</span>
+          <span className="text-amber-800 dark:text-amber-300">
+            {tuneMeter
+              ? ` — phrase count could not be derived from "${tuneMeter}". Lyric alignment is heuristic; cross-check with the tune book.`
+              : ' — this tune has no meter recorded. Lyric alignment is heuristic; cross-check with the tune book.'}
+          </span>
+        </>
+      )}
     </div>
   ) : null
 

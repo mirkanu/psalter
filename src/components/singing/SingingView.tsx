@@ -292,6 +292,8 @@ export function SingingView({
   //     updates it while hasAnyNotation is true (i.e. only ever records a
   //     GENUINE, non-forced viewMode as "the last real preference").
   const wasMusicNotesBeforeRef = useRef<boolean>(false)
+  // #137: the visitor's own Lyrics Only preference (seeded on mount).
+  const lyricsOnlyPreferredRef = useRef<boolean>(false)
 
   // Hydrate from localStorage AFTER first paint to avoid SSR mismatch — this
   // component itself is server-rendered (the notation child is dynamic ssr:false).
@@ -300,6 +302,11 @@ export function SingingView({
   useEffect(() => {
     const stored = readStoredViewMode(showLyrics)
     wasMusicNotesBeforeRef.current = stored !== 'lyrics'
+    // #137: whether the visitor's OWN preference is the words alone. This is
+    // the exception to the proactive tune picker: a psalm with no default
+    // tune is forced into Lyrics Only by the no-notation fallback, and that
+    // forced mode must not be mistaken for the visitor asking for it.
+    lyricsOnlyPreferredRef.current = stored === 'lyrics'
     // Bug 3 (260717-mwv): never restore a stored Staff/Split preference for a
     // tune with no notation at all — the forced-Lyrics-Only effect below
     // would immediately override it anyway, but this avoids a flash of a
@@ -892,6 +899,27 @@ export function SingingView({
     setTuneSwitcherOpen(true)
   }, [])
 
+  // #137: a psalm with NO DEFAULT TUNE has nothing to show but its lyrics,
+  // and the visitor had no way to know that a tune was the missing piece.
+  // The picker opens by itself, with the reason on screen (the dialog's
+  // `explanation`), once per psalm.
+  //
+  // Lyrics Only is the exception: a visitor who has asked for the words
+  // alone is not asking for a tune, and a modal in the way is an
+  // interruption.
+  const noDefaultTunePromptedRef = useRef<number | null>(null)
+  useEffect(() => {
+    if (!mounted) return
+    if (activeTune) return
+    // The exception: the visitor's own preference is the words alone. A
+    // psalm with no tune is FORCED into Lyrics Only by the no-notation
+    // fallback, and that forced mode is not the visitor asking for it.
+    if (lyricsOnlyPreferredRef.current) return
+    if (noDefaultTunePromptedRef.current === psalm.id) return
+    noDefaultTunePromptedRef.current = psalm.id
+    setTuneSwitcherOpen(true)
+  }, [mounted, activeTune, psalm.id])
+
   // If the tune switcher closes WITHOUT a tune having been picked (activeTune
   // is still null at close time), drop any pending intent so a later,
   // unrelated tune change doesn't retroactively trigger the item 2b/2c
@@ -1469,6 +1497,11 @@ export function SingingView({
         psalmId={psalm.id}
         totalTuneCount={totalTuneCount}
         onSelect={handleTuneSelect}
+        explanation={
+          activeTune
+            ? null
+            : 'This psalm has no default tune yet. Pick one to see its notation — the words below are all it has for now.'
+        }
       />
 
       <GlassBottomBar
