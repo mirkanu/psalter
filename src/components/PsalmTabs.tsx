@@ -4,6 +4,7 @@ import { useRef, useEffect, useState } from 'react'
 import Link from '@/components/Link'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Badge } from '@/components/ui/badge'
+import { HorizontalScrollCue } from '@/components/layout/HorizontalScrollCue'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table'
 import { ChevronDown, ChevronUp } from 'lucide-react'
@@ -549,25 +550,33 @@ export function PsalmTabs({ psalm, primaryTune, activeVersionId, recommendedVers
       <div className="md:hidden space-y-4">
         {recommendedBanner}
         <Tabs defaultValue="overview">
-          {/* Top scrollable tab list — horizontal scroll only */}
-          <div
-            ref={mobileTabsRef}
-            className="overflow-x-auto overflow-y-hidden [&::-webkit-scrollbar]:hidden sticky top-14 z-10 bg-background"
-            style={{
-              maskImage: 'linear-gradient(to right, black calc(100% - 2.5rem), transparent)',
-            }}
-          >
-            <TabsList className="flex h-auto gap-0 bg-transparent p-0 w-max border-b border-border">
-              {TABS.map(({ value, label }) => (
-                <TabsTrigger
-                  key={value}
-                  value={value}
-                  className="flex-shrink-0 text-base font-semibold px-4 py-2 h-auto rounded-none border-b-[3px] border-b-transparent -mb-px data-[active]:border-b-foreground data-[active]:bg-transparent data-[active]:text-foreground"
-                >
-                  {label}
-                </TabsTrigger>
-              ))}
-            </TabsList>
+          {/* Top scrollable tab list — horizontal scroll only.
+              #167: the trailing-edge fade is now MEASURED (it used to be a
+              permanent CSS mask, so it faded the edge even when everything
+              fitted) and a "swipe for more" hint says the strip continues.
+              The hint sits below the strip, never on top of a tab. */}
+          {/* The sticky block wraps the strip, so the strip, its fade and its
+              "swipe for more" hint all stay put together while the strip is
+              stuck. */}
+          <div className="sticky top-14 z-10 bg-background">
+            <HorizontalScrollCue scrollRef={mobileTabsRef}>
+              <div
+                ref={mobileTabsRef}
+                className="overflow-x-auto overflow-y-hidden [&::-webkit-scrollbar]:hidden"
+              >
+                <TabsList className="flex h-auto gap-0 bg-transparent p-0 w-max border-b border-border">
+                  {TABS.map(({ value, label }) => (
+                    <TabsTrigger
+                      key={value}
+                      value={value}
+                      className="flex-shrink-0 text-base font-semibold px-4 py-2 h-auto rounded-none border-b-[3px] border-b-transparent -mb-px data-[active]:border-b-foreground data-[active]:bg-transparent data-[active]:text-foreground"
+                    >
+                      {label}
+                    </TabsTrigger>
+                  ))}
+                </TabsList>
+              </div>
+            </HorizontalScrollCue>
           </div>
           <div className="h-4 bg-background" />
 

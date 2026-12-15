@@ -1,6 +1,6 @@
 'use client'
 
-import { Suspense } from "react"
+import { Suspense, useRef } from "react"
 import { useSearchParams, useRouter } from "next/navigation"
 import Link from '@/components/Link'
 import { Palette, BookOpen, Library, Users, ScrollText, Gem } from "lucide-react"
@@ -12,6 +12,7 @@ import { QuotedInNT } from "@/components/QuotedInNT"
 import { MessianicByTopic } from "@/components/MessianicByTopic"
 import { AuthorsTable } from "@/components/AuthorsTable"
 import { HeidelbergCatechism } from "@/components/HeidelbergCatechism"
+import { HorizontalScrollCue } from "@/components/layout/HorizontalScrollCue"
 
 interface TopicItem {
   id: number
@@ -63,6 +64,7 @@ function TopicGrid({ topics }: { topics: TopicItem[] }) {
 }
 
 function ExploreTabInner(props: ExploreTabShellProps) {
+  const exploreTabsRef = useRef<HTMLDivElement>(null)
   const {
     whenYouTopics,
     mainTopics,
@@ -92,7 +94,13 @@ function ExploreTabInner(props: ExploreTabShellProps) {
 
   return (
     <Tabs value={tab} onValueChange={handleTabChange}>
-      <TabsList className="sticky top-[64px] z-10 bg-background/95 backdrop-blur-sm border-b border-border h-10 overflow-x-auto overflow-y-hidden flex whitespace-nowrap w-full rounded-none justify-start">
+      {/* #167: the strip is read sideways on a phone (638px of tabs in a
+          390px screen) with nothing to say so. The cue fades its trailing
+          edge and adds a "swipe for more" hint — and the sticky block wraps
+          both, so they stay with the strip while it is stuck. */}
+      <div className="sticky top-[64px] z-10 bg-background/95 backdrop-blur-sm border-b border-border">
+      <HorizontalScrollCue scrollRef={exploreTabsRef}>
+      <TabsList ref={exploreTabsRef} className="h-10 overflow-x-auto overflow-y-hidden flex whitespace-nowrap w-full rounded-none justify-start">
         <TabsTrigger value="themes" className="flex items-center">
           <Palette className="w-4 h-4 mr-1.5" />
           Themes
@@ -118,6 +126,8 @@ function ExploreTabInner(props: ExploreTabShellProps) {
           Catechism
         </TabsTrigger>
       </TabsList>
+      </HorizontalScrollCue>
+      </div>
 
       <TabsContent value="themes">
         <Tabs value={subTab} onValueChange={handleSubTabChange}>

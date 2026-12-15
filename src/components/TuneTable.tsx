@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Badge } from "@/components/ui/badge"
+import { stickyChromeOffsets } from "@/lib/sticky-chrome"
 import { TuneRowInlinePlayer, hasAnyTuneMedia } from "@/components/tunes/TuneRowInlinePlayer"
 import { TieredTuneRowList } from "@/components/tune-picker/TieredTuneRowList"
 import type { PsalmVersionTuneTiers } from "@/db/queries/tunes"
@@ -377,7 +378,15 @@ export function TuneTable({ tunes, onSelectTune, hideExport, initialMeter, hideM
   // desktop/no-notch; 56px + env(safe-area-inset-top) on a notched/Dynamic-Island phone). In modal mode
   // (TunePickerModal) the DialogContent body is itself the scroll container and the filter bar is not
   // sticky, so the header pins at the container's own top edge.
-  const theadTop = onSelectTune ? 0 : siteHeaderHeight + filterBarHeight
+  // #166: both offsets come from ONE function, so the filter bar and the
+  // table's header row cannot drift apart (they did: the filter bar was
+  // pinned at a hardcoded 56px while the header row used the measured site
+  // header height, which is taller on a notched phone).
+  const { filterBarTop, headerRowTop } = stickyChromeOffsets({
+    siteHeaderHeight,
+    filterBarHeight,
+  })
+  const theadTop = onSelectTune ? 0 : headerRowTop
 
   // TLIST-03 / iOS Safari: the real root cause behind a whole cascade of iOS-only bugs here (sticky offset,
   // the overflow-x-auto toggle, mobile column-narrowing, and a table-width regression) turned out to be
@@ -597,8 +606,20 @@ export function TuneTable({ tunes, onSelectTune, hideExport, initialMeter, hideM
         </div>
       )}
 
-      {/* Search + filters — sticky in page context, plain in modal */}
-      <div ref={filterBarRef} className={onSelectTune ? "space-y-2" : "sticky top-14 z-20 bg-background py-2 -mx-4 px-4 space-y-2"}>
+      {/* Search + filters — sticky in page context, plain in modal.
+          #166: the sticky offset is the site's MEASURED header height, not a
+          hardcoded 56px (`top-14`). The site header adds
+          `env(safe-area-inset-top)` on top of its own 56px, so on a notched
+          phone it is taller — a hardcoded 56 stuck the filter bar underneath
+          the header (whose own z-50 paints over it) while the table's header
+          row pinned lower still (it already offsets by the measured height),
+          leaving a gap of the safe-area inset with table rows showing through.
+          Both now use `siteHeaderHeight`, so they stack. */}
+      <div
+        ref={filterBarRef}
+        className={onSelectTune ? "space-y-2" : "sticky z-20 bg-background py-2 -mx-4 px-4 space-y-2"}
+        style={onSelectTune ? undefined : { top: filterBarTop }}
+      >
       {/* Search bar */}
       <div className="relative">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
