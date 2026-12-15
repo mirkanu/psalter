@@ -11,6 +11,7 @@ import {
   shouldShowTour,
   tourKeyFor,
 } from '@/lib/audio-sources'
+import { resolveRecordingUrl } from '@/lib/recording-health'
 
 /**
  * The session-scoped key that keeps the "that source isn't available here"
@@ -94,7 +95,13 @@ export function PlayMiniBar({
   const [hidden, setHidden] = useState(!visible)
   const rootRef = useRef<HTMLDivElement | null>(null)
 
-  const hasSc = !!soundcloudUrl && soundcloudUrl.startsWith('http')
+  // 2026-12-15 (catalog/recording-health): the recording URL is resolved
+  // before it is played — a deleted track is replaced by the congregation's
+  // live recording of the same tune where one exists, and offered as nothing
+  // where none does. Resolving here as well as in the sing view means the
+  // bar is safe wherever it is mounted from (the tune page, the legacy view).
+  const scUrl = resolveRecordingUrl(soundcloudUrl).url
+  const hasSc = !!scUrl
   // Bug 3 (260717-mwv): audio-only tunes (no ABC at all) must never attempt
   // to render the (broken, because `abc` is empty) ABC audio controls.
   const hasAbc = !!abc && abc.trim().length > 0
@@ -559,7 +566,7 @@ export function PlayMiniBar({
               // `src` is built from soundcloudUrl (admin/precentor-editable DB field, not
               // raw public input) and URL-encoded. See 260712-lp9-PLAN.md for the register.
               sandbox="allow-scripts allow-same-origin"
-              src={`https://w.soundcloud.com/player/?url=${encodeURIComponent(soundcloudUrl!)}&auto_play=false&hide_related=true&show_comments=false&show_user=false&show_reposts=false`}
+              src={`https://w.soundcloud.com/player/?url=${encodeURIComponent(scUrl!)}&auto_play=false&hide_related=true&show_comments=false&show_user=false&show_reposts=false`}
               className="rounded-md border border-border shrink-0"
             />
             {/* B(b): Updated disclaimer text */}

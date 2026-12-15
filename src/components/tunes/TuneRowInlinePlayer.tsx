@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { AbcAudioControls } from '@/components/singing/AbcAudioControls'
 import type { TuneRow } from '@/components/TuneTable'
+import { resolveRecordingUrl } from '@/lib/recording-health'
 
 /**
  * TLIST-04 / D-08: the inline player that expands beneath a /tunes row.
@@ -24,13 +25,26 @@ export function hasTuneImages(tune: Pick<MediaTune, 'staffPages' | 'solfegePages
   return (tune.staffPages?.length ?? 0) > 0 || (tune.solfegePages?.length ?? 0) > 0
 }
 
+/**
+ * The recording URL this row may play.
+ *
+ * 2026-12-15 (catalog/recording-health): the stored URL is resolved before
+ * it is offered — a deleted track is replaced by the congregation's live
+ * recording of the same tune where one exists, and offered as nothing where
+ * none does. The raw URL is kept for the CSV export (D-11); this is what
+ * the player uses.
+ */
+export function tuneRecordingUrl(tune: Pick<MediaTune, 'soundcloudUrl'>): string | null {
+  return resolveRecordingUrl(tune.soundcloudUrl).url
+}
+
 /** Drives whether the Recording-column toggle icon renders at all — same "nothing to show, nothing rendered" rule as today. */
 export function hasAnyTuneMedia(tune: MediaTune): boolean {
-  return !!tune.soundcloudUrl || hasTuneAbc(tune)
+  return !!tuneRecordingUrl(tune) || hasTuneAbc(tune)
 }
 
 export function initialPlayerTab(tune: Pick<MediaTune, 'soundcloudUrl'>): PlayerTab {
-  return tune.soundcloudUrl ? 'recording' : 'abc'
+  return tuneRecordingUrl(tune) ? 'recording' : 'abc'
 }
 
 /** Derived at render time only. Never written back to tune.soundcloudUrl — CSV export must keep the raw URL (D-11). */
@@ -43,6 +57,7 @@ export function TuneRowInlinePlayer({ tune }: { tune: TuneRow }) {
   const [tab, setTab] = useState<PlayerTab>(() => initialPlayerTab(tune))
   const abcAvailable = hasTuneAbc(tune)
   const abc = tune.abcSatb?.trim() || tune.abcNotation?.trim() || ''
+  const recordingUrl = tuneRecordingUrl(tune)
 
   return (
     <div className="space-y-3">
@@ -55,14 +70,14 @@ export function TuneRowInlinePlayer({ tune }: { tune: TuneRow }) {
       </div>
 
       {tab === 'recording' && (
-        tune.soundcloudUrl ? (
+        recordingUrl ? (
           <iframe
             title={`SoundCloud: ${tuneName}`}
             width="100%"
             height="96"
             allow="autoplay"
             sandbox="allow-scripts allow-same-origin"
-            src={buildSoundcloudEmbedSrc(tune.soundcloudUrl)}
+            src={buildSoundcloudEmbedSrc(recordingUrl)}
             className="rounded-md border border-border"
           />
         ) : (

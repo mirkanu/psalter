@@ -1,0 +1,261 @@
+/**
+ * recording-health — which recording a tune offers.
+ *
+ * A tune's recording is a SoundCloud URL in `tunes.soundcloud_url`. The site
+ * embeds it in an iframe and never checks it, so a deleted track leaves the
+ * visitor with a player that opens and says:
+ *
+ *   "You have not provided a valid SoundCloud URL."
+ *
+ * An audit on 2026-12-15 found 19 of the 140 recorded URLs no longer resolve
+ * (the tracks were deleted or made private) and 2 that resolve to a
+ * recording of a different piece. The congregation's own account
+ * (`soundcloud.com/connorq`, "ThePsalmsSung.org") still holds 561
+ * recordings, and for 11 of the dead URLs there is a live recording **of the
+ * same tune**.
+ *
+ * So this module holds the record of that knowledge:
+ *
+ *   - `RECORDING_URL_REPLACEMENTS` — a dead URL and the live recording of
+ *     the same tune that stands in for it.
+ *   - `UNUSABLE_RECORDING_URLS` — a URL that must never be offered: the
+ *     track is gone and the catalogue has no recording of that tune, or the
+ *     URL resolves to somebody else's recording of another piece.
+ *
+ * The database is NOT changed. The original URL stays where it is, so when
+ * the congregation re-uploads a track, deleting one entry here restores the
+ * original recording. The mapping is a diff a reviewer can read, which a row
+ * edit in a database with no source in the repository is not.
+ *
+ * The keys are the URL's CANONICAL form — the URL without its query string.
+ * SoundCloud share tokens (`?si=…`) and `utm_*` campaign parameters change
+ * every time a link is re-shared, so keying on the full URL would break the
+ * moment somebody re-shares it.
+ */
+
+/** What the site knows about a stored recording URL. */
+export type RecordingHealth =
+  /** The URL stands as it is; it is not in the records below. */
+  | 'ok'
+  /** The URL no longer resolves, and a live recording of the same tune stands in for it. */
+  | 'replaced'
+  /** The URL must not be offered: the track is gone and there is no replacement, or it is a recording of another piece. */
+  | 'unusable'
+  /** There is no recording URL at all. */
+  | 'none'
+
+export interface RecordingUrlResolution {
+  /** The URL to offer, or null when there is no recording to offer. */
+  url: string | null
+  /** What the site knows about the stored URL. */
+  health: RecordingHealth
+  /** Why the recording is not offered, when it is not. */
+  reason?: string
+  /** The tune the stored recording belonged to, when it is recorded here. */
+  tune?: string
+}
+
+/**
+ * The canonical form of a recording URL: the URL without its query string
+ * or fragment, without a trailing slash, lowercased.
+ *
+ * SoundCloud's paths are lowercased already; the host is not necessarily.
+ * Two URLs that differ only by share token are the same recording.
+ */
+export function canonicalRecordingUrl(url: string): string {
+  const trimmed = url.trim()
+  if (!trimmed) return ''
+  const withoutQuery = trimmed.split('#')[0].split('?')[0]
+  return withoutQuery.replace(/\/+$/, '').toLowerCase()
+}
+
+/**
+ * A live recording of the same tune that stands in for a deleted one.
+ *
+ * Every replacement was checked against SoundCloud's oEmbed endpoint on
+ * 2026-12-15, and the track's TITLE is the authority — the account reuses
+ * slugs freely (176 of its 561 tracks have a slug whose tune segment
+ * disagrees with the title).
+ */
+interface RecordingReplacement {
+  /** The live recording of the same tune. */
+  url: string
+  /** The tune this replaces. */
+  tune: string
+  /** Why this replacement is the right one. */
+  note: string
+}
+
+const RECORDING_URL_REPLACEMENTS: Record<string, RecordingReplacement> = {
+  // The deleted track was a different versification of the same psalm.
+  'https://soundcloud.com/connorq/psalm-4-tune-wallace': {
+    url: 'https://soundcloud.com/connorq/psalm-4-v8-tune-wallace-smv',
+    tune: 'Wallace',
+    note: 'Psalm 4, version 8 — the same psalm, the same tune.',
+  },
+  'https://soundcloud.com/connorq/psalm-119-part-8-tune-erin-st-columba': {
+    url: 'https://soundcloud.com/connorq/psalm-119-part-8-tune-st-columba',
+    tune: 'St. Columba',
+    note: 'Psalm 119 part 8, re-uploaded without the "erin-" prefix.',
+  },
+  'https://soundcloud.com/connorq/psalm-138-tune-tiverton-smv': {
+    url: 'https://soundcloud.com/connorq/psalm-8-tune-tiverton',
+    tune: 'Tiverton',
+    note: 'Psalm 8 to the same tune.',
+  },
+  'https://soundcloud.com/connorq/psalm-85-tune-st-bernard': {
+    url: 'https://soundcloud.com/connorq/psalm-17-tune-st-bernard-smv',
+    tune: 'St. Bernard',
+    note: 'Psalm 17 to the same tune.',
+  },
+  // The deleted track was a different psalm set to the same tune.
+  'https://soundcloud.com/connorq/psalm-98-tune-st-magnus': {
+    url: 'https://soundcloud.com/connorq/psalm-95-tune-bon-accord',
+    tune: 'St. Magnus',
+    note: 'Titled "Psalm 48 (Tune: St Magnus)" — the account reuses slugs, the title is what counts.',
+  },
+  'https://soundcloud.com/connorq/psalm-79-tune': {
+    url: 'https://soundcloud.com/connorq/psalm-60-tune-culross',
+    tune: 'Culross',
+    note: 'Psalm 60 to the same tune.',
+  },
+  'https://soundcloud.com/connorq/psalm-103-tune-perfect-way': {
+    url: 'https://soundcloud.com/connorq/psalm-34-tune-perfect-way-1',
+    tune: 'Perfect Way',
+    note: 'Psalm 34 to the same tune.',
+  },
+  'https://soundcloud.com/connorq/psalm-108-tune-university': {
+    url: 'https://soundcloud.com/connorq/psalm-146-tune-university',
+    tune: 'University',
+    note: 'Psalm 146 to the same tune.',
+  },
+  'https://soundcloud.com/connorq/psalm-126-tune-spohr': {
+    url: 'https://soundcloud.com/connorq/psalm-91-tune-sphor',
+    tune: 'Spohr',
+    note: 'Titled "Psalm 91 (Tune: Sphor)" — the congregation titles it "Sphor".',
+  },
+  'https://soundcloud.com/connorq/psalm-47-tune-rimington': {
+    url: 'https://soundcloud.com/connorq/psalm-117-tune-rimington',
+    tune: 'Rimington',
+    note: 'Psalm 117 to the same tune.',
+  },
+  // One deleted URL stood for two tunes (Cleansing Fountain and Fountain),
+  // so one replacement serves both — as the deleted one did.
+  'https://soundcloud.com/connorq/psalm-107sz-1-6-tune-fountain': {
+    url: 'https://soundcloud.com/connorq/psalm-72-tune-fountain',
+    tune: 'Fountain',
+    note: 'Psalm 72 to the same tune. The deleted URL was shared by two tune rows.',
+  },
+}
+
+/**
+ * A recording that must not be offered.
+ *
+ * Two kinds: the track is gone and the catalogue holds no recording of that
+ * tune; or the URL resolves, but to somebody else's recording of another
+ * piece.
+ */
+interface UnusableRecording {
+  /** The tune the stored recording claimed to be. */
+  tune: string
+  /** Why it is not offered. */
+  reason: string
+}
+
+const UNUSABLE_RECORDING_URLS: Record<string, UnusableRecording> = {
+  'https://soundcloud.com/connorq/psalm-1-st-peter': {
+    tune: 'St. Peter',
+    reason: 'The track is gone, and the congregation has no recording of St. Peter.',
+  },
+  'https://soundcloud.com/connorq/psalm-22c-tune-kingsfold': {
+    tune: 'Kingsfold',
+    reason: 'The track is gone, and the congregation has no recording of Kingsfold.',
+  },
+  'https://soundcloud.com/connorq/psalm-112-tune-elrig': {
+    tune: 'Elrig',
+    reason: 'The track is gone, and the congregation has no recording of Elrig.',
+  },
+  'https://soundcloud.com/connorq/psalm-25-tune-trentham-bopfs': {
+    tune: 'Trentham',
+    reason: 'The track is gone, and the congregation has no recording of Trentham.',
+  },
+  'https://soundcloud.com/connorq/psalm-36-tune-london-new': {
+    tune: 'London New',
+    reason: 'The track is gone, and the congregation has no recording of London New.',
+  },
+  'https://soundcloud.com/connorq/psalm-6-tune-soldau': {
+    tune: 'Soldau',
+    reason: 'The track is gone, and the congregation has no recording of Soldau.',
+  },
+  'https://soundcloud.com/connorq/psalm-78-tune-tallis': {
+    tune: 'Tallis',
+    reason: 'The track is gone, and the congregation has no recording of Tallis.',
+  },
+  'https://soundcloud.com/dallaschristianadultconcertchoir/the-sands-of-time-are-sinking': {
+    tune: 'Rutherford',
+    reason: "A different choir's recording of a different hymn.",
+  },
+  'https://soundcloud.com/piyapodder/amazing-grace': {
+    tune: 'New Britain',
+    reason: "A stranger's a cappella cover — the right tune, but not a psalm recording.",
+  },
+}
+
+/**
+ * Resolve a stored recording URL into the URL to offer.
+ *
+ * This is the ONE place the rule lives. A caller that turns a stored URL
+ * into a player calls it, so the sing view, the tune page, the tune list
+ * and the legacy view cannot disagree about which recording plays.
+ */
+export function resolveRecordingUrl(
+  url: string | null | undefined,
+): RecordingUrlResolution {
+  if (!url || !url.trim()) return { url: null, health: 'none' }
+  if (!url.trim().startsWith('http')) return { url: null, health: 'none' }
+
+  const key = canonicalRecordingUrl(url)
+
+  const replacement = RECORDING_URL_REPLACEMENTS[key]
+  if (replacement) {
+    return {
+      url: replacement.url,
+      health: 'replaced',
+      tune: replacement.tune,
+      reason: replacement.note,
+    }
+  }
+
+  const unusable = UNUSABLE_RECORDING_URLS[key]
+  if (unusable) {
+    return { url: null, health: 'unusable', tune: unusable.tune, reason: unusable.reason }
+  }
+
+  return { url, health: 'ok' }
+}
+
+/**
+ * The recorded replacements, for the audit script.
+ *
+ * Exported so `scripts/check-tune-recordings.ts` can report drift — a
+ * replacement that no longer resolves, or an unusable URL that now works —
+ * without a second copy of the record.
+ */
+export function recordedRecordingEntries(): {
+  replacements: { deadUrl: string; liveUrl: string; tune: string; note: string }[]
+  unusable: { url: string; tune: string; reason: string }[]
+} {
+  return {
+    replacements: Object.entries(RECORDING_URL_REPLACEMENTS).map(([deadUrl, r]) => ({
+      deadUrl,
+      liveUrl: r.url,
+      tune: r.tune,
+      note: r.note,
+    })),
+    unusable: Object.entries(UNUSABLE_RECORDING_URLS).map(([url, u]) => ({
+      url,
+      tune: u.tune,
+      reason: u.reason,
+    })),
+  }
+}

@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import { Play } from 'lucide-react'
 import { toEmbedUrl } from '@/lib/youtube'
+import { resolveRecordingUrl } from '@/lib/recording-health'
 
 interface TuneAudioPlayerProps {
   soundcloudUrl: string | null
@@ -12,7 +13,13 @@ interface TuneAudioPlayerProps {
 export function TuneAudioPlayer({ soundcloudUrl, youtubeUrl, tuneName }: TuneAudioPlayerProps) {
   const [expanded, setExpanded] = useState(false)
 
-  const hasSc = !!soundcloudUrl && soundcloudUrl.startsWith('http')
+  // 2026-12-15 (catalog/recording-health): the stored recording URL is
+  // resolved before it is played. A deleted track resolves to the
+  // congregation's live recording of the same tune where one exists, and to
+  // nothing where none does — in which case the YouTube recording stands in,
+  // rather than a player that says the URL is invalid.
+  const scUrl = resolveRecordingUrl(soundcloudUrl).url
+  const hasSc = !!scUrl
   const ytEmbedBase = toEmbedUrl(youtubeUrl)
   const hasYt = !!ytEmbedBase
 
@@ -23,7 +30,7 @@ export function TuneAudioPlayer({ soundcloudUrl, youtubeUrl, tuneName }: TuneAud
       <button
         type="button"
         onClick={() => setExpanded(true)}
-        className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground active:bg-muted active:scale-[0.98] transition-all duration-75"
+        className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground active:scale-[0.98] transition-all duration-75"
       >
         <Play className="h-4 w-4 fill-current" />
         <span>Play recording <span className="text-xs">(lyrics may not match)</span></span>
@@ -32,7 +39,7 @@ export function TuneAudioPlayer({ soundcloudUrl, youtubeUrl, tuneName }: TuneAud
   }
 
   if (hasSc) {
-    const src = `https://w.soundcloud.com/player/?url=${encodeURIComponent(soundcloudUrl!)}&auto_play=true&hide_related=true&show_comments=false&show_user=false&show_reposts=false`
+    const src = `https://w.soundcloud.com/player/?url=${encodeURIComponent(scUrl!)}&auto_play=true&hide_related=true&show_comments=false&show_user=false&show_reposts=false`
     return (
       <iframe
         title={`SoundCloud: ${tuneName}`}
