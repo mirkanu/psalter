@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select"
 import { Checkbox } from "@/components/ui/checkbox"
 import { PsalmNumberBox } from "./PsalmNumberBox"
-import { buildSnippet } from "@/lib/search-utils"
+import { buildSnippet, mergePsalmSearchResults, type PsalmSearchHit } from "@/lib/search-utils"
 import { verseRangeToLetter } from "@/lib/psalm-slugs"
 
 export interface PsalmRow {
@@ -209,6 +209,60 @@ export function PsalmListingGrid({ psalms, onSelect, hideExport, selectionHref }
   const trimmedQuery = query.trim()
   const isNumeric = /^\d+$/.test(trimmedQuery)
 
+  // Issue #154: the listing's own search only knows the first line and a
+  // 120-character KJV excerpt, so a word from a later verse found nothing.
+  // The site's search endpoint already matches the whole text, so the
+  // listing asks it — debounced, and only for a keyword (a number means a
+  // psalm number, and the listing handles that itself).
+  //
+  // The local results are shown while the request is in flight, and the
+  // request is aborted when the query changes, so a slow answer for an old
+  // query cannot replace the answer for the current one.
+  const [textHits, setTextHits] = useState<PsalmSearchHit[]>([])
+  useEffect(() => {
+    if (!hydratedRef.current) return
+    if (!trimmedQuery || isNumeric || trimmedQuery.length < 2) {
+      setTextHits([])
+      return
+    }
+    const controller = new AbortController()
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(
+          `/api/search?q=${encodeURIComponent(trimmedQuery)}&scope=psalms`,
+          { signal: controller.signal },
+        )
+        if (!res.ok) return
+        // The query may have changed while the request was in flight: an
+        // answer for an older query must never replace the current one.
+        if (controller.signal.aborted) return
+        const data = (await res.json()) as {
+          results?: Array<{
+            type?: string
+            id?: number
+            versionId?: number | null
+            snippet?: string | null
+          }>
+        }
+        const hits: PsalmSearchHit[] = (data.results ?? [])
+          .filter((r) => r.type === 'psalm')
+          .map((r) => ({
+            id: r.id ?? 0,
+            versionId: r.versionId ?? null,
+            snippet: r.snippet ?? null,
+          }))
+        if (controller.signal.aborted) return
+        setTextHits(hits)
+      } catch {
+        // Aborted, or the network failed: the local results stand.
+      }
+    }, 250)
+    return () => {
+      clearTimeout(timer)
+      controller.abort()
+    }
+  }, [trimmedQuery, isNumeric])
+
   // Phase 15.1 (POLISH-03): skip the FIRST render's setSelectedIndex — the initial state is
   // already 0, so the first-run is a wasted re-render. After hydration completes the dep
   // array still drives subsequent resets (meterFilter changing, query changing, etc.).
@@ -259,8 +313,16 @@ export function PsalmListingGrid({ psalms, onSelect, hideExport, selectionHref }
       .filter((p) => p.snippet !== null)
       .sort((a, b) => a.relevance - b.relevance)
 
-    return withMatch.map(({ relevance: _r, ...p }) => p)
-  }, [psalms, trimmedQuery, isNumeric, meterFilter])
+    const localRows = withMatch.map(({ relevance: _r, ...p }) => p)
+
+    // Issue #154: add the matches that live deeper in a psalm's text — the
+    // server found them, the listing could not.
+    if (textHits.length === 0) return localRows
+    const rowsByVersionId = new Map<number | null, (typeof localRows)[number]>(
+      meterFiltered.map((p) => [p.versionId, { ...p, snippet: null }]),
+    )
+    return mergePsalmSearchResults(localRows, textHits, rowsByVersionId)
+  }, [psalms, trimmedQuery, isNumeric, meterFilter, textHits])
 
   const clampedIndex = Math.min(selectedIndex, Math.max(0, filteredPsalms.length - 1))
   const selectedPsalm = filteredPsalms[clampedIndex] ?? null
