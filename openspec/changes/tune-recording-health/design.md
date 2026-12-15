@@ -106,6 +106,17 @@ unusable: the site offers no recording for them rather than a broken player.
 Six of the seven have a YouTube recording, which the tune page already falls
 back to.
 
+### The sing view's recording source stays SoundCloud-only
+
+Four of the seven tunes with no usable recording (St. Peter, Kingsfold, London
+New, Soldau) have a YouTube recording in the database. The site does not
+offer it anywhere: the sing view's recording player is the SoundCloud widget,
+whose 80-pixel bar profile cannot carry a 16:9 video, and the tune page uses
+the same bar. Wiring YouTube into the sing view is a feature of its own — a
+second player in the bar, and a layout that has to work on a phone — and it
+is left out of a bug fix. What the change does is to make sure the site
+never opens a player that says the URL is invalid.
+
 ## Risks / Trade-offs
 
 - **[A recording of the wrong tune]** → Every replacement was checked
