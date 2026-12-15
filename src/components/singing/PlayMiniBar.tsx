@@ -12,6 +12,12 @@ import {
   tourKeyFor,
 } from '@/lib/audio-sources'
 
+/**
+ * The session-scoped key that keeps the "that source isn't available here"
+ * notice to once per browser session, rather than once per tune.
+ */
+const NOTICE_SESSION_KEY = 'psalter.audioSourceNoticeShown'
+
 interface Props {
   abc: string
   mounted: boolean
@@ -176,23 +182,25 @@ export function PlayMiniBar({
   // `forceSource` is set so this instance can't pollute the popup's
   // shared localStorage key.
   //
-  // 2026-12-15 (singing/audio-sources): an EXPLICIT preference is never
-  // overwritten by a fallback. A visitor who prefers the piano keeps that
+  // 2026-12-15 (singing/audio-sources): what is written is the visitor's
+  // PREFERENCE, never the effective source. The two used to be the same
+  // thing; now they can differ — a visitor who prefers the piano keeps that
   // preference even on a tune whose digital notation is not approved and
-  // where the recording is played instead — otherwise the fallback would
-  // become their standing preference for every other tune, and the piano
-  // would never come back. The stored value is therefore written only when
-  // there is none yet (establishing the default) or when the visitor
-  // explicitly switches (see the toggle handler).
+  // where the recording is played instead. Writing the effective source
+  // would turn that fallback into their standing preference for every other
+  // tune, and the piano would never come back.
+  //
+  // A visitor who has never chosen anything has no stored preference at
+  // all: each tune then plays its own default (the digital source when the
+  // notation is approved, the recording otherwise).
   useEffect(() => {
     if (forceSource) return
     if (!audioSourceRestored) return
-    if (!audioSource) return
+    if (!preferredSource) return
     try {
-      if (window.localStorage.getItem('psalter.audioLastSelected') !== null) return
-      window.localStorage.setItem('psalter.audioLastSelected', audioSource)
+      window.localStorage.setItem('psalter.audioLastSelected', preferredSource)
     } catch { /* ignore */ }
-  }, [audioSource, audioSourceRestored, forceSource])
+  }, [preferredSource, audioSourceRestored, forceSource])
 
   useEffect(() => {
     if (audioSource === 'soundcloud' && isPlaying) onPlayingChange(false)
@@ -222,6 +230,15 @@ export function PlayMiniBar({
     }
     if (mirrorToastShownRef.current) return
     mirrorToastShownRef.current = true
+    // Once per browser session, not once per tune. A visitor who prefers
+    // the piano meets a fallback on every tune whose notation is not
+    // approved; one notice per session explains it, and the rest are
+    // silent. The key is per session (sessionStorage), so a new visit
+    // starts fresh.
+    try {
+      if (window.sessionStorage.getItem(NOTICE_SESSION_KEY)) return
+      window.sessionStorage.setItem(NOTICE_SESSION_KEY, '1')
+    } catch { /* ignore */ }
     if (rememberedIsDigital && recordingAvailable) {
       toast('Piano player not available for this tune — playing the sung recording instead.')
     } else if (!rememberedIsDigital && digitalAvailable) {
@@ -439,9 +456,6 @@ export function PlayMiniBar({
               // only shown when there is more than one).
               const next = audioSource === 'midi' ? 'soundcloud' : 'midi'
               setPreferredSource(next)
-              // An explicit switch is a preference: record it, so it survives
-              // the fallback (see the persist effect above).
-              try { window.localStorage.setItem('psalter.audioLastSelected', next) } catch { /* ignore */ }
               dismissTour()
             }}
             aria-label={audioSource === 'midi' ? 'Switch to recording' : 'Switch to digital audio'}

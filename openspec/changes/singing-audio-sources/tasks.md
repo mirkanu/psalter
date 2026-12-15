@@ -10,6 +10,8 @@
 
 - [x] 2.1 `PlayMiniBar` takes the tune's approval status and applies `resolveAudioSources()`: the digital source is offered only when it is available, and the source switch only when there is more than one source.
 - [x] 2.2 The remembered source (`psalter.audioLastSelected`) is honoured only when it is among the available sources; otherwise the available one is used.
+- [x] 2.6 The remembered source means the source the visitor CHOSE: a fallback is never written over it, and a value nobody chose is never written. `SingingView`'s vestigial `audioLastSelected` state — which wrote the default 'midi' on every psalm page load — is removed; `PlayMiniBar` owns the key.
+- [x] 2.7 The "that source isn't available here" notice fires at most once per browser session (`sessionStorage`), so a visitor who prefers the piano is not nagged on every unapproved tune.
 - [x] 2.3 A tune with no sources offers no audio: the sing view's play button is not rendered, and the tune page's bar renders nothing.
 - [x] 2.4 `SingingView` passes the active tune's melisma status into the player.
 - [x] 2.5 The tune page (`/tunes/[slug]`) applies the same rule, so a tune behaves the same on both pages.

@@ -112,3 +112,39 @@ only when a scan exists.
 
 - **WHEN** a visitor opens a tune with no digital notation
 - **THEN** no score-source switch is offered
+
+### Requirement: A fallback never becomes the visitor's standing preference
+
+The system SHALL remember the audio source the visitor **chose**. When that
+source is not on offer for a tune, the system SHALL play the source that is,
+and SHALL NOT record the fallback as the visitor's choice.
+
+#### Scenario: A visitor who prefers the piano meets a tune without it
+
+- **WHEN** a visitor who has chosen the piano opens a tune whose digital notation is not approved
+- **THEN** the recording is played
+- **AND** the visitor's stored preference is still the piano
+- **AND** the next tune whose notation IS approved plays the piano
+
+#### Scenario: A visitor who has chosen nothing
+
+- **WHEN** a visitor opens a tune without any stored preference
+- **THEN** the tune's own default is played — the digital source when the notation is approved, the recording otherwise
+- **AND** no preference is recorded
+
+### Requirement: An unavailable remembered source is reported once per session
+
+The system SHALL tell the visitor when their remembered source is not on offer
+for the tune they are on, and SHALL do so at most once per browser session,
+so that a visitor who meets many such tunes is not nagged.
+
+#### Scenario: The first fallback of the session
+
+- **WHEN** a visitor's remembered source is not on offer and no notice has been shown in this session
+- **THEN** a notice names the source that is playing instead
+
+#### Scenario: A later fallback in the same session
+
+- **WHEN** the same visitor meets another tune whose remembered source is not on offer
+- **THEN** the other source is played
+- **AND** no second notice is shown

@@ -148,6 +148,19 @@ wants.
   was the digital playback of a tune that is no longer approved must fall
   back to the recording. `resolveAudioSources` handles that: the remembered
   choice is used only when it is among the available sources.
+- **The key's meaning changes.** `psalter.audioLastSelected` used to be
+  written on every psalm page load with the site's default ('midi'), so it
+  recorded what the visitor last HEARD rather than what they CHOSE. With the
+  rule above, that would turn a fallback into a standing preference — the
+  piano would never come back on an approved tune. The key now means "the
+  source the visitor explicitly chose", and it is written only when the
+  visitor switches (or when the legacy key is migrated). A visitor who has
+  chosen nothing has no stored preference, and each tune plays its own
+  default.
+- **The notice must not nag.** A visitor who prefers the piano meets a
+  fallback on every tune whose notation is not approved. The notice is
+  therefore gated on a `sessionStorage` flag: once per browser session, not
+  once per tune.
 - **Approval is per decision row, and a tune can have several.** The
   existing `fetchTuneMelismaStatus()` already resolves one status per tune;
   the change reuses it rather than re-deriving it.

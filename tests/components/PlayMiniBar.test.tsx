@@ -29,6 +29,10 @@ vi.mock('./AbcAudioControls', () => ({
 beforeEach(() => {
   ;(toast as ReturnType<typeof vi.fn>).mockClear()
   window.localStorage.clear()
+  // The "that source isn't available here" notice is gated on a
+  // sessionStorage flag (once per browser session, not once per tune), so
+  // the session store is cleared between tests.
+  window.sessionStorage.clear()
 })
 
 afterEach(() => {
@@ -154,6 +158,34 @@ describe('PlayMiniBar — the remembered source is not on offer (2026-12-15)', (
       expect(toast).toHaveBeenCalledWith(
         'Piano player not available for this tune — playing the sung recording instead.',
       )
+    }, { timeout: 2000 })
+  })
+
+  it('says it only once per browser session, not once per tune', async () => {
+    // A visitor who prefers the piano meets a fallback on EVERY tune whose
+    // notation is not approved. One notice per session explains it; the
+    // rest are silent.
+    window.localStorage.setItem('psalter.audioLastSelected', 'midi')
+    const props = {
+      abc: 'X:1\nT:test\nK:C\nC|]',
+      mounted: true,
+      visible: true,
+      onCollapse: () => {},
+      isPlaying: false,
+      onPlayingChange: () => {},
+      soundcloudUrl: 'https://soundcloud.com/example/track',
+      tuneName: 'Test',
+      melismaStatus: 'not_approved',
+    }
+    render(<PlayMiniBar {...props} />)
+    await waitFor(() => {
+      expect(toast).toHaveBeenCalledTimes(1)
+    }, { timeout: 2000 })
+    cleanup()
+    // A second tune, same session: no second notice.
+    render(<PlayMiniBar {...props} />)
+    await waitFor(() => {
+      expect(toast).toHaveBeenCalledTimes(1)
     }, { timeout: 2000 })
   })
 
