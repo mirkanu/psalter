@@ -15,6 +15,7 @@ import { sopranoOnly, pickAbcWithMarkers } from "@/lib/utils"
 import { buildNotationRendererProps } from "@/lib/notation-renderer-props"
 import { Badge } from "@/components/ui/badge"
 import { TuneMiniBarSection } from "@/components/TuneMiniBarSection"
+import { resolveAudioSources } from "@/lib/audio-sources"
 import { PsalmsByTuneSection } from "@/components/PsalmsByTuneSection"
 import { TunePageTabs } from "../_components/TunePageTabs"
 
@@ -119,6 +120,17 @@ export default async function TunePage({ params }: PageProps) {
   const rawAbc = pickAbcWithMarkers(tune.abcSatb, tune.abcNotation)
   const bestAbc = rawAbc ? sopranoOnly(rawAbc) : null
 
+  // 2026-12-15 (singing/audio-sources): which audio sources this tune
+  // offers. The digital (piano) source exists only when the tune's digital
+  // notation is APPROVED — the same rule the notation rendering follows
+  // (issue #15 / #123 / #139). A tune with no approved digital notation and
+  // no recording gets no audio section at all.
+  const audioSources = resolveAudioSources({
+    hasAbc: !!bestAbc && bestAbc.trim().length > 0,
+    melismaStatus: latestMelismaStatus,
+    hasRecording: !!tune.soundcloudUrl && tune.soundcloudUrl.startsWith('http'),
+  })
+
   const firstLinkedPsalmVersion = tune.psalmVersionTunes?.[0]?.psalmVersion ?? null
   const tunesLyrics = firstLinkedPsalmVersion?.lyricsImportedRaw ?? ''
 
@@ -203,7 +215,7 @@ export default async function TunePage({ params }: PageProps) {
         </div>
       </header>
 
-      {(bestAbc || tune.soundcloudUrl || tune.youtubeUrl) && (
+      {audioSources.sources.length > 0 && (
         <div className="mb-6">
           {/* Audio player — literal document-flow placement between the tune
               name header and the tabs (Phase 16 R3 user spec). PlayMiniBar's
@@ -215,6 +227,8 @@ export default async function TunePage({ params }: PageProps) {
             soundcloudUrl={tune.soundcloudUrl ?? null}
             tuneName={tune.name ?? `Tune ${tune.id}`}
             variant="flow"
+            melismaStatus={latestMelismaStatus}
+            surface="tune"
           />
         </div>
       )}

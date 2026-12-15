@@ -7,6 +7,21 @@ interface Props {
   abc: string
   soundcloudUrl: string | null
   tuneName: string
+  /**
+   * Whether the tune's digital notation is approved.
+   *
+   * 2026-12-15 (singing/audio-sources): the embedded MIDI player is the
+   * playback of the digital notation, so it exists only when that notation
+   * is approved — the same rule the staff rendering and the popup player
+   * follow. When it is not, this embed renders nothing (rather than playing
+   * notation the site refuses to show).
+   *
+   * The default is FALSE — fail-closed, like every other part of this rule
+   * (`resolveStaffInlineApproved` treats "no decision" as "not approved"). A
+   * call site that forgets to pass it withholds the piano player; it never
+   * plays notation nobody approved.
+   */
+  melismaApproved?: boolean
 }
 
 /**
@@ -48,8 +63,12 @@ interface Props {
  *     the embedded player is decoupled from the popup's shared localStorage
  *     key entirely.
  */
-export function LegacyAudioEmbed({ abc, soundcloudUrl, tuneName }: Props) {
+export function LegacyAudioEmbed({ abc, soundcloudUrl, tuneName, melismaApproved = false }: Props) {
   const [isPlaying, setIsPlaying] = useState(false)
+
+  // 2026-12-15 (singing/audio-sources): no approved digital notation means no
+  // MIDI player here. The SoundCloud embed above (if any) is unaffected.
+  if (!melismaApproved) return null
 
   return (
     <div data-legacy-midi className="flex justify-center">
@@ -66,6 +85,8 @@ export function LegacyAudioEmbed({ abc, soundcloudUrl, tuneName }: Props) {
         isPlaying={isPlaying}
         onPlayingChange={setIsPlaying}
         onCollapse={() => {}}
+        melismaStatus="approved"
+        surface="sing"
       />
     </div>
   )

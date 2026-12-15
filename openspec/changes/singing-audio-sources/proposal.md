@@ -8,9 +8,9 @@ and it teaches that toggle with a one-time hint. Three things are wrong with
 it, and they were all found by people using the site.
 
 **1. The digital player plays notation the visitor is not allowed to read.**
-147 tunes have digital notation. Only **63** of them have an approved melisma
-decision; the other 84 are explicitly *not* approved, and 85 more have no
-decision row at all. The site's editorial rule is explicit approval only —
+147 tunes have digital notation. Only **73** of them have an approved melisma
+decision; 14 are explicitly *not* approved, and 60 more have no decision row
+at all. The site's editorial rule is explicit approval only —
 `resolveStaffInlineApproved()` in `src/lib/inline-staff-gating.ts` returns true
 only for `'approved'`, and a non-approved tune renders its **scanned score
 sheet**, never the live notation. But the MIDI player plays the abc regardless.
@@ -38,7 +38,9 @@ psalm view? Only in tune view?"*
 There is a fourth, smaller one: the "Digital / Original scan" score-source
 toggle on the psalm's staff view was commented out in 2026-09 (#48), so a
 visitor on the tune page can choose the scan and a visitor on the psalm page
-cannot.
+cannot. It is hidden for a good reason in SPLIT-LEAF (where the scan is
+already the only rendering) but not in the INLINE staff view, which is where
+the visitor was asking for it.
 
 ## What Changes
 
@@ -76,7 +78,12 @@ None.
   into the player, so the rule is applied where the tune is known.
 - **`src/components/singing/GearPopover.tsx`** — the score-source toggle is
   offered again, under the condition the tune page already uses.
-- **`src/app/tunes/[slug]/page.tsx`** — the tune page's player is gated the
+- **`src/components/singing/LegacyAudioEmbed.tsx`** and
+  **`src/components/notation/NotationRenderer.tsx`** — the Legacy view's
+  embedded piano player obeys the same rule (it plays the digital notation,
+  so it is withheld for an unapproved tune).
+- **`src/components/TuneMiniBarSection.tsx`** and
+  **`src/app/tunes/[slug]/page.tsx`** — the tune page's player is gated the
   same way, so a tune behaves the same on both pages.
 - **No database change.** Approval is already recorded in
   `tune_melisma_decisions`.
@@ -99,9 +106,10 @@ None.
 | | count |
 |---|---|
 | tunes with digital (abc) notation | 147 |
-| of those, with an **approved** melisma decision | 63 |
-| of those, explicitly **not approved** | 84 |
-| tunes with no melisma decision row at all | 85 |
+| of those, with an **approved** melisma decision | 73 |
+| of those, explicitly **not approved** | 14 |
+| of those, with no melisma decision row at all | 60 |
+| of the unapproved ones, with a recording to fall back to | 56 |
 
 So the change removes the digital player from the tunes whose notation the
 site does not show — which is the point: the audio should match the page.

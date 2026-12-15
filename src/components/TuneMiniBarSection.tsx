@@ -23,6 +23,14 @@ interface Props {
    * name and the tabs per user spec).
    */
   variant?: 'fixed' | 'inline' | 'flow'
+  /**
+   * The tune's latest explicit melisma decision. The digital (piano) source
+   * exists only when the digital notation is APPROVED — the same rule the
+   * notation rendering follows. `null` (no decision) is "not approved".
+   */
+  melismaStatus?: string | null
+  /** Which surface this bar belongs to — the one-time hint key is per surface. */
+  surface?: 'sing' | 'tune'
 }
 
 /**
@@ -36,7 +44,14 @@ interface Props {
  * explicitly rejected floating/fixed variants). The default `'fixed'` is
  * retained for other potential call sites.
  */
-export function TuneMiniBarSection({ abc, soundcloudUrl, tuneName, variant = 'fixed' }: Props) {
+export function TuneMiniBarSection({
+  abc,
+  soundcloudUrl,
+  tuneName,
+  variant = 'fixed',
+  melismaStatus = null,
+  surface = 'tune',
+}: Props) {
   const [miniBarMounted, setMiniBarMounted] = useState(true)
   const [miniBarVisible, setMiniBarVisible] = useState(true)
   const [isPlaying, setIsPlaying] = useState(false)
@@ -59,6 +74,8 @@ export function TuneMiniBarSection({ abc, soundcloudUrl, tuneName, variant = 'fi
         soundcloudUrl={soundcloudUrl}
         tuneName={tuneName}
         variant={variant}
+        melismaStatus={melismaStatus}
+        surface={surface}
       />
     </div>
   )

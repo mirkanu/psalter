@@ -22,6 +22,7 @@ import { setChromeHidden } from '@/lib/chrome-hidden-store'
 import { FullscreenOverlay } from '@/components/notation/FullscreenOverlay'
 import { phrasesForMeter } from '@/lib/abc-phrase-meter-map'
 import { resolveStaffInlineApproved, shouldFallbackToSplit } from '@/lib/inline-staff-gating'
+import { resolveAudioSources } from '@/lib/audio-sources'
 import { isIOSDevice, isStandaloneDisplayMode, isPhoneDevice } from '@/lib/device'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { useSwipeGesture } from '@/hooks/useSwipeGesture'
@@ -251,16 +252,21 @@ export function SingingView({
   // button presses. `baseSize` (above) is now lyric-only: driven ONLY by A+/A−.
   const [notationBaseSize, setNotationBaseSize] = useState<number>(13)
   const [mounted, setMounted] = useState(false)
-  // Phase 20-02 (D-05/D-11/D-12/D-13): audio persistence state. Declared HERE
-  // (before the hydrate + persist effects that consume them) so TypeScript
-  // doesn't complain about use-before-declaration. audioPlayerOpen is the
-  // bottom-right Play button's open/closed state — replaces the legacy
-  // play/pause semantics (D-05). audioLastSelected is the user's preferred
-  // audio source (MIDI vs SoundCloud); migrated from psalter-audio-source on
-  // hydrate (D-11, Pitfall 1). Both persist across psalm navigation; the open
-  // state resets to closed when leaving Legacy view (D-13).
+  // Phase 20-02 (D-05/D-12/D-13): audio persistence state. audioPlayerOpen is
+  // the bottom-right Play button's open/closed state — replaces the legacy
+  // play/pause semantics (D-05). It persists across psalm navigation; the
+  // open state resets to closed when leaving Legacy view (D-13).
+  //
+  // 2026-12-15 (singing/audio-sources): the sibling `audioLastSelected`
+  // state is GONE. It defaulted to 'midi' and was written to
+  // `psalter.audioLastSelected` on every psalm page load, which made the
+  // site's DEFAULT look like a choice the visitor had made — and, because
+  // the rule can now withhold the digital source, that default surfaced as
+  // "the piano isn't available" on every tune whose notation is not
+  // approved. The key now means one thing only: the source the visitor
+  // explicitly chose. PlayMiniBar owns it (it is the only component that
+  // offers the choice); this view only migrates the legacy key.
   const [audioPlayerOpen, setAudioPlayerOpen] = useState(false)
-  const [audioLastSelected, setAudioLastSelected] = useState<'midi' | 'soundcloud'>('midi')
 
   // 04.9.4-03: Proportional zoom heuristic — refs avoid stale closures in the
   // debounced resize handler. `referenceWidthRef` tracks the viewport width at
@@ -307,21 +313,21 @@ export function SingingView({
 
   // Phase 20-02 (D-11, Pitfall 1): audio persistence hydrate. Runs AFTER the
   // mount effect above so the `mounted` flag is already true; this effect's
-  // `[mounted]` dependency triggers it on the next tick. Reads both the new
-  // `psalter.audioLastSelected` key AND the legacy `psalter-audio-source` key,
-  // migrates the legacy value ('abc' → 'midi', 'soundcloud' stays), and writes
-  // the canonical new key + removes the old one (write-only going forward).
-  // `audioPlayerOpen` reads the new boolean key directly.
+  // `[mounted]` dependency triggers it on the next tick. Reads the legacy
+  // `psalter-audio-source` key and, when the canonical
+  // `psalter.audioLastSelected` key is absent, migrates it ('abc' → 'midi',
+  // 'soundcloud' stays) and removes the old one. `audioPlayerOpen` reads the
+  // new boolean key directly.
   useEffect(() => {
     if (!mounted) return
     try {
       const oldRaw = localStorage.getItem(STORAGE_AUDIO_SOURCE_LEGACY)
       const newRaw = localStorage.getItem(STORAGE_AUDIO_LAST_SELECTED)
-      if (newRaw === 'midi' || newRaw === 'soundcloud') {
-        setAudioLastSelected(newRaw)
-      } else if (oldRaw === 'abc' || oldRaw === 'soundcloud') {
+      if (newRaw !== 'midi' && newRaw !== 'soundcloud' && (oldRaw === 'abc' || oldRaw === 'soundcloud')) {
+        // Migrate the legacy key. This is a past EXPLICIT choice, so it is
+        // worth keeping: the new key means "the source the visitor chose",
+        // and a value nobody chose must not be written there.
         const resolved = oldRaw === 'abc' ? 'midi' : 'soundcloud'
-        setAudioLastSelected(resolved)
         localStorage.setItem(STORAGE_AUDIO_LAST_SELECTED, resolved)
         localStorage.removeItem(STORAGE_AUDIO_SOURCE_LEGACY)
       }
@@ -479,11 +485,6 @@ export function SingingView({
   // hadn't been committed yet), clobbered localStorage to "false", and
   // made the next mount's restore look like nothing happened. Moving the
   // persist to the action sites removes the race entirely.
-  useEffect(() => {
-    if (!mounted) return
-    try { localStorage.setItem(STORAGE_AUDIO_LAST_SELECTED, audioLastSelected) } catch { /* ignore */ }
-  }, [audioLastSelected, mounted])
-
   // 04.9.4-03: Keep baseSizeRef in sync with state so the resize handler always
   // reads the latest value without re-binding listeners.
   useEffect(() => {
@@ -1000,6 +1001,19 @@ export function SingingView({
   const youtubeUrl = activeTune?.youtubeUrl ?? null
   const soundcloudUrl = activeTune?.soundcloudUrl ?? null
 
+  // 2026-12-15 (singing/audio-sources): the SAME rule the player applies —
+  // the digital (piano) source exists only when the tune's digital notation
+  // is APPROVED; the recording source exists only when there is a
+  // recording. A tune with neither offers no audio at all, so the Play
+  // button is hidden rather than opening an empty player (the bar itself
+  // renders nothing in that case).
+  const audioResolution = resolveAudioSources({
+    hasAbc: abc.trim().length > 0,
+    melismaStatus: activeTune?.melismaStatus ?? null,
+    hasRecording: !!soundcloudUrl && soundcloudUrl.startsWith('http'),
+  })
+  const hasAudio = audioResolution.sources.length > 0
+
   // Task 3 (04.9.14-03): final visibility passed to PlayMiniBar combines the
   // manual toggle (collapse button / play state) with scroll-driven
   // auto-hide. A manual collapse (miniBarVisible=false) is NOT restored by
@@ -1493,7 +1507,7 @@ export function SingingView({
         // the embeds are always-on at the top of the notation area.
         isPlaying={isPlaying}
         playerOpen={audioPlayerOpen}
-        hidePlayButton={viewMode === 'legacy'}
+        hidePlayButton={viewMode === 'legacy' || !hasAudio}
         onPlayToggle={handlePlayToggle}
         onGearOpen={() => setGearOpen(true)}
         // 2026-09-02: fullscreen button (icon-only) sits just left of Play.
@@ -1548,6 +1562,8 @@ export function SingingView({
           tuneName={tuneName}
           onHeightChange={setMiniBarHeight}
           variant="inline"
+          melismaStatus={activeTune?.melismaStatus ?? null}
+          surface="sing"
         />
       )}
       {/* GearDrawer removed — settings now via GearPopover rendered in GlassBottomBar gear slot */}
@@ -1594,7 +1610,7 @@ export function SingingView({
             // hidePlayButton hides it entirely in Legacy view.
             isPlaying={isPlaying}
             playerOpen={audioPlayerOpen}
-            hidePlayButton={viewMode === 'legacy'}
+            hidePlayButton={viewMode === 'legacy' || !hasAudio}
             onPlayToggle={handlePlayToggle}
             onGearOpen={() => setGearOpen(true)}
             onFullscreenToggle={() => setIsFullscreen(false)}

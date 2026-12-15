@@ -56,15 +56,30 @@ NOT show a switch.
 
 ### Requirement: The audio matches the notation the visitor is reading
 
-The system SHALL NOT offer a visitor the audio of a notation it does not show
-them. Where a tune's staff renders as a scanned score sheet, its digital
-playback SHALL NOT be offered either.
+The system SHALL NOT offer a visitor the audio of a notation the site refuses
+to show on **editorial** grounds. Where a tune's digital notation is not
+approved, its digital playback SHALL NOT be offered either: the staff the
+visitor reads is the scanned score sheet, and the audio they hear is the
+recording.
 
 #### Scenario: A non-approved tune reads as a scan
 
 - **WHEN** a visitor reads a tune whose digital notation is not approved
 - **THEN** the staff they see is the scanned score sheet
 - **AND** the audio they hear is the recording, not a playback of notation they cannot see
+
+### Requirement: A presentation layout does not withhold the digital playback
+
+The system SHALL offer the digital playback of an approved tune whatever
+layout renders it. Split-leaf renders the scanned sheet because the digital
+split-leaf is disabled — a layout decision, not an editorial one — and the
+scan and the digital notation are the same approved music.
+
+#### Scenario: An approved tune in split-leaf
+
+- **WHEN** a visitor reads an approved tune in the split-leaf layout, where the scan is what renders
+- **THEN** the digital playback is still offered
+- **AND** the inline staff layout shows the same digital notation they hear
 
 ### Requirement: The one-time hint is shown per surface and stays on screen
 
@@ -112,3 +127,39 @@ only when a scan exists.
 
 - **WHEN** a visitor opens a tune with no digital notation
 - **THEN** no score-source switch is offered
+
+### Requirement: A fallback never becomes the visitor's standing preference
+
+The system SHALL remember the audio source the visitor **chose**. When that
+source is not on offer for a tune, the system SHALL play the source that is,
+and SHALL NOT record the fallback as the visitor's choice.
+
+#### Scenario: A visitor who prefers the piano meets a tune without it
+
+- **WHEN** a visitor who has chosen the piano opens a tune whose digital notation is not approved
+- **THEN** the recording is played
+- **AND** the visitor's stored preference is still the piano
+- **AND** the next tune whose notation IS approved plays the piano
+
+#### Scenario: A visitor who has chosen nothing
+
+- **WHEN** a visitor opens a tune without any stored preference
+- **THEN** the tune's own default is played — the digital source when the notation is approved, the recording otherwise
+- **AND** no preference is recorded
+
+### Requirement: An unavailable remembered source is reported once per session
+
+The system SHALL tell the visitor when their remembered source is not on offer
+for the tune they are on, and SHALL do so at most once per browser session,
+so that a visitor who meets many such tunes is not nagged.
+
+#### Scenario: The first fallback of the session
+
+- **WHEN** a visitor's remembered source is not on offer and no notice has been shown in this session
+- **THEN** a notice names the source that is playing instead
+
+#### Scenario: A later fallback in the same session
+
+- **WHEN** the same visitor meets another tune whose remembered source is not on offer
+- **THEN** the other source is played
+- **AND** no second notice is shown
