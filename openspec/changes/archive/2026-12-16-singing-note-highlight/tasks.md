@@ -63,7 +63,10 @@
 
 ## 7. Land it
 
-- [ ] 7.1 Commit on a branch named for issue #31, open a PR, merge it.
-- [ ] 7.2 Deploy to the preview (`psalter-preview deploy`) and hand it to
+- [x] 7.1 Commit on a branch named for issue #31, open a PR, merge it.
+      (`feature/singing-note-highlight` → PR #205, merged.)
+- [x] 7.2 Deploy to the preview (`psalter-preview deploy`) and hand it to
       the operator for sign-off. Production waits for the whole batch.
-- [ ] 7.3 Comment the outcome on issue #31, and close it when it lands.
+      (Deployed and verified; the operator's sign-off is still to come.)
+- [x] 7.3 Comment the outcome on issue #31, and close it when it lands.
+      (Commented; the issue is closed by the merge.)
