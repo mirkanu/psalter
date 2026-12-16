@@ -59,6 +59,17 @@ should be (issue #122).
   just the accounts the site links to) and reports what it rejected as well
   as what it accepted. `npm run repair:recordings` applies the record to
   the database: it reports first, writes with `--apply`, and is idempotent.
+- **The failsafe.** When a visitor renders a recording, the page asks
+  `/api/recordings/health` whether it can still play. The server answers
+  from the `recording_health` table and only goes out to SoundCloud when
+  that record is missing or older than 12 hours. A recording that cannot
+  play is replaced by a plain notice — the visitor is never met with
+  SoundCloud's "You have not provided a valid SoundCloud URL" — and the
+  congregation is emailed **once** per recording; the claim lives in the
+  row, so a restart, a deploy or a hundred later visits produce one email.
+  Only a recording the site itself offers is ever checked. The table is
+  created on demand (`src/lib/recording-health-schema.ts`), because the
+  deploy path does not push the schema.
 
 ## Critical Reference Docs — READ FIRST
 

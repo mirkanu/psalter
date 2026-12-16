@@ -30,7 +30,7 @@
 - [x] 5.1 `npm test` — the new tests pass, and the pre-existing failure set is unchanged from `master` (29 failures).
 - [x] 5.2 The type check passes (`npx tsc --noEmit` reports nothing in the changed files; the failures it does report are in `*.test.*` files, which `next build` ignores).
 - [x] 5.3 `openspec validate catalog-recording-failsafe --strict` — valid.
-- [ ] 5.4 On the preview: a tune whose recording is dead shows the notice, and the email arrives once. **Tested by pointing one tune at a known-dead recording in the development database, and putting it back afterwards.**
+- [x] 5.4 On the preview: a tune whose recording is dead shows the notice, and the email arrives once. **Verified on the preview at 390 px: with Crimond pointed at a recording that does not exist, `/psalms/23` and `/tunes/crimond` show "This recording is no longer available." and open no SoundCloud frame, while `/tunes/kingsfold` still plays its recording. The email was sent once — the row's `notified_at` was set and a second request did not send another. The database was put back afterwards.**
 
 ## 6. Ship
 

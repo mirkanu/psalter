@@ -28,6 +28,10 @@ let ensured: Promise<void> | null = null
  * Makes sure the table exists. Never throws — a failure here means the
  * check cannot be recorded, and the caller falls back to showing the
  * recording.
+ *
+ * A failure is logged, loudly: without the table the failsafe silently
+ * does nothing, and the congregation would never hear about a recording
+ * that died.
  */
 export function ensureRecordingHealthTable(db: {
   execute: (query: unknown) => Promise<unknown>
@@ -36,9 +40,17 @@ export function ensureRecordingHealthTable(db: {
     try {
       ensured = db.execute(CREATE_TABLE_SQL).then(
         () => undefined,
-        () => undefined,
+        (err: unknown) => {
+          const message = err instanceof Error ? err.message : String(err)
+          console.error(
+            '[recording-health] the recording_health table could not be created:',
+            message,
+          )
+        },
       )
-    } catch {
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err)
+      console.error('[recording-health] the recording_health table could not be created:', message)
       ensured = Promise.resolve()
     }
   }

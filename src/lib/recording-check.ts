@@ -18,9 +18,6 @@
 
 import { checkSoundcloudUrl } from './soundcloud-urls'
 
-/** How long to wait for SoundCloud before giving up on a recording. */
-export const RECORDING_CHECK_TIMEOUT_MS = 12_000
-
 /**
  * Only a SoundCloud address can be played by the site's recording player.
  * Anything else is refused rather than fetched.
