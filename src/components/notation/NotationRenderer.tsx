@@ -24,6 +24,7 @@ import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { useSwipeGesture } from '@/hooks/useSwipeGesture'
 import { isPhoneDevice } from '@/lib/device'
 import { resolveRecordingUrl } from '@/lib/recording-health'
+import { RecordingEmbed } from '@/components/recording/RecordingEmbed'
 import AbcPlayer from '@/components/AbcPlayer'
 import { FullscreenOverlay } from './FullscreenOverlay'
 import { StanzaList } from './StanzaList'
@@ -2804,19 +2805,16 @@ export function NotationRenderer({
       <div className="flex flex-col gap-3 w-full" data-legacy-view>
         <div data-legacy-embeds className="space-y-2 my-2">
           {resolvedSoundcloudUrl ? (
-            <iframe
-              data-legacy-soundcloud
+            // 2026-12-16 (catalog/recording-failsafe): the same failsafe as
+            // the sing view's bar — a recording that cannot play is replaced
+            // by a plain notice instead of SoundCloud's error frame.
+            <RecordingEmbed
+              url={resolvedSoundcloudUrl}
+              tuneName={tuneName || null}
               title={`SoundCloud recording: ${tuneName || 'tune'}`}
-              src={`https://w.soundcloud.com/player/?url=${encodeURIComponent(resolvedSoundcloudUrl)}&auto_play=false&hide_related=true&show_comments=false&show_user=false&show_reposts=false`}
-              // SoundCloud's embed widget accesses localStorage during init —
-              // allow-same-origin is required for the widget bootstrap fetch,
-              // see PlayMiniBar.tsx:325 for the full rationale.
-              sandbox="allow-scripts allow-same-origin"
-              allow="autoplay"
-              width="100%"
-              height="166"
-              scrolling="no"
+              height={166}
               className="rounded-md border border-border"
+              dataAttributes={{ 'data-legacy-soundcloud': '' }}
             />
           ) : null}
           {abc && abc.trim().length > 0 ? (
