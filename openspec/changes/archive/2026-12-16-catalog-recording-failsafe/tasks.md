@@ -34,6 +34,6 @@
 
 ## 6. Ship
 
-- [ ] 6.1 Open a PR against `master`.
-- [ ] 6.2 Merge, delete the branch, archive this change.
-- [ ] 6.3 Deploy to production **only after the operator has tested it on the preview**.
+- [x] 6.1 Open a PR against `master`. — **Done 2026-12-16: PR #202 opened.**
+- [x] 6.2 Merge, delete the branch, archive this change. — **Done 2026-12-16: PR #202 merged (squash), the branch deleted, this change archived.**
+- [ ] 6.3 Deploy to production **only after the operator has tested it on the preview**. — **Waiting for the operator's sign-off; the whole batch is still un-deployed.**
