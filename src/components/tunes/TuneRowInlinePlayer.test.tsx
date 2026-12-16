@@ -28,8 +28,8 @@ describe('hasTuneImages', () => {
 })
 
 describe('a recording that cannot play (#122, #32)', () => {
-  // Kingsfold: the track is gone and no recording of that tune exists.
-  const DEAD = 'https://soundcloud.com/connorq/psalm-22c-tune-kingsfold?si=d8f6db85ff814552ab4a716df7654223'
+  // Elrig: the track is gone and no recording of that tune exists.
+  const DEAD = 'https://soundcloud.com/connorq/psalm-112-tune-elrig?si=57d1d0a87b334dc2bfa8bde267f10355'
 
   it('does not open the recording tab for a recording that cannot play', () => {
     expect(initialPlayerTab({ soundcloudUrl: DEAD })).toBe('abc')

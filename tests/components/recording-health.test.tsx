@@ -20,8 +20,8 @@ const DEAD_WALLACE =
 const LIVE_WALLACE = 'https://soundcloud.com/connorq/psalm-4-v8-tune-wallace-smv'
 // Kingsfold: the track is gone and the congregation has no recording of
 // that tune, so there is nothing to offer.
-const DEAD_KINGSFOLD =
-  'https://soundcloud.com/connorq/psalm-22c-tune-kingsfold?si=d8f6db85ff814552ab4a716df7654223'
+const DEAD_ELRIG =
+  'https://soundcloud.com/connorq/psalm-112-tune-elrig?si=57d1d0a87b334dc2bfa8bde267f10355'
 // St. Peter: the track is gone, but a recording of the same tune exists on
 // another account, so the player plays that one.
 const DEAD_ST_PETER =
@@ -81,8 +81,8 @@ describe('PlayMiniBar — the recording it plays', () => {
         onCollapse={() => {}}
         isPlaying={false}
         onPlayingChange={() => {}}
-        soundcloudUrl={DEAD_KINGSFOLD}
-        tuneName="Kingsfold"
+        soundcloudUrl={DEAD_ELRIG}
+        tuneName="Elrig"
         forceSource="soundcloud"
       />,
     )
@@ -99,8 +99,8 @@ describe('PlayMiniBar — the recording it plays', () => {
         onCollapse={() => {}}
         isPlaying={false}
         onPlayingChange={() => {}}
-        soundcloudUrl={DEAD_KINGSFOLD}
-        tuneName="Kingsfold"
+        soundcloudUrl={DEAD_ELRIG}
+        tuneName="Elrig"
         melismaStatus="approved"
       />,
     )
@@ -144,7 +144,7 @@ describe('NotationRenderer — the legacy view embed', () => {
 
   it('opens no embed for a recording that cannot play', () => {
     const { container } = render(
-      <NotationRenderer {...base} viewMode="legacy" tuneName="Kingsfold" soundcloudUrl={DEAD_KINGSFOLD} />,
+      <NotationRenderer {...base} viewMode="legacy" tuneName="Elrig" soundcloudUrl={DEAD_ELRIG} />,
     )
     expect(container.querySelector('[data-legacy-soundcloud]')).toBeNull()
   })
