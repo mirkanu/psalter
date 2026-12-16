@@ -48,10 +48,17 @@ should be (issue #122).
   congregation's live recording of the same tune where one exists, and
   offered as nothing where none does. Call `resolveRecordingUrl()` wherever
   a recording URL becomes a player; do not read the raw column.
-- **The record is reviewed, not generated.** The replacements are the
-  congregation's own recordings, matched by the track's *title* (the account
-  reuses slugs freely — 176 of its 561 tracks have a slug whose tune
-  segment disagrees with the title).
+- **The record is reviewed, not generated.** A candidate is judged by the
+  track's *title* (the accounts reuse slugs freely), by whether SoundCloud's
+  oEmbed endpoint resolves it, and by whether it actually plays in the
+  site's own player.
+- **The congregation has no SoundCloud account.** Every recording the site
+  offers is somebody else's upload, so a host can delete one and the church
+  cannot put it back — the site's answer is another recording of the same
+  tune. `npm run find:recordings "<tune>"` searches SoundCloud itself (not
+  just the accounts the site links to) and reports what it rejected as well
+  as what it accepted. `npm run repair:recordings` applies the record to
+  the database: it reports first, writes with `--apply`, and is idempotent.
 
 ## Critical Reference Docs — READ FIRST
 
