@@ -106,6 +106,20 @@ describe('recordedRecordingEntries', () => {
     }
   })
 
+  it('records every recording found by searching', () => {
+    const { found } = recordedRecordingEntries()
+    expect(found.length).toBeGreaterThan(0)
+    const tunes = new Set<string>()
+    for (const f of found) {
+      expect(f.url).toMatch(/^https:\/\/soundcloud\.com\//)
+      expect(f.tune.length).toBeGreaterThan(0)
+      expect(f.note.length).toBeGreaterThan(0)
+      // One recording per tune: the repair matches rows by tune name.
+      expect(tunes.has(f.tune)).toBe(false)
+      tunes.add(f.tune)
+    }
+  })
+
   it('records every unusable recording with a reason', () => {
     const { unusable } = recordedRecordingEntries()
     expect(unusable.length).toBeGreaterThan(0)
