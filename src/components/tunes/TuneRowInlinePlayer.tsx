@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { AbcAudioControls } from '@/components/singing/AbcAudioControls'
+import { RecordingEmbed, buildEmbedSrc } from '@/components/recording/RecordingEmbed'
 import type { TuneRow } from '@/components/TuneTable'
 import { resolveRecordingUrl } from '@/lib/recording-health'
 
@@ -49,7 +50,7 @@ export function initialPlayerTab(tune: Pick<MediaTune, 'soundcloudUrl'>): Player
 
 /** Derived at render time only. Never written back to tune.soundcloudUrl — CSV export must keep the raw URL (D-11). */
 export function buildSoundcloudEmbedSrc(soundcloudUrl: string): string {
-  return `https://w.soundcloud.com/player/?url=${encodeURIComponent(soundcloudUrl)}&auto_play=true&hide_related=true&show_comments=false&show_user=false&show_reposts=false`
+  return buildEmbedSrc(soundcloudUrl, true, false)
 }
 
 export function TuneRowInlinePlayer({ tune }: { tune: TuneRow }) {
@@ -71,13 +72,16 @@ export function TuneRowInlinePlayer({ tune }: { tune: TuneRow }) {
 
       {tab === 'recording' && (
         recordingUrl ? (
-          <iframe
+          // 2026-12-16 (catalog/recording-failsafe): a recording that cannot
+          // play is replaced by a plain notice instead of SoundCloud's error
+          // frame. The player starts by itself here, so it is not mounted
+          // until the answer is in.
+          <RecordingEmbed
+            url={recordingUrl}
+            tuneName={tuneName}
             title={`SoundCloud: ${tuneName}`}
-            width="100%"
-            height="96"
-            allow="autoplay"
-            sandbox="allow-scripts allow-same-origin"
-            src={buildSoundcloudEmbedSrc(recordingUrl)}
+            height={96}
+            autoPlay
             className="rounded-md border border-border"
           />
         ) : (

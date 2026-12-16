@@ -564,6 +564,34 @@ export const feedbackSubmissions = pgTable('feedback_submissions', {
   createdAt: timestamp('created_at').defaultNow().notNull(),
 })
 
+// ─── Recording health ────────────────────────────────────────────────────────
+
+/**
+ * recording_health — what the site knows about each tune's recording.
+ *
+ * Every recording the site plays is somebody else's upload (the
+ * congregation has no SoundCloud account of its own), so a track can be
+ * deleted or made private at any time. This table is the site's record of
+ * what it has checked:
+ *
+ *   - `url`          the recording's canonical address (no share token)
+ *   - `tune`         the tune's name, so the alert can name it
+ *   - `status`       'ok' (it plays) or 'dead' (it does not)
+ *   - `title`        the title it resolved to, for the alert
+ *   - `lastCheckedAt` when it was last checked
+ *   - `notifiedAt`   when the congregation was told. This is what makes the
+ *                    alert happen ONCE: a restart, a deploy, or a hundred
+ *                    later visits do not produce a hundred emails.
+ */
+export const recordingHealth = pgTable('recording_health', {
+  url: text('url').primaryKey(),
+  tune: text('tune'),
+  status: text('status').notNull(),
+  title: text('title'),
+  lastCheckedAt: timestamp('last_checked_at').defaultNow().notNull(),
+  notifiedAt: timestamp('notified_at'),
+})
+
 // ─── Changelog ───────────────────────────────────────────────────────────────
 
 /**

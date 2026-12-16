@@ -12,6 +12,7 @@ import {
   tourKeyFor,
 } from '@/lib/audio-sources'
 import { resolveRecordingUrl } from '@/lib/recording-health'
+import { RecordingEmbed } from '@/components/recording/RecordingEmbed'
 
 /**
  * The session-scoped key that keeps the "that source isn't available here"
@@ -547,34 +548,28 @@ export function PlayMiniBar({
           />
         ) : scIframeReady ? (
           <>
-            {/* B(c): iframe height fits in 80px bar */}
-            <iframe
+            {/* B(c): the embed fits in the 80px bar.
+                2026-12-16 (catalog/recording-failsafe): the player is mounted
+                through RecordingEmbed, which asks the site whether the
+                recording can still play and replaces it with a plain notice
+                when it cannot — so the visitor is never met with
+                SoundCloud's "You have not provided a valid SoundCloud URL".
+                The widget's localStorage access still needs
+                allow-same-origin (see the comment on RecordingEmbed). */}
+            <RecordingEmbed
+              url={scUrl!}
+              tuneName={tuneName ?? null}
               title={`SoundCloud: ${tuneName ?? "recording"}`}
-              width="100%"
-              height="56"
-              allow="autoplay"
-              // SoundCloud's embed widget accesses localStorage during init; without
-              // allow-same-origin the frame is an opaque origin, that access throws
-              // SecurityError, and the widget renders an empty shell with NO play button
-              // (verified live via the Playwright daemon, quick task 260712-lp9 — reverses
-              // the WR-03 review fix, which was based on an incorrect "no storage needed"
-              // assumption). This is a KNOWING, low-risk exception: w.soundcloud.com is
-              // CROSS-ORIGIN to us, so allow-same-origin grants the frame its own (SC's)
-              // origin — NOT access to our DOM/cookies — and the classic sandbox-escape
-              // concern (allow-scripts + allow-same-origin lets a frame drop its own
-              // sandbox / script the parent) applies to SAME-origin embeds, not this one.
-              // `src` is built from soundcloudUrl (admin/precentor-editable DB field, not
-              // raw public input) and URL-encoded. See 260712-lp9-PLAN.md for the register.
-              sandbox="allow-scripts allow-same-origin"
-              src={`https://w.soundcloud.com/player/?url=${encodeURIComponent(scUrl!)}&auto_play=false&hide_related=true&show_comments=false&show_user=false&show_reposts=false`}
+              height={56}
               className="rounded-md border border-border shrink-0"
+              footer={
+                showDisclaimer ? (
+                  <span data-audio-disclaimer aria-live="polite" className="ml-2 text-xs italic text-muted-foreground truncate max-w-[200px] shrink-0">
+                    Lyrics in recording may not match current psalm
+                  </span>
+                ) : null
+              }
             />
-            {/* B(b): Updated disclaimer text */}
-            {showDisclaimer && (
-              <span data-audio-disclaimer aria-live="polite" className="ml-2 text-xs italic text-muted-foreground truncate max-w-[200px] shrink-0">
-                Lyrics in recording may not match current psalm
-              </span>
-            )}
           </>
         ) : (
           // Quick task 260713-a5b: placeholder occupies the same flex-1 slot
