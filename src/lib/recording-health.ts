@@ -142,6 +142,28 @@ const RECORDING_URL_REPLACEMENTS: Record<string, RecordingReplacement> = {
     tune: 'Rimington',
     note: 'Psalm 117 to the same tune.',
   },
+  // 2026-12-16: found by searching every SoundCloud account the site draws
+  // on, not only the congregation's own (13 accounts, 1,662 tracks).
+  'https://soundcloud.com/connorq/psalm-1-st-peter': {
+    url: 'https://soundcloud.com/scottishpsalmody/psalm-1-st-peter-1650-sp-cm',
+    tune: 'St. Peter',
+    note: 'Psalm 1 to the same tune — the same psalm as the deleted recording.',
+  },
+  'https://soundcloud.com/connorq/psalm-36-tune-london-new': {
+    url: 'https://soundcloud.com/scottishpsalmody/london-new-4-parts-cm-ps-36',
+    tune: 'London New',
+    note: 'London New in four parts, for Psalm 36 — the same psalm.',
+  },
+  'https://soundcloud.com/connorq/psalm-6-tune-soldau': {
+    url: 'https://soundcloud.com/chris-rice-314936026/psalm6-mp3-soldau',
+    tune: 'Soldau',
+    note: 'Psalm 6 to the same tune — the same psalm as the deleted recording.',
+  },
+  'https://soundcloud.com/connorq/psalm-78-tune-tallis': {
+    url: 'https://soundcloud.com/scottishpsalmody/tallis-4-parts-cm-ps-78',
+    tune: 'Tallis',
+    note: 'Tallis in four parts, for Psalm 78 — the same psalm.',
+  },
   // One deleted URL stood for two tunes (Cleansing Fountain and Fountain),
   // so one replacement serves both — as the deleted one did.
   'https://soundcloud.com/connorq/psalm-107sz-1-6-tune-fountain': {
@@ -166,10 +188,6 @@ interface UnusableRecording {
 }
 
 const UNUSABLE_RECORDING_URLS: Record<string, UnusableRecording> = {
-  'https://soundcloud.com/connorq/psalm-1-st-peter': {
-    tune: 'St. Peter',
-    reason: 'The track is gone, and the congregation has no recording of St. Peter.',
-  },
   'https://soundcloud.com/connorq/psalm-22c-tune-kingsfold': {
     tune: 'Kingsfold',
     reason: 'The track is gone, and the congregation has no recording of Kingsfold.',
@@ -181,18 +199,6 @@ const UNUSABLE_RECORDING_URLS: Record<string, UnusableRecording> = {
   'https://soundcloud.com/connorq/psalm-25-tune-trentham-bopfs': {
     tune: 'Trentham',
     reason: 'The track is gone, and the congregation has no recording of Trentham.',
-  },
-  'https://soundcloud.com/connorq/psalm-36-tune-london-new': {
-    tune: 'London New',
-    reason: 'The track is gone, and the congregation has no recording of London New.',
-  },
-  'https://soundcloud.com/connorq/psalm-6-tune-soldau': {
-    tune: 'Soldau',
-    reason: 'The track is gone, and the congregation has no recording of Soldau.',
-  },
-  'https://soundcloud.com/connorq/psalm-78-tune-tallis': {
-    tune: 'Tallis',
-    reason: 'The track is gone, and the congregation has no recording of Tallis.',
   },
   'https://soundcloud.com/dallaschristianadultconcertchoir/the-sands-of-time-are-sinking': {
     tune: 'Rutherford',

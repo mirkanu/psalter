@@ -1,0 +1,110 @@
+/**
+ * repair-tune-recordings — put the database's recording links back in order.
+ *
+ * A tune's recording is a SoundCloud URL in `tunes.soundcloud_url`. The
+ * tracks get deleted, and the player then says "You have not provided a
+ * valid SoundCloud URL" where the tune should be (issue #122).
+ *
+ * This script applies the record in `src/lib/recording-health.ts` to the
+ * database:
+ *
+ *   - a deleted URL with a replacement gets the live recording of the same
+ *     tune;
+ *   - a deleted URL with no replacement is cleared, because there is no
+ *     recording to point at.
+ *
+ * It matches on the URL's canonical form (without its share token), so a
+ * track re-shared with a different token is recognised as the same track,
+ * and it is idempotent: once the database holds the live URLs there is
+ * nothing left to do.
+ *
+ * The old URLs are not lost: they are in the record in the repository, and
+ * in the daily database backup.
+ *
+ * Usage:
+ *   npx tsx scripts/repair-tune-recordings.ts             # report (default)
+ *   npx tsx scripts/repair-tune-recordings.ts --apply     # write
+ */
+
+import { eq } from 'drizzle-orm'
+import { db } from '../src/db'
+import { tunes } from '../src/db/schema'
+import {
+  canonicalRecordingUrl,
+  recordedRecordingEntries,
+} from '../src/lib/recording-health'
+
+async function main() {
+  const apply = process.argv.includes('--apply')
+  const { replacements, unusable } = recordedRecordingEntries()
+
+  const rows = await db
+    .select({ id: tunes.id, name: tunes.name, url: tunes.soundcloudUrl })
+    .from(tunes)
+    .orderBy(tunes.id)
+
+  const byCanonical = new Map<string, { id: number; name: string }[]>()
+  for (const row of rows) {
+    if (!row.url) continue
+    const key = canonicalRecordingUrl(row.url)
+    const list = byCanonical.get(key) ?? []
+    list.push({ id: row.id, name: row.name })
+    byCanonical.set(key, list)
+  }
+
+  const changes: { id: number; name: string; from: string; to: string | null; why: string }[] = []
+
+  for (const r of replacements) {
+    for (const tune of byCanonical.get(r.deadUrl) ?? []) {
+      changes.push({
+        id: tune.id,
+        name: tune.name,
+        from: r.deadUrl,
+        to: r.liveUrl,
+        why: `replaced by ${r.liveUrl} — ${r.note}`,
+      })
+    }
+  }
+
+  for (const u of unusable) {
+    for (const tune of byCanonical.get(u.url) ?? []) {
+      changes.push({
+        id: tune.id,
+        name: tune.name,
+        from: u.url,
+        to: null,
+        why: `cleared — ${u.reason}`,
+      })
+    }
+  }
+
+  if (changes.length === 0) {
+    console.log('Nothing to repair: no recording link in the database is a known-dead one.')
+    return
+  }
+
+  console.log(`${apply ? 'APPLYING' : 'WOULD CHANGE'} ${changes.length} recording link(s):\n`)
+  for (const c of changes) {
+    console.log(`  #${c.id} ${c.name}`)
+    console.log(`    from: ${c.from}`)
+    console.log(`    to:   ${c.to ?? '(none — the recording does not exist)'}`)
+    console.log(`    why:  ${c.why}\n`)
+  }
+
+  if (!apply) {
+    console.log('This was a report. Run with --apply to write it.')
+    return
+  }
+
+  for (const c of changes) {
+    await db.update(tunes).set({ soundcloudUrl: c.to }).where(eq(tunes.id, c.id))
+  }
+  console.log(`${changes.length} recording link(s) written.`)
+}
+
+main()
+  .then(() => process.exit(0))
+  .catch((err) => {
+    console.error(err)
+    process.exit(1)
+  })
