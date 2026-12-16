@@ -102,6 +102,11 @@ abcjs manipulates the DOM directly. Any component using `ABCJS.renderAbc` MUST b
 3. Call `renderAbc` inside `useEffect` with a `useRef` container
 4. Have a `<Suspense>` skeleton fallback
 
+### The sing view's staff and its player are two abcjs renderings
+The sing view draws the tune twice: `AbcPlayer` draws the staff the visitor reads, and `AbcAudioControls` draws an off-screen copy that the synth plays from. They draw the same notes in the same order, so the note that is sounding is named by its position in that order and carried across `src/components/singing/playback-highlight-context.tsx` to the staff, which marks it with `abcjs-current-note`.
+
+The mark is applied only where the staff corresponds to the sound: when the two have a different number of notes, nothing is marked. The Key control still transposes the sound only — abcjs's `visualTranspose` is a drawing instruction and does not touch the audio.
+
 ### Airtable attachment URLs
 Never store raw `airtableusercontent.com` URLs in the database — they expire in ~2 hours. Always download the binary and upload to R2 during migration.
 

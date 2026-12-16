@@ -14,6 +14,12 @@ import {
 } from '@/components/ui/select'
 import { Play, Pause, RotateCcw } from 'lucide-react'
 import { SOUNDFONT_URL } from '@/lib/abc-soundfont'
+import {
+  buildNoteIndexMap,
+  collectNoteElements,
+  findNoteIndex,
+} from '@/lib/abc-highlight'
+import { usePlaybackHighlight } from '@/components/singing/playback-highlight-context'
 
 const NOTE_NAMES = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B']
 const KEY_SEMITONES: Record<string, number> = {
@@ -80,6 +86,12 @@ export function AbcAudioControls({ abc, label, isPlaying, onPlayingChange }: Pro
   const hiddenRef = useRef<HTMLDivElement>(null)
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const visualObjRef = useRef<any>(null)
+  // Which note of the tune each drawn note head is — the position that
+  // identifies the note being played, on the staff the visitor is reading.
+  const noteIndexRef = useRef<Map<Element, number>>(new Map())
+  // The sing view's staff marks the note that is sounding. Null wherever
+  // there is no staff (the tune listing rows) — nothing changes there.
+  const playbackHighlight = usePlaybackHighlight()
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const synthRef = useRef<any>(null)
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -107,7 +119,10 @@ export function AbcAudioControls({ abc, label, isPlaying, onPlayingChange }: Pro
     if (!el) return
     try {
       const visualObjs = abcjs.renderAbc(el, abc, {
-        add_classes: false,
+        // The class names abcjs writes on the note heads are how the note
+        // that is sounding is identified. This rendering is off-screen, so
+        // the classes cost nothing.
+        add_classes: true,
         visualTranspose: transpose,
         // Use the parsed-from-abc default for the hidden render; runtime bpm
         // is applied via synth.init({ millisecondsPerMeasure }) at play.
@@ -116,10 +131,12 @@ export function AbcAudioControls({ abc, label, isPlaying, onPlayingChange }: Pro
         staffwidth: 200,
       })
       visualObjRef.current = visualObjs?.[0] ?? null
+      noteIndexRef.current = buildNoteIndexMap(collectNoteElements(el))
       setVisualObjReady(!!visualObjRef.current)
     } catch (e) {
       console.error('AbcAudioControls hidden render failed:', e)
       visualObjRef.current = null
+      noteIndexRef.current = new Map()
       setVisualObjReady(false)
       setAudioError('Audio not available for this tune.')
     }
@@ -136,8 +153,9 @@ export function AbcAudioControls({ abc, label, isPlaying, onPlayingChange }: Pro
       if (timingRef.current) { try { timingRef.current.stop() } catch { /* ignore */ } }
       synthRef.current = null
       timingRef.current = null
+      playbackHighlight?.clearNote()
     }
-  }, [])
+  }, [playbackHighlight])
 
   const onPlay = useCallback(async () => {
     if (!visualObjRef.current) {
@@ -167,6 +185,15 @@ export function AbcAudioControls({ abc, label, isPlaying, onPlayingChange }: Pro
 
       const timing = new abcjs.TimingCallbacks(visualObjRef.current, {
         eventCallback: (ev: unknown) => {
+          // Tell the staff which note is sounding. An event that names no
+          // note (a rest) leaves the mark where it is.
+          const index = findNoteIndex(
+            (ev as { elements?: unknown } | null | undefined)?.elements,
+            noteIndexRef.current,
+          )
+          if (index !== null) {
+            playbackHighlight?.publishNote(index, noteIndexRef.current.size)
+          }
           if (!ev) {
             // end of tune — fully tear down synth/timing so the next play
             // creates a fresh pair (prevents double-playback / lag #1a).
@@ -176,6 +203,7 @@ export function AbcAudioControls({ abc, label, isPlaying, onPlayingChange }: Pro
             timingRef.current = null
             setInternalIsPlaying(false)
             onPlayingChange?.(false)
+            playbackHighlight?.clearNote()
           }
         },
         qpm: bpm,
@@ -190,7 +218,7 @@ export function AbcAudioControls({ abc, label, isPlaying, onPlayingChange }: Pro
       console.error('AbcAudioControls play failed:', e)
       setAudioError('Audio not available in this browser.')
     }
-  }, [bpm, transpose, onPlayingChange])
+  }, [bpm, transpose, onPlayingChange, playbackHighlight])
 
   const onPause = useCallback(() => {
     // Fully stop both synth and timing — `pause` leaves the AudioContext in a
@@ -202,7 +230,8 @@ export function AbcAudioControls({ abc, label, isPlaying, onPlayingChange }: Pro
     timingRef.current = null
     setInternalIsPlaying(false)
     onPlayingChange?.(false)
-  }, [onPlayingChange])
+    playbackHighlight?.clearNote()
+  }, [onPlayingChange, playbackHighlight])
 
   // React to controlled `isPlaying` flips from a parent (e.g. GlassBottomBar
   // tapping its own Play button while the mini-bar is collapsed). Guarded so
