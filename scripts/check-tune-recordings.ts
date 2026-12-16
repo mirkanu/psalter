@@ -108,6 +108,18 @@ async function main() {
       })
     }
   }
+  for (const f of recorded.found) {
+    const check = await checkSoundcloudUrl(f.tune, f.url)
+    if (!check.ok) {
+      drift.push({ url: f.url, tune: f.tune, problem: 'the recording found for this tune no longer resolves' })
+    } else if (check.mismatched) {
+      drift.push({
+        url: f.url,
+        tune: f.tune,
+        problem: `the recording found for this tune now points at another recording ("${check.title ?? 'no title'}")`,
+      })
+    }
+  }
   for (const u of recorded.unusable) {
     const check = await checkSoundcloudUrl(u.tune, u.url)
     // A recording that resolves to ANOTHER piece is still unusable — that is

@@ -11,7 +11,9 @@
  *   - a deleted URL with a replacement gets the live recording of the same
  *     tune;
  *   - a deleted URL with no replacement is cleared, because there is no
- *     recording to point at.
+ *     recording to point at;
+ *   - a tune that holds no recording is given the recording that was found
+ *     for it by searching SoundCloud.
  *
  * It matches on the URL's canonical form (without its share token), so a
  * track re-shared with a different token is recognised as the same track,
@@ -36,7 +38,7 @@ import {
 
 async function main() {
   const apply = process.argv.includes('--apply')
-  const { replacements, unusable } = recordedRecordingEntries()
+  const { replacements, unusable, found } = recordedRecordingEntries()
 
   const rows = await db
     .select({ id: tunes.id, name: tunes.name, url: tunes.soundcloudUrl })
@@ -62,6 +64,7 @@ async function main() {
   }
 
   const changes: { id: number; name: string; from: string; to: string | null; why: string }[] = []
+  const changedIds = new Set<number>()
 
   for (const r of replacements) {
     // The row either still holds the dead link, or its link was cleared in
@@ -71,12 +74,31 @@ async function main() {
       ...(clearedByName.get(r.tune) ?? []),
     ]
     for (const tune of targets) {
+      if (changedIds.has(tune.id)) continue
+      changedIds.add(tune.id)
       changes.push({
         id: tune.id,
         name: tune.name,
         from: r.deadUrl,
         to: r.liveUrl,
         why: `replaced by ${r.liveUrl} — ${r.note}`,
+      })
+    }
+  }
+
+  // A tune that holds no recording — because it never had one, or because
+  // its recording was deleted and nothing replaced it — is given the
+  // recording that was found for it by searching SoundCloud.
+  for (const f of found) {
+    for (const tune of clearedByName.get(f.tune) ?? []) {
+      if (changedIds.has(tune.id)) continue
+      changedIds.add(tune.id)
+      changes.push({
+        id: tune.id,
+        name: tune.name,
+        from: '(no recording)',
+        to: f.url,
+        why: `given the recording found by searching — ${f.note}`,
       })
     }
   }

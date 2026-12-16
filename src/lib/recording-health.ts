@@ -218,6 +218,67 @@ const UNUSABLE_RECORDING_URLS: Record<string, UnusableRecording> = {
 }
 
 /**
+ * A recording found by searching for a tune that has none.
+ *
+ * The congregation has no SoundCloud account: every recording the site
+ * offers is somebody else's upload. So a recording for a tune that has none
+ * can only be found by searching SoundCloud itself, and the search reaches
+ * every track on the service.
+ *
+ * A candidate is judged by its **title** — the account, the folder and the
+ * file extension are all noise, and the accounts that host these recordings
+ * reuse names freely. A title that merely *contains* a word is not a
+ * recording of the tune: "Holly Trance" is not the tune Holly, and
+ * "Psalm 22 at Norwich" is a place, not the tune Norwich.
+ */
+interface FoundRecording {
+  /** The recording. */
+  url: string
+  /** Why this recording is a recording of this tune. */
+  note: string
+}
+
+/**
+ * The recordings found for the tunes that hold none.
+ *
+ * Keyed by the tune, because a tune that never held a recording has no dead
+ * address to key on — the record above is keyed by the address it replaces.
+ *
+ * Every entry was checked on 2026-12-16: the recording resolves
+ * (SoundCloud's oEmbed endpoint answers), and its title names the tune.
+ */
+const RECORDINGS_FOUND_BY_SEARCH: Record<string, FoundRecording> = {
+  Ebenezer: {
+    url: 'https://soundcloud.com/scottishpsalmody/psalm-85-ebenezer-sing-psalms',
+    note: 'Psalm 85 to Ebenezer — the title names the tune and the metre the site holds it in.',
+  },
+  Gabe: {
+    url: 'https://soundcloud.com/kingsport-sovereign-grace/psalm-121-gabe-november-2018',
+    note: 'Psalm 121 to Gabe — the title names the tune. The site holds no notation for Gabe.',
+  },
+  Norwich: {
+    url: 'https://soundcloud.com/daniel-poe-317497902/psalm-140-v7-13-tune-norwich',
+    note: 'Psalm 140 to Norwich — the same psalm the site sings to Norwich.',
+  },
+  Penitence: {
+    url: 'https://soundcloud.com/psalm37/penitence-2019',
+    note: 'A psalm account’s recording titled for the tune. The site holds no notation for Penitence.',
+  },
+  Rockingham: {
+    url: 'https://soundcloud.com/scottishpsalmody/psalm-145-ii-v-4-10-rockingham',
+    note: 'Psalm 145 to Rockingham in long meter — the metre the site holds Rockingham in.',
+  },
+  'St. James': {
+    url: 'https://soundcloud.com/user-330254637/psalm-145-vv10-19-st-james',
+    note: 'Psalm 145 to St. James — the title names the tune and the psalm.',
+  },
+  Stuttgart: {
+    url: 'https://soundcloud.com/scottishpsalmody/psalm-135-v-13-21-stuttgart',
+    note: 'Psalm 135 to Stuttgart — the title names the tune and the metre the site holds it in.',
+  },
+}
+
+/**
  * Resolve a stored recording URL into the URL to offer.
  *
  * This is the ONE place the rule lives. A caller that turns a stored URL
@@ -263,6 +324,7 @@ export function resolveRecordingUrl(
 export function recordedRecordingEntries(): {
   replacements: { deadUrl: string; liveUrl: string; tune: string; note: string }[]
   unusable: { url: string; tune: string; reason: string }[]
+  found: { tune: string; url: string; note: string }[]
 } {
   return {
     replacements: Object.entries(RECORDING_URL_REPLACEMENTS).map(([deadUrl, r]) => ({
@@ -275,6 +337,11 @@ export function recordedRecordingEntries(): {
       url,
       tune: u.tune,
       reason: u.reason,
+    })),
+    found: Object.entries(RECORDINGS_FOUND_BY_SEARCH).map(([tune, f]) => ({
+      tune,
+      url: f.url,
+      note: f.note,
     })),
   }
 }
