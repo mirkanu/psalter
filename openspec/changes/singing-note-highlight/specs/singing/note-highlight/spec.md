@@ -10,9 +10,9 @@ about to sing.
 
 ### Requirement: The note being played is marked on the visible staff
 
-When the site's own digital player plays a tune and the site is showing a
-live staff for that tune, the note that is sounding SHALL be marked on that
-staff.
+When the site's own digital player plays a tune in the sing view, and the
+sing view is showing a live staff for that tune, the note that is sounding
+SHALL be marked on that staff.
 
 The mark SHALL be the one the site's own player already draws — the same
 highlight, so that the two places a visitor can hear the tune look the same.
