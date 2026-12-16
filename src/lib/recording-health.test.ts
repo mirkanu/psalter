@@ -50,10 +50,19 @@ describe('resolveRecordingUrl', () => {
 
   it('offers nothing for a dead recording with no replacement', () => {
     const resolution = resolveRecordingUrl(
-      'https://soundcloud.com/connorq/psalm-1-st-peter?si=98986aeb26264d1c9429e23554202320',
+      'https://soundcloud.com/connorq/psalm-22c-tune-kingsfold?si=d8f6db85ff814552ab4a716df7654223',
     )
     expect(resolution.health).toBe('unusable')
     expect(resolution.url).toBeNull()
+    expect(resolution.tune).toBe('Kingsfold')
+  })
+
+  it('replaces a dead recording with one found on another account', () => {
+    const resolution = resolveRecordingUrl(
+      'https://soundcloud.com/connorq/psalm-1-st-peter?si=98986aeb26264d1c9429e23554202320',
+    )
+    expect(resolution.health).toBe('replaced')
+    expect(resolution.url).toBe('https://soundcloud.com/scottishpsalmody/psalm-1-st-peter-1650-sp-cm')
     expect(resolution.tune).toBe('St. Peter')
   })
 

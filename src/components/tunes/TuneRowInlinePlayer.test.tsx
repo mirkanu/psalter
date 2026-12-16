@@ -28,10 +28,17 @@ describe('hasTuneImages', () => {
 })
 
 describe('a recording that cannot play (#122, #32)', () => {
-  const DEAD = 'https://soundcloud.com/connorq/psalm-1-st-peter?si=98986aeb26264d1c9429e23554202320'
+  // Kingsfold: the track is gone and no recording of that tune exists.
+  const DEAD = 'https://soundcloud.com/connorq/psalm-22c-tune-kingsfold?si=d8f6db85ff814552ab4a716df7654223'
 
   it('does not open the recording tab for a recording that cannot play', () => {
     expect(initialPlayerTab({ soundcloudUrl: DEAD })).toBe('abc')
+  })
+
+  it('opens the recording tab for a recording of the same tune found on another account', () => {
+    expect(
+      initialPlayerTab({ soundcloudUrl: 'https://soundcloud.com/connorq/psalm-1-st-peter' }),
+    ).toBe('recording')
   })
 
   it('opens the recording tab for the live recording of the same tune', () => {

@@ -18,8 +18,15 @@ import { NotationRenderer } from '@/components/notation/NotationRenderer'
 const DEAD_WALLACE =
   'https://soundcloud.com/connorq/psalm-4-tune-wallace?si=821d619c683e4576ac5c676b4a527e0c'
 const LIVE_WALLACE = 'https://soundcloud.com/connorq/psalm-4-v8-tune-wallace-smv'
+// Kingsfold: the track is gone and the congregation has no recording of
+// that tune, so there is nothing to offer.
+const DEAD_KINGSFOLD =
+  'https://soundcloud.com/connorq/psalm-22c-tune-kingsfold?si=d8f6db85ff814552ab4a716df7654223'
+// St. Peter: the track is gone, but a recording of the same tune exists on
+// another account, so the player plays that one.
 const DEAD_ST_PETER =
   'https://soundcloud.com/connorq/psalm-1-st-peter?si=98986aeb26264d1c9429e23554202320'
+const LIVE_ST_PETER = 'https://soundcloud.com/scottishpsalmody/psalm-1-st-peter-1650-sp-cm'
 
 afterEach(() => {
   cleanup()
@@ -46,7 +53,7 @@ describe('PlayMiniBar — the recording it plays', () => {
     expect(src).not.toContain('psalm-4-tune-wallace?')
   })
 
-  it('offers nothing when the recording is gone and there is no replacement', () => {
+  it('plays a recording of the same tune found on another account', async () => {
     const { container } = render(
       <PlayMiniBar
         abc=""
@@ -57,6 +64,25 @@ describe('PlayMiniBar — the recording it plays', () => {
         onPlayingChange={() => {}}
         soundcloudUrl={DEAD_ST_PETER}
         tuneName="St. Peter"
+        forceSource="soundcloud"
+      />,
+    )
+    await waitFor(() => expect(container.querySelector('iframe')).not.toBeNull(), { timeout: 3000 })
+    const src = decodeURIComponent(container.querySelector('iframe')!.getAttribute('src') ?? '')
+    expect(src).toContain(LIVE_ST_PETER)
+  })
+
+  it('offers nothing when the recording is gone and there is no replacement', () => {
+    const { container } = render(
+      <PlayMiniBar
+        abc=""
+        mounted
+        visible
+        onCollapse={() => {}}
+        isPlaying={false}
+        onPlayingChange={() => {}}
+        soundcloudUrl={DEAD_KINGSFOLD}
+        tuneName="Kingsfold"
         forceSource="soundcloud"
       />,
     )
@@ -73,8 +99,8 @@ describe('PlayMiniBar — the recording it plays', () => {
         onCollapse={() => {}}
         isPlaying={false}
         onPlayingChange={() => {}}
-        soundcloudUrl={DEAD_ST_PETER}
-        tuneName="St. Peter"
+        soundcloudUrl={DEAD_KINGSFOLD}
+        tuneName="Kingsfold"
         melismaStatus="approved"
       />,
     )
@@ -118,7 +144,7 @@ describe('NotationRenderer — the legacy view embed', () => {
 
   it('opens no embed for a recording that cannot play', () => {
     const { container } = render(
-      <NotationRenderer {...base} viewMode="legacy" tuneName="St. Peter" soundcloudUrl={DEAD_ST_PETER} />,
+      <NotationRenderer {...base} viewMode="legacy" tuneName="Kingsfold" soundcloudUrl={DEAD_KINGSFOLD} />,
     )
     expect(container.querySelector('[data-legacy-soundcloud]')).toBeNull()
   })
