@@ -6,6 +6,7 @@ import { NotationRendererClient } from '@/components/notation/NotationRendererCl
 import { PsalmTopBarClient } from './PsalmTopBarClient'
 import { GlassBottomBar } from './GlassBottomBar'
 import { PlayMiniBarClient } from './PlayMiniBarClient'
+import { PlaybackHighlightProvider } from './playback-highlight-context'
 import { GearPopoverClient } from './GearPopoverClient'
 import { OnboardingTourClient } from './OnboardingTourClient'
 import { StanzaDotIndicator } from './StanzaDotIndicator'
@@ -1324,6 +1325,10 @@ export function SingingView({
   }, [])
 
   return (
+    // The channel between the staff the visitor reads and the player they
+    // hear — the player tells it which note is sounding, and it marks that
+    // note on the staff. See `singing/playback-highlight-context.tsx`.
+    <PlaybackHighlightProvider>
     <div data-singing-view className="relative">
       {showRotatePrompt && (
         // Layered on top rather than replacing the tree below — swapping out
@@ -1734,5 +1739,6 @@ export function SingingView({
         </div>
       </FullscreenOverlay>
     </div>
+    </PlaybackHighlightProvider>
   )
 }

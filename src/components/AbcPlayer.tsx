@@ -17,6 +17,8 @@ import {
 import { Play, Pause, RotateCcw, ChevronLeft, ChevronRight } from 'lucide-react'
 import { SOUNDFONT_URL } from '@/lib/abc-soundfont'
 import { useSwipeGesture } from '@/hooks/useSwipeGesture'
+import { collectNoteElements, setCurrentNote } from '@/lib/abc-highlight'
+import { usePlaybackHighlight } from '@/components/singing/playback-highlight-context'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -542,6 +544,13 @@ export default function AbcPlayer({
   const [audioReady, setAudioReady] = useState(false)
   const [audioError, setAudioError] = useState<string | null>(null)
 
+  // The sing view's player (`AbcAudioControls`) is a different component from
+  // this one: it plays the tune from its own off-screen rendering. It tells
+  // the channel which note is sounding; the channel marks it on the note
+  // heads this component registers below. Null wherever there is no channel
+  // (the study page, the tune listing rows) — nothing changes there.
+  const playbackHighlight = usePlaybackHighlight()
+
   const containerRef = useRef<HTMLDivElement>(null)
   // 260712-szw: static (never transformed) clipping viewport that wraps
   // containerRef — see the height-fit pass below for why this must be a
@@ -749,15 +758,12 @@ export default function AbcPlayer({
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (ev: any) => {
       // Clear prior highlight
-      if (lastHighlightedRef.current) {
-        for (const el of lastHighlightedRef.current) {
-          el.classList.remove('abcjs-current-note')
-        }
-        lastHighlightedRef.current = null
-      }
+      const previous = lastHighlightedRef.current ?? []
+      lastHighlightedRef.current = null
 
       if (!ev || !ev.elements) {
         // End of tune — stop playback and notify parent (D-21 chain)
+        setCurrentNote(previous, [])
         if (synthRef.current) {
           synthRef.current.stop()
         }
@@ -772,12 +778,11 @@ export default function AbcPlayer({
         if (!group) continue
         for (const node of group) {
           if (node && node.classList) {
-            node.classList.add('abcjs-current-note')
             highlighted.push(node)
           }
         }
       }
-      lastHighlightedRef.current = highlighted
+      lastHighlightedRef.current = setCurrentNote(previous, highlighted)
     },
     [onPlaybackComplete]
   )
@@ -794,9 +799,7 @@ export default function AbcPlayer({
     }
     // Clear highlights
     if (lastHighlightedRef.current) {
-      for (const el of lastHighlightedRef.current) {
-        el.classList.remove('abcjs-current-note')
-      }
+      setCurrentNote(lastHighlightedRef.current, [])
       lastHighlightedRef.current = null
     }
     setIsPlaying(false)
@@ -968,6 +971,10 @@ export default function AbcPlayer({
         paddingright: compact ? 0 : undefined,
       })
       visualObjRef.current = visualObjs?.[0] ?? null
+      // Tell the channel which note heads this staff drew, and in what order.
+      // The sing view's player plays the same notes in the same order, so the
+      // position of a note in that sequence is what identifies it here.
+      playbackHighlight?.registerNotes(collectNoteElements(el))
       // MOBILE-04 (revised): shrink the clef/key-signature/time-signature
       // glyph group on every row — including row 1 — and reflow the freed
       // space into the following notation/lyrics. Gated to the same
@@ -1320,7 +1327,7 @@ export default function AbcPlayer({
       setAudioError('Could not render notation.')
       visualObjRef.current = null
     }
-  }, [abc, transpose, bpm, scale, showOriginal, stopAudio, staffWidth, staffWidthFactor, compactSplitMobile, baseSize, rowDelta, meterPhraseCount])
+  }, [abc, transpose, bpm, scale, showOriginal, stopAudio, staffWidth, staffWidthFactor, compactSplitMobile, baseSize, rowDelta, meterPhraseCount, playbackHighlight])
 
   // ── Vertical redistribution of systems across slot height ────────────────
   // 2026-09-05 (full-width staff lines): user wants the staff bars to span
@@ -1668,9 +1675,7 @@ export default function AbcPlayer({
     }
     // Clear highlights
     if (lastHighlightedRef.current) {
-      for (const el of lastHighlightedRef.current) {
-        el.classList.remove('abcjs-current-note')
-      }
+      setCurrentNote(lastHighlightedRef.current, [])
       lastHighlightedRef.current = null
     }
     setIsPlaying(false)
