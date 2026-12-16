@@ -142,6 +142,25 @@ const RECORDING_URL_REPLACEMENTS: Record<string, RecordingReplacement> = {
     tune: 'Rimington',
     note: 'Psalm 117 to the same tune.',
   },
+  // 2026-12-16 (later): found by searching SoundCloud itself — the search
+  // page, not an account — after it became clear that the congregation has
+  // no SoundCloud account of its own and every link the site holds is to
+  // somebody else's upload. Each of these names the tune in its title.
+  'https://soundcloud.com/connorq/psalm-22c-tune-kingsfold': {
+    url: 'https://soundcloud.com/jdgoodwyne/psalm-110-kingsfold',
+    tune: 'Kingsfold',
+    note: 'Psalm 110 to the same tune — found by searching SoundCloud, not by account.',
+  },
+  'https://soundcloud.com/connorq/psalm-25-tune-trentham-bopfs': {
+    url: 'https://soundcloud.com/spoofus/psalm-45-lydias-tune-mp3',
+    tune: 'Trentham',
+    note: 'Psalm 45 to the same tune — the only recording of Trentham on SoundCloud.',
+  },
+  'https://soundcloud.com/piyapodder/amazing-grace': {
+    url: 'https://soundcloud.com/iain-borowicz/psalm-3-new-britain-cm',
+    tune: 'New Britain',
+    note: 'Psalm 3 to the same tune, in the metre the site uses for it.',
+  },
   // 2026-12-16: found by searching every SoundCloud account the site draws
   // on, not only the congregation's own (13 accounts, 1,662 tracks).
   'https://soundcloud.com/connorq/psalm-1-st-peter': {
@@ -188,25 +207,13 @@ interface UnusableRecording {
 }
 
 const UNUSABLE_RECORDING_URLS: Record<string, UnusableRecording> = {
-  'https://soundcloud.com/connorq/psalm-22c-tune-kingsfold': {
-    tune: 'Kingsfold',
-    reason: 'The track is gone, and the congregation has no recording of Kingsfold.',
-  },
   'https://soundcloud.com/connorq/psalm-112-tune-elrig': {
     tune: 'Elrig',
     reason: 'The track is gone, and the congregation has no recording of Elrig.',
   },
-  'https://soundcloud.com/connorq/psalm-25-tune-trentham-bopfs': {
-    tune: 'Trentham',
-    reason: 'The track is gone, and the congregation has no recording of Trentham.',
-  },
   'https://soundcloud.com/dallaschristianadultconcertchoir/the-sands-of-time-are-sinking': {
     tune: 'Rutherford',
     reason: "A different choir's recording of a different hymn.",
-  },
-  'https://soundcloud.com/piyapodder/amazing-grace': {
-    tune: 'New Britain',
-    reason: "A stranger's a cappella cover — the right tune, but not a psalm recording.",
   },
 }
 

@@ -50,11 +50,11 @@ describe('resolveRecordingUrl', () => {
 
   it('offers nothing for a dead recording with no replacement', () => {
     const resolution = resolveRecordingUrl(
-      'https://soundcloud.com/connorq/psalm-22c-tune-kingsfold?si=d8f6db85ff814552ab4a716df7654223',
+      'https://soundcloud.com/connorq/psalm-112-tune-elrig?si=57d1d0a87b334dc2bfa8bde267f10355',
     )
     expect(resolution.health).toBe('unusable')
     expect(resolution.url).toBeNull()
-    expect(resolution.tune).toBe('Kingsfold')
+    expect(resolution.tune).toBe('Elrig')
   })
 
   it('replaces a dead recording with one found on another account', () => {

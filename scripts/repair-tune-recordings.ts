@@ -44,8 +44,17 @@ async function main() {
     .orderBy(tunes.id)
 
   const byCanonical = new Map<string, { id: number; name: string }[]>()
+  const clearedByName = new Map<string, { id: number; name: string }[]>()
   for (const row of rows) {
-    if (!row.url) continue
+    if (!row.url) {
+      // A row whose link was cleared in an earlier run: it can still be
+      // given a recording that has since been found, so it is matched by
+      // its tune name.
+      const list = clearedByName.get(row.name) ?? []
+      list.push({ id: row.id, name: row.name })
+      clearedByName.set(row.name, list)
+      continue
+    }
     const key = canonicalRecordingUrl(row.url)
     const list = byCanonical.get(key) ?? []
     list.push({ id: row.id, name: row.name })
@@ -55,7 +64,13 @@ async function main() {
   const changes: { id: number; name: string; from: string; to: string | null; why: string }[] = []
 
   for (const r of replacements) {
-    for (const tune of byCanonical.get(r.deadUrl) ?? []) {
+    // The row either still holds the dead link, or its link was cleared in
+    // an earlier run and the recording has since been found.
+    const targets = [
+      ...(byCanonical.get(r.deadUrl) ?? []),
+      ...(clearedByName.get(r.tune) ?? []),
+    ]
+    for (const tune of targets) {
       changes.push({
         id: tune.id,
         name: tune.name,
@@ -68,6 +83,7 @@ async function main() {
 
   for (const u of unusable) {
     for (const tune of byCanonical.get(u.url) ?? []) {
+      void tune
       changes.push({
         id: tune.id,
         name: tune.name,
