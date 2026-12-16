@@ -36,8 +36,10 @@
 
 ## 5. Land it
 
-- [ ] 5.1 Commit on a branch named for issue #32, open a PR, merge it.
-- [ ] 5.2 Deploy to the preview and hand it to the operator for sign-off.
-- [ ] 5.3 Comment the outcome on issue #32.
+- [x] 5.1 Commit on a branch named for issue #32, open a PR, merge it.
+      (`feature/recording-catalogue` → PR #207, merged.)
+- [x] 5.2 Deploy to the preview and hand it to the operator for sign-off.
+      (Deployed and verified; the operator's sign-off is still to come.)
+- [x] 5.3 Comment the outcome on issue #32.
 - [ ] 5.4 Run the repair against production's database when the batch
-      deploys.
+      deploys. (Not yet: production waits for the operator's sign-off.)
