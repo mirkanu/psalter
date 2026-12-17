@@ -19,11 +19,14 @@
 
 - [x] 3.1 `npx tsc --noEmit` — no errors outside `*.test.*`/`*.spec.*`.
 - [x] 3.2 `npx vitest run` — the failure set unchanged.
-- [ ] 3.3 In a browser (preview, as an admin): a Minor post shows no body
+- [x] 3.3 In a browser (preview, as an admin): a Minor post shows no body
       until **Show more** is clicked.
 
 ## 4. Land it
 
-- [ ] 4.1 Commit on a branch, open a PR, merge it.
-- [ ] 4.2 Deploy to the preview and hand it to the operator for sign-off.
-- [ ] 4.3 Comment the outcome on the issue.
+- [x] 4.1 Commit on a branch, open a PR, merge it.
+      (`fix/minor-post-body-hidden` → PR #221, merged.)
+- [x] 4.2 Deploy to the preview and hand it to the operator for sign-off.
+      (Deployed and verified in a browser; the operator's sign-off is still
+      to come.)
+- [x] 4.3 Comment the outcome on issue #220, and close it.
