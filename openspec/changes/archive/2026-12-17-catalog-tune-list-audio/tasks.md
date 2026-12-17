@@ -40,6 +40,8 @@
 
 ## 5. Land it
 
-- [ ] 5.1 Commit on a branch, open a PR, merge it.
-- [ ] 5.2 Deploy to the preview and hand it to the operator for sign-off.
-- [ ] 5.3 Comment the outcome on the issue.
+- [x] 5.1 Commit on a branch, open a PR, merge it.
+      (`fix/tune-list-audio` → PR #210, merged.)
+- [x] 5.2 Deploy to the preview and hand it to the operator for sign-off.
+      (Deployed and verified; the operator's sign-off is still to come.)
+- [x] 5.3 Comment the outcome on issue #209, and close it.
