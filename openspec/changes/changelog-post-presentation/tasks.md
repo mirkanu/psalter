@@ -34,7 +34,7 @@
 
 - [x] 3.1 `npx tsc --noEmit` — unchanged from `master`.
 - [x] 3.2 `npx vitest run` — the failure set unchanged from `master`'s.
-- [ ] 3.3 In a browser (preview, as an admin): write a post in Markdown,
+- [x] 3.3 In a browser (preview, as an admin): write a post in Markdown,
       marked Minor, and see it folded; open it; edit both.
 
 ## 4. Land it
