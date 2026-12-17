@@ -33,6 +33,7 @@ function makeTuneRow(overrides: Partial<TuneRow> = {}): TuneRow {
     weightedHistoricalFrequency: 0,
     staffPages: [],
     solfegePages: [],
+    melismaStatus: null,
     ...overrides,
   }
 }

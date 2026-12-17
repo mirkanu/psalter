@@ -77,8 +77,33 @@ async function fetchAllTunesImpl() {
     },
   })
 
-  return rows
-    .filter((t) => !isPlaceholderTuneName(t.name))
+  const filtered = rows.filter((t) => !isPlaceholderTuneName(t.name))
+
+  // The tunes list offers a tune's digital audio only where the site's
+  // editorial rule allows it, and that rule needs the tune's melisma
+  // decision (see src/lib/audio-sources.ts). The alternate-tune query
+  // (`fetchTunesByMeter`) already carries it; this one did not, which is
+  // why the list was the one surface that played unapproved notation.
+  // Same semantics: the latest decision by createdAt, ignoring rows whose
+  // status is NULL.
+  const decisionRows = filtered.length
+    ? await db
+        .select({ tuneId: tuneMelismaDecisions.tuneId, status: tuneMelismaDecisions.status })
+        .from(tuneMelismaDecisions)
+        .where(
+          and(
+            inArray(tuneMelismaDecisions.tuneId, filtered.map((t) => t.id)),
+            isNotNull(tuneMelismaDecisions.status),
+          ),
+        )
+        .orderBy(desc(tuneMelismaDecisions.createdAt), desc(tuneMelismaDecisions.id))
+    : []
+  const statusByTune = new Map<number, MelismaStatus>()
+  for (const r of decisionRows) {
+    if (!statusByTune.has(r.tuneId)) statusByTune.set(r.tuneId, r.status as MelismaStatus) // desc order -> first = latest
+  }
+
+  return filtered
     .map((t) => ({
       id: t.id,
       name: t.name,
@@ -110,6 +135,7 @@ async function fetchAllTunesImpl() {
             .filter((id): id is number => id != null)
         ),
       ].sort((a, b) => a - b),
+      melismaStatus: statusByTune.get(t.id) ?? null,
     }))
     .sort((a, b) => b.recommendedPsalmIds.length - a.recommendedPsalmIds.length || a.name.localeCompare(b.name))
 }
