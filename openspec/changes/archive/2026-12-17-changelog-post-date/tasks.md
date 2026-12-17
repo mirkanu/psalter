@@ -38,6 +38,8 @@
 
 ## 6. Land it
 
-- [ ] 6.1 Commit on a branch, open a PR, merge it.
-- [ ] 6.2 Deploy to the preview and hand it to the operator for sign-off.
-- [ ] 6.3 Comment the outcome on the issue.
+- [x] 6.1 Commit on a branch, open a PR, merge it.
+      (`feature/changelog-post-date` → PR #213, merged.)
+- [x] 6.2 Deploy to the preview and hand it to the operator for sign-off.
+      (Deployed and verified; the operator's sign-off is still to come.)
+- [x] 6.3 Comment the outcome on issue #212, and close it.
