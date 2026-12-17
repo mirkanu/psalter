@@ -12,6 +12,7 @@ import { db } from '@/db'
 import { changelogPosts } from '@/db/schema'
 import { getAdminSessionOr401 } from '@/lib/admin-auth'
 import { broadcastToSubscribers } from '@/lib/changelog-broadcast'
+import { parseChangelogDate } from '@/lib/changelog-date'
 import { revalidatePath } from 'next/cache'
 
 export const dynamic = 'force-dynamic'
@@ -38,8 +39,20 @@ export async function POST(req: Request) {
   if (!body) return NextResponse.json({ error: 'body is required' }, { status: 400 })
   if (body.length > MAX_BODY) return NextResponse.json({ error: 'body too long' }, { status: 400 })
 
+  // The post's date is optional: without one, the post is dated the day it
+  // is written, which is what the column's default does. A date that is not
+  // a real day is refused, and nothing is written.
+  let postDate: Date | undefined
+  if (typeof raw.date === 'string' && raw.date.trim()) {
+    const parsed = parseChangelogDate(raw.date)
+    if ('error' in parsed) {
+      return NextResponse.json({ error: parsed.error }, { status: 400 })
+    }
+    postDate = parsed.date
+  }
+
   try {
-    await db.insert(changelogPosts).values({ title, body })
+    await db.insert(changelogPosts).values(postDate ? { title, body, createdAt: postDate } : { title, body })
   } catch (err) {
     console.error('[changelog] DB insert failed:', err)
     return NextResponse.json({ error: 'internal error' }, { status: 500 })

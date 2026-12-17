@@ -10,6 +10,8 @@ import { NextResponse } from 'next/server'
 import { getAdminSessionOr401 } from '@/lib/admin-auth'
 import { updateChangelogPost } from '@/db/queries/changelog'
 import { MAX_TITLE, MAX_BODY } from '../route'
+import { parseChangelogDate } from '@/lib/changelog-date'
+import { revalidatePath } from 'next/cache'
 
 export const dynamic = 'force-dynamic'
 
@@ -38,15 +40,34 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   if (!body) return NextResponse.json({ error: 'body is required' }, { status: 400 })
   if (body.length > MAX_BODY) return NextResponse.json({ error: 'body too long' }, { status: 400 })
 
+  // The date is optional: an edit that does not send one keeps the date the
+  // post has. A date that is not a real day is refused, and nothing is
+  // written.
+  let postDate: Date | undefined
+  if (typeof raw.date === 'string' && raw.date.trim()) {
+    const parsed = parseChangelogDate(raw.date)
+    if ('error' in parsed) {
+      return NextResponse.json({ error: parsed.error }, { status: 400 })
+    }
+    postDate = parsed.date
+  }
+
   let updated
   try {
-    updated = await updateChangelogPost(id, { title, body })
+    updated = await updateChangelogPost(id, { title, body, date: postDate })
   } catch (err) {
     console.error('[changelog] DB update failed:', err)
     return NextResponse.json({ error: 'internal error' }, { status: 500 })
   }
 
   if (!updated) return NextResponse.json({ error: 'post not found' }, { status: 404 })
+
+  // The homepage is an indefinite-ISR route that shows the latest post, and
+  // /changelog lists them all: an edited post — its title, its body, or now
+  // its date — has to reach both. The publish route has revalidated them
+  // since Issue #82 Phase 2; the edit route did not.
+  revalidatePath('/changelog')
+  revalidatePath('/')
 
   return NextResponse.json({ ok: true })
 }

@@ -37,7 +37,9 @@ afterEach(() => {
 })
 
 function stubFetch(status: number, body: unknown = { ok: true }) {
-  const fetchMock = vi.fn(async () => new Response(JSON.stringify(body), { status }))
+  const fetchMock = vi.fn(
+    async (_url: string, _init?: RequestInit) => new Response(JSON.stringify(body), { status }),
+  )
   vi.stubGlobal('fetch', fetchMock)
   return fetchMock
 }
@@ -119,7 +121,7 @@ describe('ChangelogPostCard', () => {
       expect(fetchMock).not.toHaveBeenCalled()
     })
 
-    it('Save changes PATCHes /api/changelog/{id} with { title, body } as JSON', async () => {
+    it('Save changes PATCHes /api/changelog/{id} with { title, body, date } as JSON', async () => {
       useSessionMock.mockReturnValue(ADMIN_SESSION)
       const fetchMock = stubFetch(200)
       const { container } = render(<ChangelogPostCard post={POST} />)
@@ -131,8 +133,23 @@ describe('ChangelogPostCard', () => {
       expect(fetchMock).toHaveBeenCalledWith('/api/changelog/1', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title: 'Updated title', body: 'Updated body' }),
+        body: JSON.stringify({ title: 'Updated title', body: 'Updated body', date: '2026-08-02' }),
       })
+    })
+
+    it('the edit form holds the post\'s date, and sends the date it is given', async () => {
+      useSessionMock.mockReturnValue(ADMIN_SESSION)
+      const fetchMock = stubFetch(200)
+      const { container } = render(<ChangelogPostCard post={POST} />)
+      fireEvent.click(container.querySelector('[data-changelog-post-edit-button]')!)
+      const dateInput = container.querySelector('input[type="date"]') as HTMLInputElement
+      expect(dateInput.value).toBe('2026-08-02')
+      fireEvent.change(dateInput, { target: { value: '2026-07-01' } })
+      fireEvent.submit(container.querySelector('form')!)
+      await vi.waitFor(() => expect(refreshMock).toHaveBeenCalledTimes(1))
+      const init = fetchMock.mock.calls[0][1]
+      const body = JSON.parse(String(init?.body))
+      expect(body.date).toBe('2026-07-01')
     })
 
     it('on 200 returns to the read view and calls router.refresh() exactly once', async () => {

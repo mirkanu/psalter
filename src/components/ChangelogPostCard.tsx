@@ -2,13 +2,13 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { format } from 'date-fns'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { authClient } from '@/lib/auth-client'
+import { changelogDateInputValue, formatChangelogDate } from '@/lib/changelog-date'
 import type { ChangelogPost } from '@/db/queries/changelog'
 
 interface ChangelogPostCardProps {
@@ -27,11 +27,15 @@ export function ChangelogPostCard({ post }: ChangelogPostCardProps) {
   const [isEditing, setIsEditing] = useState(false)
   const [title, setTitle] = useState(post.title)
   const [body, setBody] = useState(post.body)
+  // The post's date — a calendar day, in UTC, so it reads the same for
+  // every visitor.
+  const [date, setDate] = useState(() => changelogDateInputValue(post.createdAt))
   const [status, setStatus] = useState<'idle' | 'loading' | 'error'>('idle')
 
   function startEdit() {
     setTitle(post.title)
     setBody(post.body)
+    setDate(changelogDateInputValue(post.createdAt))
     setStatus('idle')
     setIsEditing(true)
   }
@@ -39,6 +43,7 @@ export function ChangelogPostCard({ post }: ChangelogPostCardProps) {
   function cancelEdit() {
     setTitle(post.title)
     setBody(post.body)
+    setDate(changelogDateInputValue(post.createdAt))
     setStatus('idle')
     setIsEditing(false)
   }
@@ -50,7 +55,7 @@ export function ChangelogPostCard({ post }: ChangelogPostCardProps) {
       const res = await fetch(`/api/changelog/${post.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title, body }),
+        body: JSON.stringify({ title, body, date }),
       })
       if (!res.ok) throw new Error('server error')
       setStatus('idle')
@@ -89,6 +94,18 @@ export function ChangelogPostCard({ post }: ChangelogPostCardProps) {
               value={body}
               onChange={(e) => setBody(e.target.value)}
             />
+            <div className="flex flex-col gap-1">
+              <label htmlFor={`changelog-post-date-${post.id}`} className="text-sm text-muted-foreground">
+                Post date
+              </label>
+              <Input
+                id={`changelog-post-date-${post.id}`}
+                type="date"
+                aria-label="Post date"
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+              />
+            </div>
             {status === 'error' && (
               <p className="text-sm text-destructive">Couldn&apos;t save — please try again.</p>
             )}
@@ -115,7 +132,7 @@ export function ChangelogPostCard({ post }: ChangelogPostCardProps) {
             className="text-sm text-muted-foreground"
             dateTime={post.createdAt.toISOString()}
           >
-            {format(post.createdAt, 'd MMMM yyyy')}
+            {formatChangelogDate(post.createdAt)}
           </time>
         </div>
         {isAdmin && (
