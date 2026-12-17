@@ -39,6 +39,9 @@
 
 ## 4. Land it
 
-- [ ] 4.1 Commit on a branch, open a PR, merge it.
-- [ ] 4.2 Deploy to the preview and hand it to the operator for sign-off.
-- [ ] 4.3 Comment the outcome on the issue.
+- [x] 4.1 Commit on a branch, open a PR, merge it.
+      (`feature/changelog-post-presentation` → PR #216, merged.)
+- [x] 4.2 Deploy to the preview and hand it to the operator for sign-off.
+      (Deployed and verified in a browser; the operator's sign-off is still
+      to come.)
+- [x] 4.3 Comment the outcome on issue #215, and close it.
