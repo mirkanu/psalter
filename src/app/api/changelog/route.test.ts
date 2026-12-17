@@ -15,6 +15,11 @@ vi.mock('next/cache', () => ({ revalidatePath: revalidateMock }))
 vi.mock('@/db', () => ({ db: { insert: insertMock } }))
 vi.mock('@/lib/admin-auth', () => ({ getAdminSessionOr401: authMock }))
 vi.mock('@/lib/changelog-broadcast', () => ({ broadcastToSubscribers: broadcastMock }))
+// The category column is added on demand; the statement is asserted
+// elsewhere, and a unit test has no business touching the database.
+vi.mock('@/lib/changelog-schema', () => ({
+  ensureChangelogCategoryColumn: async () => undefined,
+}))
 
 import * as routeModule from './route'
 import { POST } from './route'
@@ -79,7 +84,7 @@ describe('POST /api/changelog', () => {
     await POST(req({ title: '  Title  ', body: '  Body  ' }))
     expect(insertMock).toHaveBeenCalledTimes(1)
     expect(valuesMock).toHaveBeenCalledTimes(1)
-    expect(valuesMock).toHaveBeenCalledWith({ title: 'Title', body: 'Body' })
+    expect(valuesMock).toHaveBeenCalledWith({ title: 'Title', body: 'Body', category: 'major' })
   })
 
   it('calls broadcastToSubscribers exactly once with { title, body } after a successful insert', async () => {
@@ -94,13 +99,14 @@ describe('POST /api/changelog', () => {
     expect(valuesMock).toHaveBeenCalledWith({
       title: 'Title',
       body: 'Body',
+      category: 'major',
       createdAt: new Date('2026-12-16T00:00:00.000Z'),
     })
   })
 
   it('leaves the date to the database when none is given', async () => {
     await POST(req({ title: 'Title', body: 'Body' }))
-    expect(valuesMock).toHaveBeenCalledWith({ title: 'Title', body: 'Body' })
+    expect(valuesMock).toHaveBeenCalledWith({ title: 'Title', body: 'Body', category: 'major' })
   })
 
   it('returns 400 with no insert/broadcast for a date that is not a day', async () => {
@@ -121,6 +127,32 @@ describe('POST /api/changelog', () => {
     await POST(req({ title: 'Title', body: 'Body' }))
     expect(revalidateMock).toHaveBeenCalledWith('/changelog')
     expect(revalidateMock).toHaveBeenCalledWith('/')
+  })
+
+  it("writes the post's mark when one is given", async () => {
+    await POST(req({ title: 'Title', body: 'Body', category: 'minor' }))
+    expect(valuesMock).toHaveBeenCalledWith({
+      title: 'Title',
+      body: 'Body',
+      category: 'minor',
+    })
+  })
+
+  it('marks a post Major when no mark is given', async () => {
+    await POST(req({ title: 'Title', body: 'Body' }))
+    expect(valuesMock).toHaveBeenCalledWith({
+      title: 'Title',
+      body: 'Body',
+      category: 'major',
+    })
+  })
+
+  it('returns 400 with no insert/broadcast for a mark that is neither Major nor Minor', async () => {
+    const res = await POST(req({ title: 'Title', body: 'Body', category: 'urgent' }))
+    expect(res.status).toBe(400)
+    expect(insertMock).not.toHaveBeenCalled()
+    await flush()
+    expect(broadcastMock).not.toHaveBeenCalled()
   })
 
   it('returns 400 with no insert/broadcast for a missing/blank title', async () => {

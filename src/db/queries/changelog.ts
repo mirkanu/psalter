@@ -1,18 +1,54 @@
-import { eq } from "drizzle-orm"
+import { eq, sql } from "drizzle-orm"
 import { db } from "@/db"
 import { changelogPosts } from "@/db/schema"
+import { ensureChangelogCategoryColumn } from "@/lib/changelog-schema"
+
+/** A changelog post, as the site reads it. */
+export type ChangelogPost = {
+  id: number
+  title: string
+  body: string
+  createdAt: Date
+  category: string
+}
 
 /**
  * All changelog posts, newest first. There is no draft state in Phase 9 —
  * every row in changelog_posts is published, so createdAt is the publish date.
+ *
+ * The category column is added on demand, because the deploy path does not
+ * push the schema. If it still cannot be read — the database user may have
+ * no right to ALTER the table — the posts are read without it and every one
+ * of them is treated as Major, which is the safe default: the description is
+ * shown in full.
  */
-export async function fetchPublishedPosts() {
-  return db.query.changelogPosts.findMany({
-    orderBy: (p, { desc }) => [desc(p.createdAt)],
-  })
+export async function fetchPublishedPosts(): Promise<ChangelogPost[]> {
+  await ensureChangelogCategoryColumn(db as never)
+  try {
+    const posts = await db.query.changelogPosts.findMany({
+      orderBy: (p, { desc }) => [desc(p.createdAt)],
+    })
+    return posts
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err)
+    console.error('[changelog] the category column could not be read:', message)
+    const rows = (await db.execute(
+      sql`select id, title, body, created_at from changelog_posts order by created_at desc`,
+    )) as unknown as Array<{
+      id: number
+      title: string
+      body: string
+      created_at: Date
+    }>
+    return rows.map((row) => ({
+      id: row.id,
+      title: row.title,
+      body: row.body,
+      createdAt: row.created_at,
+      category: 'major',
+    }))
+  }
 }
-
-export type ChangelogPost = Awaited<ReturnType<typeof fetchPublishedPosts>>[number]
 
 /**
  * Edits an existing post's title/body in place, and — when a date is given —
@@ -26,12 +62,21 @@ export type ChangelogPost = Awaited<ReturnType<typeof fetchPublishedPosts>>[numb
  */
 export async function updateChangelogPost(
   id: number,
-  values: { title: string; body: string; date?: Date | undefined },
+  values: {
+    title: string
+    body: string
+    date?: Date | undefined
+    category?: 'major' | 'minor' | undefined
+  },
 ) {
-  const { date, ...rest } = values
+  const { date, category, ...rest } = values
   const [updated] = await db
     .update(changelogPosts)
-    .set(date ? { ...rest, createdAt: date } : rest)
+    .set({
+      ...rest,
+      ...(date ? { createdAt: date } : {}),
+      ...(category ? { category } : {}),
+    })
     .where(eq(changelogPosts.id, id))
     .returning()
   return updated ?? null

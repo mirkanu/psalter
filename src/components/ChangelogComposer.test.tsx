@@ -69,7 +69,7 @@ describe('ChangelogComposer', () => {
     expect(scope.getByRole('button', { name: 'Publish post' })).not.toBeNull()
   })
 
-  it('submitting POSTs /api/changelog with { title, body, date } as JSON', async () => {
+  it('submitting POSTs /api/changelog with { title, body, date, category } as JSON', async () => {
     useSessionMock.mockReturnValue(ADMIN_SESSION)
     const fetchMock = stubFetch(200)
     const { container } = render(<ChangelogComposer />)
@@ -81,8 +81,15 @@ describe('ChangelogComposer', () => {
     expect(fetchMock).toHaveBeenCalledWith('/api/changelog', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ title: 'Title', body: 'Body text', date: today }),
+      body: JSON.stringify({ title: 'Title', body: 'Body text', date: today, category: 'major' }),
     })
+  })
+
+  it('offers the choice of mark, and says which syntax the body takes', () => {
+    useSessionMock.mockReturnValue(ADMIN_SESSION)
+    const { container } = render(<ChangelogComposer />)
+    expect(container.querySelector('[aria-label="Post type"]')).not.toBeNull()
+    expect(container.textContent).toContain('Markdown is supported')
   })
 
   it('offers a date field, and sends the date it is given', async () => {

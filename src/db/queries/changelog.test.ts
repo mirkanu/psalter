@@ -3,6 +3,7 @@ import { db } from '@/db'
 import { changelogPosts } from '@/db/schema'
 import { like } from 'drizzle-orm'
 import { fetchPublishedPosts } from './changelog'
+import { ensureChangelogCategoryColumn } from '@/lib/changelog-schema'
 
 const PREFIX = 'TEST-CHLG-'
 
@@ -12,6 +13,9 @@ async function cleanup() {
 
 describe('fetchPublishedPosts', () => {
   beforeAll(async () => {
+    // The category column is added on demand; this is the same statement the
+    // application runs.
+    await ensureChangelogCategoryColumn(db as never)
     await cleanup()
     await db.insert(changelogPosts).values([
       { title: `${PREFIX}oldest`, body: 'a', createdAt: new Date('2026-01-01T00:00:00Z') },

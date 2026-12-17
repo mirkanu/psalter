@@ -11,6 +11,9 @@ import { getAdminSessionOr401 } from '@/lib/admin-auth'
 import { updateChangelogPost } from '@/db/queries/changelog'
 import { MAX_TITLE, MAX_BODY } from '../route'
 import { parseChangelogDate } from '@/lib/changelog-date'
+import { parseChangelogCategory } from '@/lib/changelog-category'
+import { ensureChangelogCategoryColumn } from '@/lib/changelog-schema'
+import { db } from '@/db'
 import { revalidatePath } from 'next/cache'
 
 export const dynamic = 'force-dynamic'
@@ -52,9 +55,22 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     postDate = parsed.date
   }
 
+  // The mark: a value that is neither Major nor Minor is refused, and an
+  // edit without one leaves the post's mark as it is.
+  let category: 'major' | 'minor' | undefined
+  if (typeof raw.category === 'string' && raw.category.trim()) {
+    const parsed = parseChangelogCategory(raw.category)
+    if (!parsed) {
+      return NextResponse.json({ error: 'category must be major or minor' }, { status: 400 })
+    }
+    category = parsed
+  }
+
   let updated
   try {
-    updated = await updateChangelogPost(id, { title, body, date: postDate })
+    // The column is added on demand: the deploy path does not push the schema.
+    await ensureChangelogCategoryColumn(db as never)
+    updated = await updateChangelogPost(id, { title, body, date: postDate, category })
   } catch (err) {
     console.error('[changelog] DB update failed:', err)
     return NextResponse.json({ error: 'internal error' }, { status: 500 })
