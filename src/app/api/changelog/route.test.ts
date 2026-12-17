@@ -1,13 +1,17 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { NextResponse } from 'next/server'
 
-const { authMock, insertMock, valuesMock, broadcastMock } = vi.hoisted(() => {
+const { authMock, insertMock, valuesMock, broadcastMock, revalidateMock } = vi.hoisted(() => {
   const authMock = vi.fn(async () => ({ session: { user: { id: 'u1', role: 'admin' } }, res: null }))
   const valuesMock = vi.fn(async (_v: unknown) => undefined)
   const insertMock = vi.fn(() => ({ values: valuesMock }))
   const broadcastMock = vi.fn(async (_p: unknown) => ({ sent: 0, failed: 0 }))
-  return { authMock, insertMock, valuesMock, broadcastMock }
+  // revalidatePath needs a request scope, which a unit test has no business
+  // having; the calls are asserted instead of executed.
+  const revalidateMock = vi.fn()
+  return { authMock, insertMock, valuesMock, broadcastMock, revalidateMock }
 })
+vi.mock('next/cache', () => ({ revalidatePath: revalidateMock }))
 vi.mock('@/db', () => ({ db: { insert: insertMock } }))
 vi.mock('@/lib/admin-auth', () => ({ getAdminSessionOr401: authMock }))
 vi.mock('@/lib/changelog-broadcast', () => ({ broadcastToSubscribers: broadcastMock }))
@@ -34,6 +38,7 @@ describe('POST /api/changelog', () => {
     insertMock.mockClear()
     valuesMock.mockClear()
     broadcastMock.mockClear()
+    revalidateMock.mockClear()
     authMock.mockImplementation(async () => ({ session: { user: { id: 'u1', role: 'admin' } }, res: null }))
     valuesMock.mockImplementation(async () => undefined)
     broadcastMock.mockImplementation(async () => ({ sent: 0, failed: 0 }))
@@ -82,6 +87,40 @@ describe('POST /api/changelog', () => {
     await flush()
     expect(broadcastMock).toHaveBeenCalledTimes(1)
     expect(broadcastMock).toHaveBeenCalledWith({ title: 'Title', body: 'Body' })
+  })
+
+  it("writes the post's date when one is given", async () => {
+    await POST(req({ title: 'Title', body: 'Body', date: '2026-12-16' }))
+    expect(valuesMock).toHaveBeenCalledWith({
+      title: 'Title',
+      body: 'Body',
+      createdAt: new Date('2026-12-16T00:00:00.000Z'),
+    })
+  })
+
+  it('leaves the date to the database when none is given', async () => {
+    await POST(req({ title: 'Title', body: 'Body' }))
+    expect(valuesMock).toHaveBeenCalledWith({ title: 'Title', body: 'Body' })
+  })
+
+  it('returns 400 with no insert/broadcast for a date that is not a day', async () => {
+    const res = await POST(req({ title: 'Title', body: 'Body', date: 'the 16th' }))
+    expect(res.status).toBe(400)
+    expect(insertMock).not.toHaveBeenCalled()
+    await flush()
+    expect(broadcastMock).not.toHaveBeenCalled()
+  })
+
+  it('returns 400 with no insert/broadcast for a day that does not exist', async () => {
+    const res = await POST(req({ title: 'Title', body: 'Body', date: '2026-02-30' }))
+    expect(res.status).toBe(400)
+    expect(insertMock).not.toHaveBeenCalled()
+  })
+
+  it('revalidates the changelog and the homepage', async () => {
+    await POST(req({ title: 'Title', body: 'Body' }))
+    expect(revalidateMock).toHaveBeenCalledWith('/changelog')
+    expect(revalidateMock).toHaveBeenCalledWith('/')
   })
 
   it('returns 400 with no insert/broadcast for a missing/blank title', async () => {

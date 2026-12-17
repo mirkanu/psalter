@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { authClient } from '@/lib/auth-client'
+import { todayChangelogDateValue } from '@/lib/changelog-date'
 
 /**
  * Admin-only inline post composer (CHLG-02).
@@ -26,6 +27,10 @@ export function ChangelogComposer() {
   const [status, setStatus] = useState<'idle' | 'loading' | 'error'>('idle')
   const [title, setTitle] = useState('')
   const [body, setBody] = useState('')
+  // The post's date — a calendar day, which the admin may change. It starts
+  // as today, so a post about something that happened today is one field
+  // left alone; clearing it dates the post the day it is written.
+  const [date, setDate] = useState(() => todayChangelogDateValue())
 
   if (isPending) return null
   if (!session || session.user?.role !== 'admin') return null
@@ -37,11 +42,12 @@ export function ChangelogComposer() {
       const res = await fetch('/api/changelog', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title, body }),
+        body: JSON.stringify({ title, body, date }),
       })
       if (!res.ok) throw new Error('server error')
       setTitle('')
       setBody('')
+      setDate(todayChangelogDateValue())
       setStatus('idle')
       router.refresh()
     } catch (err) {
@@ -76,6 +82,18 @@ export function ChangelogComposer() {
             value={body}
             onChange={(e) => setBody(e.target.value)}
           />
+          <div className="flex flex-col gap-1">
+            <label htmlFor="changelog-post-date" className="text-sm text-muted-foreground">
+              Post date
+            </label>
+            <Input
+              id="changelog-post-date"
+              type="date"
+              aria-label="Post date"
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+            />
+          </div>
           {status === 'error' && (
             <p className="text-sm text-destructive">Couldn&apos;t publish — please try again.</p>
           )}

@@ -14,6 +14,10 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: refreshMock }) 
 
 import { render, fireEvent, within, cleanup } from '@testing-library/react'
 import { ChangelogComposer } from './ChangelogComposer'
+import { todayChangelogDateValue } from '@/lib/changelog-date'
+
+/** The composer's date field starts as today (in UTC, the zone it is stored in). */
+const today = todayChangelogDateValue()
 
 const ADMIN_SESSION = { data: { user: { id: 'u1', role: 'admin' } }, isPending: false }
 const USER_SESSION = { data: { user: { id: 'u2', role: 'user' } }, isPending: false }
@@ -30,7 +34,9 @@ afterEach(() => {
 })
 
 function stubFetch(status: number, body: unknown = { ok: true }) {
-  const fetchMock = vi.fn(async () => new Response(JSON.stringify(body), { status }))
+  const fetchMock = vi.fn(
+    async (_url: string, _init?: RequestInit) => new Response(JSON.stringify(body), { status }),
+  )
   vi.stubGlobal('fetch', fetchMock)
   return fetchMock
 }
@@ -63,7 +69,7 @@ describe('ChangelogComposer', () => {
     expect(scope.getByRole('button', { name: 'Publish post' })).not.toBeNull()
   })
 
-  it('submitting POSTs /api/changelog with { title, body } as JSON', async () => {
+  it('submitting POSTs /api/changelog with { title, body, date } as JSON', async () => {
     useSessionMock.mockReturnValue(ADMIN_SESSION)
     const fetchMock = stubFetch(200)
     const { container } = render(<ChangelogComposer />)
@@ -75,8 +81,25 @@ describe('ChangelogComposer', () => {
     expect(fetchMock).toHaveBeenCalledWith('/api/changelog', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ title: 'Title', body: 'Body text' }),
+      body: JSON.stringify({ title: 'Title', body: 'Body text', date: today }),
     })
+  })
+
+  it('offers a date field, and sends the date it is given', async () => {
+    useSessionMock.mockReturnValue(ADMIN_SESSION)
+    const fetchMock = stubFetch(200)
+    const { container } = render(<ChangelogComposer />)
+    const scope = within(container)
+    const dateInput = container.querySelector('input[type="date"]') as HTMLInputElement
+    expect(dateInput).not.toBeNull()
+    fireEvent.change(scope.getByPlaceholderText('Post title'), { target: { value: 'Title' } })
+    fireEvent.change(container.querySelector('textarea')!, { target: { value: 'Body text' } })
+    fireEvent.change(dateInput, { target: { value: '2026-07-01' } })
+    fireEvent.submit(container.querySelector('form')!)
+    await vi.waitFor(() => expect(refreshMock).toHaveBeenCalledTimes(1))
+    const init = fetchMock.mock.calls[0][1]
+    const body = JSON.parse(String(init?.body))
+    expect(body.date).toBe('2026-07-01')
   })
 
   it('on 200 clears the fields and calls router.refresh() exactly once', async () => {

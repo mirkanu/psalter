@@ -15,14 +15,23 @@ export async function fetchPublishedPosts() {
 export type ChangelogPost = Awaited<ReturnType<typeof fetchPublishedPosts>>[number]
 
 /**
- * Edits an existing post's title/body in place. Does not touch createdAt (so the post
- * keeps its original position in the reverse-chronological list) and does not re-trigger
- * the subscriber broadcast — editing a typo shouldn't re-email everyone.
+ * Edits an existing post's title/body in place, and — when a date is given —
+ * its date. The date is the post's publish date (`createdAt`), so a post
+ * whose date is changed moves to where that date belongs in the
+ * reverse-chronological list; an edit without a date keeps the post where it
+ * is.
+ *
+ * Does not re-trigger the subscriber broadcast — editing a typo shouldn't
+ * re-email everyone.
  */
-export async function updateChangelogPost(id: number, values: { title: string; body: string }) {
+export async function updateChangelogPost(
+  id: number,
+  values: { title: string; body: string; date?: Date | undefined },
+) {
+  const { date, ...rest } = values
   const [updated] = await db
     .update(changelogPosts)
-    .set(values)
+    .set(date ? { ...rest, createdAt: date } : rest)
     .where(eq(changelogPosts.id, id))
     .returning()
   return updated ?? null
