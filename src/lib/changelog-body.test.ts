@@ -1,45 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import {
-  firstBodyParagraph,
-  isSingleParagraphBody,
-  markdownToPlainText,
-} from './changelog-body'
-
-describe('firstBodyParagraph', () => {
-  it('returns the first paragraph of a body', () => {
-    expect(firstBodyParagraph('First para.\n\nSecond para.')).toBe('First para.')
-  })
-
-  it('returns the whole body when it is one paragraph', () => {
-    expect(firstBodyParagraph('Only para.')).toBe('Only para.')
-  })
-
-  it('tolerates whitespace around the blank line', () => {
-    expect(firstBodyParagraph('First.\n  \nSecond.')).toBe('First.')
-  })
-
-  it('returns an empty string for an empty body', () => {
-    expect(firstBodyParagraph('   ')).toBe('')
-  })
-
-  it('keeps the Markdown of the first paragraph whole', () => {
-    expect(firstBodyParagraph('**bold** first.\n\nSecond.')).toBe('**bold** first.')
-  })
-})
-
-describe('isSingleParagraphBody', () => {
-  it('is true for a one-paragraph body', () => {
-    expect(isSingleParagraphBody('Only para.')).toBe(true)
-  })
-
-  it('is false for a body with more than one paragraph', () => {
-    expect(isSingleParagraphBody('First.\n\nSecond.')).toBe(false)
-  })
-
-  it('is true for an empty body', () => {
-    expect(isSingleParagraphBody('')).toBe(true)
-  })
-})
+import { markdownToPlainText } from './changelog-body'
 
 describe('markdownToPlainText', () => {
   it('removes the emphasis markers and keeps the words', () => {

@@ -1,33 +1,13 @@
 /**
- * changelog-body — the parts of a post's body the site needs outside the
- * renderer.
+ * changelog-body — the body of a post, for the places that need it as
+ * something other than Markdown.
  *
- * The body is Markdown. Two things are wanted from it elsewhere: the first
- * paragraph, for the teaser a folded (Minor) post shows, and whether the
- * body is one paragraph — in which case there is nothing to fold.
- *
- * A Markdown paragraph is a block of text separated from the next by a
- * blank line, so the split is on blank lines. The block is returned whole:
- * it is clamped by CSS rather than cut in the text, so that the Markdown is
- * never truncated mid-syntax (a link cut in half is not a link).
+ * The site renders a post's body as Markdown. The subscriber email cannot
+ * — so the body is reduced to plain text before it is sent: emphasis
+ * loses its markers, a link becomes "text (url)", and the words are
+ * untouched. It is a reduction, not a parser: anything the rules do not
+ * recognise is left exactly as it was written.
  */
-
-/** The first paragraph of a Markdown body, or the whole body if it has one. */
-export function firstBodyParagraph(body: string): string {
-  const trimmed = body.trim()
-  if (!trimmed) return ''
-  const [first] = trimmed.split(/\n\s*\n/)
-  return (first ?? trimmed).trim()
-}
-
-/**
- * Whether a body is a single paragraph — and so has nothing to fold away.
- */
-export function isSingleParagraphBody(body: string): boolean {
-  const trimmed = body.trim()
-  if (!trimmed) return true
-  return firstBodyParagraph(trimmed) === trimmed
-}
 
 /**
  * The body as plain text, for the email.

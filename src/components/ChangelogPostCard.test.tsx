@@ -85,11 +85,12 @@ describe('ChangelogPostCard', () => {
   })
 
   describe('a post marked Minor', () => {
-    it('folds the description away, showing the first paragraph as a teaser', () => {
+    it('shows none of the description until the visitor opens it', () => {
       const { container } = render(<ChangelogPostCard post={MINOR_POST} />)
-      const body = container.querySelector('.changelog-markdown')
-      expect(body?.textContent).toContain('The first paragraph.')
-      expect(body?.textContent).not.toContain('The second paragraph.')
+      // Not a teaser: none of the body is rendered at all.
+      expect(container.querySelector('.changelog-markdown')).toBeNull()
+      expect(container.textContent).not.toContain('The first paragraph.')
+      expect(container.textContent).not.toContain('The second paragraph.')
       expect(container.querySelector('[data-changelog-show-more]')).not.toBeNull()
     })
 
@@ -105,19 +106,19 @@ describe('ChangelogPostCard', () => {
       const { container } = render(<ChangelogPostCard post={MINOR_POST} />)
       fireEvent.click(container.querySelector('[data-changelog-show-more]')!)
       fireEvent.click(container.querySelector('[data-changelog-show-less]')!)
-      const body = container.querySelector('.changelog-markdown')
-      expect(body?.textContent).not.toContain('The second paragraph.')
+      expect(container.querySelector('.changelog-markdown')).toBeNull()
+      expect(container.textContent).not.toContain('The second paragraph.')
       expect(container.querySelector('[data-changelog-show-more]')).not.toBeNull()
     })
 
-    it('shows a one-paragraph description in full, with nothing to open', () => {
+    it('shows none of a one-paragraph description either, and offers to open it', () => {
       const oneParagraph: ChangelogPost = {
         ...MINOR_POST,
         body: 'Only one paragraph here.',
       }
       const { container } = render(<ChangelogPostCard post={oneParagraph} />)
-      expect(container.textContent).toContain('Only one paragraph here.')
-      expect(container.querySelector('[data-changelog-show-more]')).toBeNull()
+      expect(container.textContent).not.toContain('Only one paragraph here.')
+      expect(container.querySelector('[data-changelog-show-more]')).not.toBeNull()
     })
   })
 

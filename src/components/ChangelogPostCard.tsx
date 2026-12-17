@@ -9,7 +9,6 @@ import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { authClient } from '@/lib/auth-client'
 import { changelogDateInputValue, formatChangelogDate } from '@/lib/changelog-date'
-import { firstBodyParagraph, isSingleParagraphBody } from '@/lib/changelog-body'
 import {
   DEFAULT_CHANGELOG_CATEGORY,
   parseChangelogCategory,
@@ -52,8 +51,6 @@ export function ChangelogPostCard({ post }: ChangelogPostCardProps) {
   // before it is saved.
   const savedCategory = parseChangelogCategory(post.category) ?? DEFAULT_CHANGELOG_CATEGORY
   const isMinor = savedCategory === 'minor'
-  // A Minor post with one paragraph has nothing to fold.
-  const foldable = isMinor && !isSingleParagraphBody(post.body)
 
   function startEdit() {
     setTitle(post.title)
@@ -217,28 +214,23 @@ export function ChangelogPostCard({ post }: ChangelogPostCardProps) {
         )}
       </CardHeader>
       <CardContent>
-        {foldable && !expanded ? (
-          <>
-            {/* The teaser is the first paragraph, rendered as Markdown and
-                clamped by CSS — so the Markdown is never cut mid-syntax. */}
-            <div className="line-clamp-2">
-              <ChangelogMarkdown body={firstBodyParagraph(post.body)} />
-            </div>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="mt-1 px-0 text-primary hover:bg-transparent hover:underline"
-              onClick={() => setExpanded(true)}
-              data-changelog-show-more
-            >
-              Show more
-            </Button>
-          </>
+        {isMinor && !expanded ? (
+          /* A Minor post shows none of its body until the visitor asks for
+             it — not a teaser. The button is the whole of the folded view. */
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="px-0 text-primary hover:bg-transparent hover:underline"
+            onClick={() => setExpanded(true)}
+            data-changelog-show-more
+          >
+            Show more
+          </Button>
         ) : (
           <>
             <ChangelogMarkdown body={post.body} />
-            {foldable && (
+            {isMinor && (
               <Button
                 type="button"
                 variant="ghost"
