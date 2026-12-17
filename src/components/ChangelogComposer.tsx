@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { authClient } from '@/lib/auth-client'
+import { ChangelogMarkdown } from '@/components/changelog/ChangelogMarkdown'
 import { todayChangelogDateValue } from '@/lib/changelog-date'
 import {
   DEFAULT_CHANGELOG_CATEGORY,
@@ -39,6 +40,10 @@ export function ChangelogComposer() {
   // behind a "Show more". Major is the default, because a folded
   // description might hide something.
   const [category, setCategory] = useState<ChangelogCategory>(DEFAULT_CHANGELOG_CATEGORY)
+  // Whether the body is being written or read. The preview renders the
+  // Markdown exactly as a visitor would see it, so what is written and what
+  // is published can be compared side by side.
+  const [preview, setPreview] = useState(false)
 
   if (isPending) return null
   if (!session || session.user?.role !== 'admin') return null
@@ -82,18 +87,50 @@ export function ChangelogComposer() {
             value={title}
             onChange={(e) => setTitle(e.target.value)}
           />
-          <Textarea
-            required
-            rows={6}
-            placeholder="What changed?"
-            aria-label="Post body"
-            className="resize-none"
-            value={body}
-            onChange={(e) => setBody(e.target.value)}
-          />
+          <div className="flex flex-col gap-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-sm text-muted-foreground">Post body</span>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="px-2 text-primary hover:bg-transparent hover:underline"
+                aria-pressed={preview}
+                data-changelog-preview-toggle
+                onClick={() => setPreview((v) => !v)}
+              >
+                {preview ? 'Write' : 'Preview'}
+              </Button>
+            </div>
+            {preview ? (
+              <div
+                className="rounded-lg border border-input p-3 min-h-24"
+                data-changelog-preview
+              >
+                {body.trim() ? (
+                  <ChangelogMarkdown body={body} />
+                ) : (
+                  <p className="text-sm text-muted-foreground">
+                    Nothing to preview yet — write something first.
+                  </p>
+                )}
+              </div>
+            ) : (
+              <Textarea
+                required
+                rows={6}
+                placeholder="What changed?"
+                aria-label="Post body"
+                className="resize-none"
+                value={body}
+                onChange={(e) => setBody(e.target.value)}
+              />
+            )}
+          </div>
           <p className="text-xs text-muted-foreground">
             Markdown is supported: **bold**, _italic_, [a link](https://example.org),
-            - a list, and `code`. Line breaks are kept as written.
+            - a list, and `code`. Line breaks are kept as written. Use
+            &quot;Preview&quot; to see it as a visitor will.
           </p>
           <div className="flex flex-col gap-1">
             <label htmlFor="changelog-post-category" className="text-sm text-muted-foreground">
