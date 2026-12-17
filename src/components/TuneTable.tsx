@@ -46,6 +46,16 @@ export interface TuneRow {
   /** Filesystem-derived score images (src/lib/tune-jpg-urls.ts). DB columns are NULL for all tunes. */
   staffPages: string[]
   solfegePages: string[]
+  /**
+   * The tune's latest explicit melisma decision ('approved' or
+   * 'not_approved'); null when it has no decision row.
+   *
+   * It gates the digital (ABC) audio source: the site's rule is explicit
+   * approval only, so a tune whose notation is not approved offers its
+   * scanned score sheet, not its digital notation — see
+   * `src/lib/audio-sources.ts`.
+   */
+  melismaStatus: string | null
 }
 
 interface TuneTableProps {

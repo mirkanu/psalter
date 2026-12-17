@@ -4,6 +4,7 @@ import {
   hasTuneImages,
   hasAnyTuneMedia,
   initialPlayerTab,
+  tuneAudioSources,
   buildSoundcloudEmbedSrc,
 } from './TuneRowInlinePlayer'
 
@@ -119,5 +120,97 @@ describe('buildSoundcloudEmbedSrc', () => {
     expect(input).toEqual(before)
     expect((input as Record<string, unknown>).embedSrc).toBeUndefined()
     expect(typeof result).toBe('string')
+  })
+})
+
+
+describe('the tunes list offers the audio the site offers (2026-12-17)', () => {
+  const ABC = 'X:1\nK:C\nCDEF|'
+  const RECORDING = 'https://soundcloud.com/connorq/psalm-23-tune-crimond'
+
+  it('offers no digital audio for a tune whose notation is not approved', () => {
+    const sources = tuneAudioSources({
+      abcNotation: ABC,
+      abcSatb: null,
+      staffPages: [],
+      solfegePages: [],
+      soundcloudUrl: null,
+      melismaStatus: 'not_approved',
+    })
+    expect(sources.sources).toEqual([])
+  })
+
+  it('offers no digital audio for a tune with no decision at all', () => {
+    const sources = tuneAudioSources({
+      abcNotation: ABC,
+      abcSatb: null,
+      staffPages: [],
+      solfegePages: [],
+      soundcloudUrl: null,
+      melismaStatus: null,
+    })
+    expect(sources.sources).toEqual([])
+  })
+
+  it('offers the digital audio of a tune whose notation is approved', () => {
+    const sources = tuneAudioSources({
+      abcNotation: ABC,
+      abcSatb: null,
+      staffPages: [],
+      solfegePages: [],
+      soundcloudUrl: null,
+      melismaStatus: 'approved',
+    })
+    expect(sources.sources).toEqual(['digital'])
+    expect(sources.canSwitch).toBe(false)
+  })
+
+  it('offers the recording of a tune whose notation is not approved', () => {
+    const sources = tuneAudioSources({
+      abcNotation: ABC,
+      abcSatb: null,
+      staffPages: [],
+      solfegePages: [],
+      soundcloudUrl: RECORDING,
+      melismaStatus: 'not_approved',
+    })
+    expect(sources.sources).toEqual(['recording'])
+    expect(sources.canSwitch).toBe(false)
+  })
+
+  it('offers both, and the switch, where the notation is approved and a recording exists', () => {
+    const sources = tuneAudioSources({
+      abcNotation: ABC,
+      abcSatb: null,
+      staffPages: [],
+      solfegePages: [],
+      soundcloudUrl: RECORDING,
+      melismaStatus: 'approved',
+    })
+    expect(sources.sources).toEqual(['digital', 'recording'])
+    expect(sources.canSwitch).toBe(true)
+  })
+
+  it('offers a player only where there is something to play', () => {
+    const base = { abcNotation: ABC, abcSatb: null, staffPages: [], solfegePages: [] }
+    // Webb: digital notation, no decision, no recording.
+    expect(hasAnyTuneMedia({ ...base, soundcloudUrl: null, melismaStatus: null })).toBe(false)
+    // The same tune, approved.
+    expect(hasAnyTuneMedia({ ...base, soundcloudUrl: null, melismaStatus: 'approved' })).toBe(true)
+    // A recording alone is enough.
+    expect(hasAnyTuneMedia({ ...base, soundcloudUrl: RECORDING, melismaStatus: null })).toBe(true)
+  })
+
+  it('opens the recording tab where a recording is on offer', () => {
+    expect(
+      initialPlayerTab({
+        abcNotation: ABC,
+        abcSatb: null,
+        staffPages: [],
+        solfegePages: [],
+        soundcloudUrl: RECORDING,
+        melismaStatus: 'not_approved',
+      }),
+    ).toBe('recording')
   })
 })
