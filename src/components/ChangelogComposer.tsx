@@ -7,13 +7,6 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
-import {
-  Select,
-  SelectTrigger,
-  SelectValue,
-  SelectContent,
-  SelectItem,
-} from '@/components/ui/select'
 import { authClient } from '@/lib/auth-client'
 import { todayChangelogDateValue } from '@/lib/changelog-date'
 import {
@@ -106,22 +99,16 @@ export function ChangelogComposer() {
             <label htmlFor="changelog-post-category" className="text-sm text-muted-foreground">
               Post type
             </label>
-            <Select
+            <select
+              id="changelog-post-category"
+              aria-label="Post type"
               value={category}
-              onValueChange={(v) => { if (v) setCategory(v as ChangelogCategory) }}
+              onChange={(e) => setCategory(e.target.value as ChangelogCategory)}
+              className="h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm dark:bg-input/30"
             >
-              <SelectTrigger
-                id="changelog-post-category"
-                className="w-full"
-                aria-label="Post type"
-              >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="major">Major — always shown in full</SelectItem>
-                <SelectItem value="minor">Minor — folded away until opened</SelectItem>
-              </SelectContent>
-            </Select>
+              <option value="major">Major — always shown in full</option>
+              <option value="minor">Minor — folded away until opened</option>
+            </select>
           </div>
           <div className="flex flex-col gap-1">
             <label htmlFor="changelog-post-date" className="text-sm text-muted-foreground">
