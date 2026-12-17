@@ -34,21 +34,26 @@ visitor having to ask for it.
 
 ### Requirement: A Minor post's description is folded away
 
-A Minor post's description SHALL be folded away: the visitor sees a teaser
-and can open the whole description. The visitor SHALL be able to fold it
-away again.
+A Minor post's description SHALL be folded away: the visitor sees none of
+it until they ask for it. The visitor SHALL be able to fold it away again.
 
 #### Scenario: A Minor post
 
 - **WHEN** a visitor reads a Minor post
-- **THEN** its description is folded away
+- **THEN** none of its description is shown
 - **AND** the visitor can open it
 
 #### Scenario: A Minor post with a single paragraph
 
 - **WHEN** a Minor post's description is one paragraph
-- **THEN** it is shown in full
-- **AND** no way of opening it is offered, because there is nothing to open
+- **THEN** none of it is shown
+- **AND** the visitor is offered a way of opening it
+
+#### Scenario: A visitor opens a Minor post
+
+- **WHEN** a visitor opens a Minor post
+- **THEN** its whole description is shown
+- **AND** the visitor can fold it away again
 
 ### Requirement: A post written without a mark is Major
 
