@@ -18,7 +18,8 @@ describe('ChangelogBanner (quick task 260821-p2y)', () => {
       id: 1,
       title: 'New tune list',
       body: 'x',
-      createdAt: new Date('2026-08-02T10:00:00.000Z'),
+      category: 'major',
+  createdAt: new Date('2026-08-02T10:00:00.000Z'),
     }
     const { container } = render(<ChangelogBanner post={post} />)
     expect(container.textContent).toContain('New tune list')
@@ -33,7 +34,8 @@ describe('ChangelogBanner (quick task 260821-p2y)', () => {
       id: 1,
       title: 'New tune list',
       body: 'x',
-      createdAt: new Date('2026-08-02T10:00:00.000Z'),
+      category: 'major',
+  createdAt: new Date('2026-08-02T10:00:00.000Z'),
     }
     const { container } = render(<ChangelogBanner post={post} />)
     expect(container.querySelector('.bg-muted')).toBeNull()

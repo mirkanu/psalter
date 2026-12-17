@@ -13,6 +13,11 @@ import { changelogPosts } from '@/db/schema'
 import { getAdminSessionOr401 } from '@/lib/admin-auth'
 import { broadcastToSubscribers } from '@/lib/changelog-broadcast'
 import { parseChangelogDate } from '@/lib/changelog-date'
+import {
+  DEFAULT_CHANGELOG_CATEGORY,
+  parseChangelogCategory,
+} from '@/lib/changelog-category'
+import { ensureChangelogCategoryColumn } from '@/lib/changelog-schema'
 import { revalidatePath } from 'next/cache'
 
 export const dynamic = 'force-dynamic'
@@ -51,8 +56,26 @@ export async function POST(req: Request) {
     postDate = parsed.date
   }
 
+  // The post's mark: how much of it a visitor sees without asking. A post
+  // written without one is Major — the description in full.
+  let category = DEFAULT_CHANGELOG_CATEGORY
+  if (typeof raw.category === 'string' && raw.category.trim()) {
+    const parsed = parseChangelogCategory(raw.category)
+    if (!parsed) {
+      return NextResponse.json({ error: 'category must be major or minor' }, { status: 400 })
+    }
+    category = parsed
+  }
+
   try {
-    await db.insert(changelogPosts).values(postDate ? { title, body, createdAt: postDate } : { title, body })
+    // The column is added on demand: the deploy path does not push the schema.
+    await ensureChangelogCategoryColumn(db as never)
+    await db.insert(changelogPosts).values({
+      title,
+      body,
+      category,
+      ...(postDate ? { createdAt: postDate } : {}),
+    })
   } catch (err) {
     console.error('[changelog] DB insert failed:', err)
     return NextResponse.json({ error: 'internal error' }, { status: 500 })

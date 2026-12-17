@@ -2,6 +2,8 @@ export const dynamic = 'force-dynamic'
 
 import type { Metadata } from 'next'
 import { fetchPublishedPosts } from '@/db/queries/changelog'
+import { db } from '@/db'
+import { ensureChangelogCategoryColumn } from '@/lib/changelog-schema'
 import { ChangelogPostCard } from '@/components/ChangelogPostCard'
 import { ChangelogComposer } from '@/components/ChangelogComposer'
 import { SubscribeForm } from '@/components/SubscribeForm'
@@ -12,6 +14,9 @@ export const metadata: Metadata = {
 }
 
 export default async function ChangelogPage() {
+  // The category column is added on demand: the deploy path does not push
+  // the schema, and the query reads the column.
+  await ensureChangelogCategoryColumn(db as never)
   const posts = await fetchPublishedPosts()
 
   return (

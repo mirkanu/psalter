@@ -11,6 +11,7 @@
  * broadcast loop or roll back the post that triggered it.
  */
 import { sendEmail, type SendEmailResult } from './email'
+import { markdownToPlainText } from './changelog-body'
 
 export const MAX_SUBJECT_LENGTH = 120
 export const DEFAULT_SITE_BASE_URL = 'https://psalter.cprc.co.uk'
@@ -81,10 +82,14 @@ export function buildChangelogEmail(input: ChangelogEmailInput): ChangelogEmailP
   const changelogUrl = `${getSiteBaseUrl()}/changelog`
   const unsubscribeUrl = buildUnsubscribeUrl(unsubscribeToken)
 
+  // The body is Markdown, and the email cannot render Markdown — so the
+  // markers are removed rather than sent to the subscriber as asterisks.
+  const plainBody = markdownToPlainText(body)
+
   const text = [
     safeTitle,
     '',
-    body,
+    plainBody,
     '',
     `Read all updates: ${changelogUrl}`,
     '',
@@ -93,7 +98,7 @@ export function buildChangelogEmail(input: ChangelogEmailInput): ChangelogEmailP
 
   const html = [
     `<p><strong>${escapeHtml(safeTitle)}</strong></p>`,
-    `<p style="white-space:pre-wrap">${escapeHtml(body)}</p>`,
+    `<p style="white-space:pre-wrap">${escapeHtml(plainBody)}</p>`,
     `<p><a href="${escapeHtml(changelogUrl)}">Read all updates on psalter.cprc.co.uk</a></p>`,
     '<hr>',
     `<p style="font-size:12px;color:#666">Unsubscribe: <a href="${escapeHtml(unsubscribeUrl)}">${escapeHtml(unsubscribeUrl)}</a></p>`,

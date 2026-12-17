@@ -42,8 +42,47 @@ interface Candidate {
   namesTheTune: boolean
 }
 
+/**
+ * Loads Playwright.
+ *
+ * Playwright is a tool on this box, not a dependency of the site: the
+ * project's type check declares its shape (types/playwright.d.ts) rather
+ * than installing it, because its own types are large enough to cost the
+ * type check its memory. So the module is loaded from where it is
+ * installed — the global one — and from the project itself if it is there.
+ */
+async function loadPlaywright(): Promise<typeof import('playwright')> {
+  const candidates = [
+    'playwright',
+    // Where the box keeps it: the global npm root, and the infra tree.
+    '/usr/lib/node_modules/playwright/index.js',
+    '/home/gsd/infra/node_modules/playwright/index.js',
+  ]
+  let lastError: unknown
+  for (const candidate of candidates) {
+    try {
+      const loaded = (await import(candidate)) as {
+        chromium?: unknown
+        default?: { chromium?: unknown }
+      }
+      // A CommonJS module imported from ESM arrives on `default`.
+      if (loaded.chromium) return loaded as typeof import('playwright')
+      if (loaded.default?.chromium) {
+        return loaded.default as unknown as typeof import('playwright')
+      }
+    } catch (err) {
+      lastError = err
+    }
+  }
+  throw new Error(
+    `playwright could not be loaded (tried ${candidates.join(', ')}): ${
+      lastError instanceof Error ? lastError.message : String(lastError)
+    }`,
+  )
+}
+
 async function search(soundcloud: string, query: string): Promise<{ url: string; title: string }[]> {
-  const { chromium } = await import('playwright')
+  const { chromium } = await loadPlaywright()
   const browser = await chromium.launch({
     executablePath: CHROME,
     args: [`--user-agent=${UA}`, '--disable-blink-features=AutomationControlled', '--no-sandbox'],
@@ -59,7 +98,7 @@ async function search(soundcloud: string, query: string): Promise<{ url: string;
       await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
       await page.waitForTimeout(1200)
     }
-    const found = await page.evaluate(() => {
+    const found: { url: string; title: string }[] = await page.evaluate(() => {
       const out: { url: string; title: string }[] = []
       for (const a of Array.from(
         document.querySelectorAll('a.sc-link-primary[href^="/"]'),
@@ -73,7 +112,7 @@ async function search(soundcloud: string, query: string): Promise<{ url: string;
       return out
     })
     const seen = new Set<string>()
-    return found.filter((f) => !seen.has(f.url) && seen.add(f.url))
+    return found.filter((f: { url: string; title: string }) => !seen.has(f.url) && seen.add(f.url))
   } finally {
     await browser.close()
   }

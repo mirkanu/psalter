@@ -12,6 +12,12 @@ const { authMock, updateMock, revalidateMock } = vi.hoisted(() => {
 vi.mock('next/cache', () => ({ revalidatePath: revalidateMock }))
 vi.mock('@/lib/admin-auth', () => ({ getAdminSessionOr401: authMock }))
 vi.mock('@/db/queries/changelog', () => ({ updateChangelogPost: updateMock }))
+// The category column is added on demand; the statement is asserted
+// elsewhere, and a unit test has no business touching the database.
+vi.mock('@/lib/changelog-schema', () => ({
+  ensureChangelogCategoryColumn: async () => undefined,
+}))
+vi.mock('@/db', () => ({ db: { execute: async () => undefined } }))
 
 import { PATCH } from './route'
 
@@ -82,6 +88,34 @@ describe('PATCH /api/changelog/[id]', () => {
     await PATCH(req({ title: 't', body: 'b' }), params('1'))
     expect(revalidateMock).toHaveBeenCalledWith('/changelog')
     expect(revalidateMock).toHaveBeenCalledWith('/')
+  })
+
+  it("sets the post's mark when one is given", async () => {
+    const res = await PATCH(req({ title: 't', body: 'b', category: 'minor' }), params('1'))
+    expect(res.status).toBe(200)
+    expect(updateMock).toHaveBeenCalledWith(1, {
+      title: 't',
+      body: 'b',
+      date: undefined,
+      category: 'minor',
+    })
+  })
+
+  it('leaves the mark alone when none is given', async () => {
+    const res = await PATCH(req({ title: 't', body: 'b' }), params('1'))
+    expect(res.status).toBe(200)
+    expect(updateMock).toHaveBeenCalledWith(1, {
+      title: 't',
+      body: 'b',
+      date: undefined,
+      category: undefined,
+    })
+  })
+
+  it('returns 400 with no update for a mark that is neither Major nor Minor', async () => {
+    const res = await PATCH(req({ title: 't', body: 'b', category: 'urgent' }), params('1'))
+    expect(res.status).toBe(400)
+    expect(updateMock).not.toHaveBeenCalled()
   })
 
   it('returns 400 for a non-integer id', async () => {

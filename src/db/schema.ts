@@ -603,6 +603,14 @@ export const changelogPosts = pgTable('changelog_posts', {
   title: text('title').notNull(),
   body: text('body').notNull(),
   createdAt: timestamp('created_at').defaultNow().notNull(),
+  /**
+   * 'major' — the description is always shown in full.
+   * 'minor' — the description is folded away behind a "Show more".
+   *
+   * The column is added on demand (`src/lib/changelog-schema.ts`), because
+   * the deploy path does not push the schema.
+   */
+  category: text('category').notNull().default('major'),
 })
 
 /**

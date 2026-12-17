@@ -19,6 +19,16 @@ const POST: ChangelogPost = {
   title: 'New tune list',
   body: 'Line one\nLine two',
   createdAt: new Date('2026-08-02T10:00:00.000Z'),
+  category: 'major',
+}
+
+/** A Minor post: its description is folded away behind a "Show more". */
+const MINOR_POST: ChangelogPost = {
+  ...POST,
+  id: 2,
+  title: 'A small fix',
+  body: 'The first paragraph.\n\nThe second paragraph.',
+  category: 'minor',
 }
 
 const ADMIN_SESSION = { data: { user: { id: 'u1', role: 'admin' } }, isPending: false }
@@ -58,17 +68,71 @@ describe('ChangelogPostCard', () => {
     expect(time?.textContent).toBe('2 August 2026')
   })
 
-  it('renders the body with a whitespace-pre-wrap class so line breaks survive', () => {
+  it('renders the body as Markdown, so the line breaks survive', () => {
     const { container } = render(<ChangelogPostCard post={POST} />)
-    const body = container.querySelector('.whitespace-pre-wrap')
+    const body = container.querySelector('.changelog-markdown')
     expect(body).not.toBeNull()
-    expect(body?.textContent).toBe('Line one\nLine two')
+    // The body is Markdown now, and a single newline is still a line break.
+    expect(body?.querySelector('br')).not.toBeNull()
+    expect(body?.textContent).toContain('Line one')
+    expect(body?.textContent).toContain('Line two')
   })
 
   it('does not carry the border-l-primary accent stripe', () => {
     const { container } = render(<ChangelogPostCard post={POST} />)
     const card = container.querySelector('[data-changelog-post]')
     expect(card?.className ?? '').not.toContain('border-l-primary')
+  })
+
+  describe('a post marked Minor', () => {
+    it('folds the description away, showing the first paragraph as a teaser', () => {
+      const { container } = render(<ChangelogPostCard post={MINOR_POST} />)
+      const body = container.querySelector('.changelog-markdown')
+      expect(body?.textContent).toContain('The first paragraph.')
+      expect(body?.textContent).not.toContain('The second paragraph.')
+      expect(container.querySelector('[data-changelog-show-more]')).not.toBeNull()
+    })
+
+    it('shows the whole description when the visitor opens it', () => {
+      const { container } = render(<ChangelogPostCard post={MINOR_POST} />)
+      fireEvent.click(container.querySelector('[data-changelog-show-more]')!)
+      const body = container.querySelector('.changelog-markdown')
+      expect(body?.textContent).toContain('The second paragraph.')
+      expect(container.querySelector('[data-changelog-show-less]')).not.toBeNull()
+    })
+
+    it('folds the description away again', () => {
+      const { container } = render(<ChangelogPostCard post={MINOR_POST} />)
+      fireEvent.click(container.querySelector('[data-changelog-show-more]')!)
+      fireEvent.click(container.querySelector('[data-changelog-show-less]')!)
+      const body = container.querySelector('.changelog-markdown')
+      expect(body?.textContent).not.toContain('The second paragraph.')
+      expect(container.querySelector('[data-changelog-show-more]')).not.toBeNull()
+    })
+
+    it('shows a one-paragraph description in full, with nothing to open', () => {
+      const oneParagraph: ChangelogPost = {
+        ...MINOR_POST,
+        body: 'Only one paragraph here.',
+      }
+      const { container } = render(<ChangelogPostCard post={oneParagraph} />)
+      expect(container.textContent).toContain('Only one paragraph here.')
+      expect(container.querySelector('[data-changelog-show-more]')).toBeNull()
+    })
+  })
+
+  describe('a post marked Major', () => {
+    it('shows the whole description, with nothing to open', () => {
+      const major: ChangelogPost = {
+        ...POST,
+        body: 'The first paragraph.\n\nThe second paragraph.',
+      }
+      const { container } = render(<ChangelogPostCard post={major} />)
+      const body = container.querySelector('.changelog-markdown')
+      expect(body?.textContent).toContain('The first paragraph.')
+      expect(body?.textContent).toContain('The second paragraph.')
+      expect(container.querySelector('[data-changelog-show-more]')).toBeNull()
+    })
   })
 
   describe('Edit button visibility', () => {
@@ -121,7 +185,7 @@ describe('ChangelogPostCard', () => {
       expect(fetchMock).not.toHaveBeenCalled()
     })
 
-    it('Save changes PATCHes /api/changelog/{id} with { title, body, date } as JSON', async () => {
+    it('Save changes PATCHes /api/changelog/{id} with { title, body, date, category } as JSON', async () => {
       useSessionMock.mockReturnValue(ADMIN_SESSION)
       const fetchMock = stubFetch(200)
       const { container } = render(<ChangelogPostCard post={POST} />)
@@ -133,8 +197,20 @@ describe('ChangelogPostCard', () => {
       expect(fetchMock).toHaveBeenCalledWith('/api/changelog/1', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title: 'Updated title', body: 'Updated body', date: '2026-08-02' }),
+        body: JSON.stringify({
+          title: 'Updated title',
+          body: 'Updated body',
+          date: '2026-08-02',
+          category: 'major',
+        }),
       })
+    })
+
+    it('the edit form offers the choice of mark', () => {
+      useSessionMock.mockReturnValue(ADMIN_SESSION)
+      const { container } = render(<ChangelogPostCard post={POST} />)
+      fireEvent.click(container.querySelector('[data-changelog-post-edit-button]')!)
+      expect(container.querySelector('[aria-label="Post type"]')).not.toBeNull()
     })
 
     it('the edit form holds the post\'s date, and sends the date it is given', async () => {
