@@ -206,6 +206,16 @@ describe('ChangelogPostCard', () => {
       })
     })
 
+    it('the edit form offers a preview of the body', () => {
+      useSessionMock.mockReturnValue(ADMIN_SESSION)
+      const { container } = render(<ChangelogPostCard post={POST} />)
+      fireEvent.click(container.querySelector('[data-changelog-post-edit-button]')!)
+      fireEvent.change(container.querySelector('textarea')!, { target: { value: '**bold**' } })
+      fireEvent.click(container.querySelector('[data-changelog-preview-toggle]')!)
+      expect(container.querySelector('[data-changelog-preview] strong')?.textContent).toBe('bold')
+      expect(container.querySelector('textarea')).toBeNull()
+    })
+
     it('the edit form offers the choice of mark', () => {
       useSessionMock.mockReturnValue(ADMIN_SESSION)
       const { container } = render(<ChangelogPostCard post={POST} />)

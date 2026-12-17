@@ -353,3 +353,118 @@ html, body {
    vertically anchored regardless of key signature/clef shape, and also
    reflows the freed horizontal space into the following notation/lyrics
    (which a pure CSS transform cannot do, since it never changes layout). */
+
+/* ---------------------------------------------------------------------------
+   Changelog posts — the typography of a Markdown body.
+
+   Tailwind's preflight resets headings to the size and weight of the
+   surrounding text, and takes the bullets off lists. That is right for a
+   layout built from Tailwind's own classes, and wrong for a body written
+   in Markdown: a heading rendered as `## Singing along` came out looking
+   exactly like the paragraph under it, and a list came out with no
+   markers at all — so the Markdown looked as though it had not rendered
+   at all.
+
+   So the body carries its own typography here: headings are headings
+   again, lists have their markers and their indent, and a quote, a table
+   and a piece of code look like what they are.
+   --------------------------------------------------------------------------- */
+.changelog-markdown > *:first-child {
+  margin-top: 0;
+}
+.changelog-markdown > *:last-child {
+  margin-bottom: 0;
+}
+.changelog-markdown p {
+  margin-block: 0.5rem;
+}
+.changelog-markdown h1,
+.changelog-markdown h2,
+.changelog-markdown h3,
+.changelog-markdown h4,
+.changelog-markdown h5,
+.changelog-markdown h6 {
+  font-weight: 600;
+  line-height: 1.3;
+  margin-block: 1rem 0.5rem;
+}
+.changelog-markdown h1 {
+  font-size: 1.375rem;
+}
+.changelog-markdown h2 {
+  font-size: 1.25rem;
+}
+.changelog-markdown h3 {
+  font-size: 1.125rem;
+}
+.changelog-markdown h4,
+.changelog-markdown h5,
+.changelog-markdown h6 {
+  font-size: 1rem;
+}
+.changelog-markdown ul,
+.changelog-markdown ol {
+  margin-block: 0.5rem;
+  padding-inline-start: 1.5rem;
+}
+.changelog-markdown ul {
+  list-style: disc;
+}
+.changelog-markdown ol {
+  list-style: decimal;
+}
+.changelog-markdown li {
+  margin-block: 0.25rem;
+}
+.changelog-markdown li > ul,
+.changelog-markdown li > ol {
+  margin-block: 0.25rem;
+}
+.changelog-markdown a {
+  color: var(--color-primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.changelog-markdown blockquote {
+  margin-block: 0.75rem;
+  padding-inline-start: 0.875rem;
+  border-inline-start: 3px solid var(--color-border);
+  color: var(--color-muted-foreground);
+}
+.changelog-markdown code {
+  background-color: var(--color-muted);
+  border-radius: 0.25rem;
+  padding: 0.1em 0.3em;
+  font-size: 0.9em;
+}
+.changelog-markdown pre {
+  background-color: var(--color-muted);
+  border-radius: 0.5rem;
+  padding: 0.75rem;
+  margin-block: 0.75rem;
+  overflow-x: auto;
+}
+.changelog-markdown pre code {
+  background: none;
+  padding: 0;
+}
+.changelog-markdown table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-block: 0.75rem;
+  font-size: 0.95em;
+}
+.changelog-markdown th,
+.changelog-markdown td {
+  border: 1px solid var(--color-border);
+  padding: 0.375rem 0.5rem;
+  text-align: left;
+}
+.changelog-markdown hr {
+  border-top: 1px solid var(--color-border);
+  margin-block: 1rem;
+}
+.changelog-markdown img {
+  max-width: 100%;
+  height: auto;
+}

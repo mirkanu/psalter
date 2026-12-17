@@ -42,6 +42,9 @@ export function ChangelogPostCard({ post }: ChangelogPostCardProps) {
     parseChangelogCategory(post.category) ?? DEFAULT_CHANGELOG_CATEGORY,
   )
   const [expanded, setExpanded] = useState(false)
+  // Whether the body is being written or read. The preview renders the
+  // Markdown exactly as a visitor would see it.
+  const [preview, setPreview] = useState(false)
   const [status, setStatus] = useState<'idle' | 'loading' | 'error'>('idle')
 
   // The read view folds on the post's SAVED mark — not on the one being
@@ -58,6 +61,7 @@ export function ChangelogPostCard({ post }: ChangelogPostCardProps) {
     setDate(changelogDateInputValue(post.createdAt))
     setCategory(parseChangelogCategory(post.category) ?? DEFAULT_CHANGELOG_CATEGORY)
     setExpanded(false)
+    setPreview(false)
     setStatus('idle')
     setIsEditing(true)
   }
@@ -68,6 +72,7 @@ export function ChangelogPostCard({ post }: ChangelogPostCardProps) {
     setDate(changelogDateInputValue(post.createdAt))
     setCategory(parseChangelogCategory(post.category) ?? DEFAULT_CHANGELOG_CATEGORY)
     setExpanded(false)
+    setPreview(false)
     setStatus('idle')
     setIsEditing(false)
   }
@@ -109,15 +114,46 @@ export function ChangelogPostCard({ post }: ChangelogPostCardProps) {
               value={title}
               onChange={(e) => setTitle(e.target.value)}
             />
-            <Textarea
-              required
-              rows={6}
-              placeholder="What changed?"
-              aria-label="Post body"
-              className="resize-none"
-              value={body}
-              onChange={(e) => setBody(e.target.value)}
-            />
+            <div className="flex flex-col gap-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-sm text-muted-foreground">Post body</span>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="px-2 text-primary hover:bg-transparent hover:underline"
+                  aria-pressed={preview}
+                  data-changelog-preview-toggle
+                  onClick={() => setPreview((v) => !v)}
+                >
+                  {preview ? 'Write' : 'Preview'}
+                </Button>
+              </div>
+              {preview ? (
+                <div
+                  className="rounded-lg border border-input p-3 min-h-24"
+                  data-changelog-preview
+                >
+                  {body.trim() ? (
+                    <ChangelogMarkdown body={body} />
+                  ) : (
+                    <p className="text-sm text-muted-foreground">
+                      Nothing to preview yet — write something first.
+                    </p>
+                  )}
+                </div>
+              ) : (
+                <Textarea
+                  required
+                  rows={6}
+                  placeholder="What changed?"
+                  aria-label="Post body"
+                  className="resize-none"
+                  value={body}
+                  onChange={(e) => setBody(e.target.value)}
+                />
+              )}
+            </div>
             <div className="flex flex-col gap-1">
               <label htmlFor={`changelog-post-date-${post.id}`} className="text-sm text-muted-foreground">
                 Post date

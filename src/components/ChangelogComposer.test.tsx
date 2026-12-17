@@ -85,6 +85,23 @@ describe('ChangelogComposer', () => {
     })
   })
 
+  it('offers a preview of the body, and shows the Markdown rendered', () => {
+    useSessionMock.mockReturnValue(ADMIN_SESSION)
+    const { container } = render(<ChangelogComposer />)
+    const scope = within(container)
+    fireEvent.change(scope.getByPlaceholderText('Post title'), { target: { value: 'Title' } })
+    fireEvent.change(container.querySelector('textarea')!, { target: { value: '**bold**' } })
+    fireEvent.click(container.querySelector('[data-changelog-preview-toggle]')!)
+    // The preview shows the body rendered, not the Markdown.
+    expect(container.querySelector('[data-changelog-preview] strong')?.textContent).toBe('bold')
+    // The writing box is out of the way, and the toggle says so.
+    expect(container.querySelector('textarea')).toBeNull()
+    expect(container.querySelector('[data-changelog-preview-toggle]')?.textContent).toBe('Write')
+    // And back again.
+    fireEvent.click(container.querySelector('[data-changelog-preview-toggle]')!)
+    expect(container.querySelector('textarea')).not.toBeNull()
+  })
+
   it('offers the choice of mark, and says which syntax the body takes', () => {
     useSessionMock.mockReturnValue(ADMIN_SESSION)
     const { container } = render(<ChangelogComposer />)
