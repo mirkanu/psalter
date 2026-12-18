@@ -18,7 +18,13 @@ const TOUR_KEY_LEGACY = 'psalter_tour_v3'
 
 interface Step {
   target: string // data-tour-target value
-  copy: string | { pre: string; highlight: string }
+  // A string is plain copy. The structured form splits the copy into the
+  // part before the highlighted phrase (`pre`), the phrase itself
+  // (`highlight`, rendered in orange), and an optional part after it
+  // (`post`). `post` was added for issue #168: the final step has to say
+  // what changing the view does to the visitor's place, and it has to say
+  // it without giving up the orange highlight on the view switch.
+  copy: string | { pre: string; highlight: string; post?: string }
 }
 
 // 260517-ht8 #1a — re-insert "tap to change tune" as step 3; gear becomes step 4.
@@ -39,6 +45,12 @@ const INITIAL_STEPS: Step[] = [
     copy: {
       pre: 'Open settings to access the study guide or ',
       highlight: '(new feature!) change views to Music Notes or Lyrics Only',
+      // Issue #168: Emily-Kate asked what happens to the verse/stanza the
+      // visitor is on when the view changes. The answer is that the place is
+      // kept — the views that show the whole psalm show every verse, and
+      // switching back to Music Notes returns to the same group of stanzas.
+      // Measured on the preview (see scripts/probe-view-switch-position.mjs).
+      post: '. Switching views keeps your place — you come back to the same stanza.',
     },
   },
 ]
@@ -549,6 +561,7 @@ export function OnboardingTour({ totalStanzas, viewMode }: OnboardingTourProps) 
                 <span className="text-orange-500 font-semibold">
                   {steps[currentStep].copy.highlight}
                 </span>
+                {steps[currentStep].copy.post}
               </>)}
         </p>
         <div className="flex items-center justify-between gap-2">

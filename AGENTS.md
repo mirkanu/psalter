@@ -163,6 +163,9 @@ The sing view draws the tune twice: `AbcPlayer` draws the staff the visitor read
 
 The mark is applied only where the staff corresponds to the sound: when the two have a different number of notes, nothing is marked. The Key control still transposes the sound only — abcjs's `visualTranspose` is a drawing instruction and does not touch the audio.
 
+### Changing the view keeps the visitor's place
+The sing view's view switch (gear → Music Notes / Lyrics / Legacy) **keeps the visitor's place in the psalm**. The inline Music Notes view is the only one that paginates; the other views show the whole psalm; switching back to Music Notes returns to the same group of stanzas. The view-change effect in `SingingView` resets the audio state and nothing else — the position is not among the things it resets, and must not become so. The onboarding tour's final step says this to visitors, and a test asserts it stays said. Evidence and the re-runnable probe: `docs/research/visitor-workflows.md` §4.
+
 ### Airtable attachment URLs
 Never store raw `airtableusercontent.com` URLs in the database — they expire in ~2 hours. Always download the binary and upload to R2 during migration.
 
