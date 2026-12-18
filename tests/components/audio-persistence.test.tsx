@@ -24,7 +24,7 @@ vi.mock('next/navigation', () => ({
 
 // Mock heavy children that pull in their own client-only chunks.
 vi.mock('@/components/notation/NotationRendererClient', () => ({
-  NotationRendererClient: (props) => React.createElement('div', { 'data-testid': 'mock-notation-renderer', 'data-view-mode': props.viewMode }),
+  NotationRendererClient: (props: { viewMode?: string }) => React.createElement('div', { 'data-testid': 'mock-notation-renderer', 'data-view-mode': props.viewMode }),
 }))
 
 vi.mock('@/components/singing/PsalmTopBarClient', () => ({
@@ -32,7 +32,7 @@ vi.mock('@/components/singing/PsalmTopBarClient', () => ({
 }))
 
 vi.mock('@/components/singing/GlassBottomBar', () => ({
-  GlassBottomBar: (props) => React.createElement('div', { 'data-testid': 'mock-glass-bottom-bar', 'data-player-open': props.playerOpen ? 'true' : 'false', 'data-hide-play-button': props.hidePlayButton ? 'true' : 'false' }),
+  GlassBottomBar: (props: { playerOpen?: boolean; hidePlayButton?: boolean }) => React.createElement('div', { 'data-testid': 'mock-glass-bottom-bar', 'data-player-open': props.playerOpen ? 'true' : 'false', 'data-hide-play-button': props.hidePlayButton ? 'true' : 'false' }),
 }))
 
 vi.mock('@/components/singing/PlayMiniBarClient', () => ({
@@ -40,7 +40,7 @@ vi.mock('@/components/singing/PlayMiniBarClient', () => ({
   // attributes so the new audio-restore tests below can assert the
   // hydration effect actually drove the bar from localStorage into visible UI
   // (not just the bottom-right icon's inverted colour state).
-  PlayMiniBarClient: (props) => React.createElement('div', {
+  PlayMiniBarClient: (props: { mounted?: boolean; visible?: boolean }) => React.createElement('div', {
     'data-testid': 'mock-play-mini-bar',
     'data-mounted': props.mounted ? 'true' : 'false',
     'data-visible': props.visible ? 'true' : 'false',
@@ -98,7 +98,6 @@ vi.mock('@/lib/chrome-hidden-store', () => ({
 // jsdom doesn't implement window.matchMedia — SingingView's scroll-hide effect
 // reads it directly during mount, so stub a minimal no-op implementation.
 if (typeof window !== 'undefined' && !window.matchMedia) {
-  // @ts-expect-error — jsdom env doesn't provide matchMedia
   window.matchMedia = (query: string) => ({
     matches: false,
     media: query,
@@ -114,7 +113,6 @@ if (typeof window !== 'undefined' && !window.matchMedia) {
 // jsdom doesn't implement ResizeObserver — SingingView's scroll-hide effect
 // creates one on the main ref during mount. Stub a minimal no-op.
 if (typeof window !== 'undefined' && !window.ResizeObserver) {
-  // @ts-expect-error — jsdom env doesn't provide ResizeObserver
   window.ResizeObserver = class {
     observe() {}
     unobserve() {}

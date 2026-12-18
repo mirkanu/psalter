@@ -28,7 +28,10 @@ describe('Psalm 23 + Crimond regression (D-16, RENDER-06)', () => {
     if (!psalm23Row) return
     const r = parseLyrics(psalm23Row.lyrics, psalm23Row.meter)
     if (!r.ok) throw new Error('parse failed')
-    const cycles = groupStanzasIntoCycles(r.stanzas, false)
+    // The second argument is the tune's meter variant (the old boolean
+    // 'is double length' became the 'double_length' variant), and Crimond
+    // has none — so every cycle is a single stanza (issue #63).
+    const cycles = groupStanzasIntoCycles(r.stanzas, [])
     expect(cycles.length).toBe(r.stanzas.length)
     cycles.forEach((c) => expect(c.length).toBe(1))
   })

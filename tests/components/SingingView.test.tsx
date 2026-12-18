@@ -49,13 +49,18 @@ const baseRendererProps = {
   lyrics: 'The Lord is my shepherd',
   lyricsStructured: fakeLyricsStructured(),
   stanzaMeter: 'CM',
-  meter: 'CM',
+  tuneMeter: 'CM',
   abc: '',
   tuneName: 'Crimond',
   staffJpgUrl: null,
   solfegeJpgUrl: null,
   soundcloudUrl: 'https://soundcloud.com/example/recording',
   youtubeUrl: null,
+  // Props NotationRenderer gained after these fixtures were written
+  // (issue #63): the score scan, the tune's own meter, and whether the
+  // tune is a double length.
+  scoreJpgUrl: null,
+  doubleLength: false,
 } as const
 
 describe('NotationRenderer — Phase 20-02 Legacy view (Task 1)', () => {

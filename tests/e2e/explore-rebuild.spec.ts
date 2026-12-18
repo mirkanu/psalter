@@ -1,3 +1,14 @@
+// Issue #63: this file is a script-style UAT spec (it is run with `node`,
+// as CommonJS, so it must keep using `require`). A TypeScript *script* has no
+// scope of its own, though — every script in the program shares the global
+// scope, so this file's `chromium`, `BASE_URL`, `results` and `TestResult`
+// collided with the ones in the other spec files (TS2451 / TS2393 / TS2345).
+// The `export type` below is erased at runtime and makes the file a
+// *module*, which gives it its own scope. It must stay a type-only export:
+// a real `export {}` or an `import` would make node treat the file as ESM,
+// and `require` would not be defined.
+export type {}
+
 /**
  * UAT: Rebuilt /explore page — all 6 sections
  *
@@ -75,7 +86,9 @@ async function run() {
       fail('by-theme section exists for h3 check', 'section not found')
     } else {
       const h3s = await byThemeSection.$$('h3')
-      const h3Texts = await Promise.all(h3s.map((h) => h.innerText()))
+      const h3Texts = await Promise.all(
+        h3s.map((h: { innerText: () => Promise<string> }) => h.innerText()),
+      )
       const hasMainTopic = h3Texts.some((t) => t.toLowerCase().includes('main topic'))
       const hasMood = h3Texts.some((t) => t.toLowerCase().includes('mood'))
       const hasSongType = h3Texts.some((t) => t.toLowerCase().includes('song type'))

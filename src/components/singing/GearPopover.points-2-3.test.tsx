@@ -27,9 +27,14 @@ afterEach(() => {
 interface RenderOverrides {
   viewMode?: ViewMode
   staffAvailable?: boolean
+  solfegeInlineAvailable?: boolean
   solfegeSplitAvailable?: boolean
   staffInlineApproved?: boolean
   hasActiveTune?: boolean
+  // The override was silently ignored before (the helper always installed its
+  // own vi.fn()), so a test asserting on it was asserting on a mock nothing
+  // called. The helper now uses the one it is given (issue #63).
+  onViewModeChange?: (mode: ViewMode) => void
 }
 
 function renderGearPopover(overrides: RenderOverrides = {}) {
@@ -37,12 +42,12 @@ function renderGearPopover(overrides: RenderOverrides = {}) {
     open: true,
     onOpenChange: vi.fn(),
     viewMode: overrides.viewMode ?? 'staff-split',
-    onViewModeChange: vi.fn(),
+    onViewModeChange: overrides.onViewModeChange ?? vi.fn(),
     studyHref: '/study',
     onRestartTour: vi.fn(),
     showLyricsOption: true,
     staffAvailable: overrides.staffAvailable ?? true,
-    solfegeInlineAvailable: false,
+    solfegeInlineAvailable: overrides.solfegeInlineAvailable ?? false,
     solfegeSplitAvailable: overrides.solfegeSplitAvailable ?? true,
     staffInlineApproved: overrides.staffInlineApproved ?? true,
     hasActiveTune: overrides.hasActiveTune ?? true,
@@ -323,7 +328,7 @@ describe('GearPopover — Inline button gating from Lyrics Only (regression for 
 
 describe('Music Notes tab panel association (WAI-ARIA tabs pattern)', () => {
   it('Music Notes button has id + aria-controls pointing at the Notation/Layout panel', () => {
-    renderGearPopover({ viewMode: 'music' })
+    renderGearPopover({ viewMode: 'staff' })
     const tab = screen.getByRole('radio', { name: 'Music Notes' })
     expect(tab.getAttribute('id')).toBe('settings-tab-music-notes')
     expect(tab.getAttribute('aria-controls')).toBe('settings-panel-music-notes')
@@ -337,7 +342,7 @@ describe('Music Notes tab panel association (WAI-ARIA tabs pattern)', () => {
   })
 
   it('Notation + Layout rows sit inside a region labelled by Music Notes', () => {
-    renderGearPopover({ viewMode: 'music' })
+    renderGearPopover({ viewMode: 'staff' })
     const panel = document.getElementById('settings-panel-music-notes')
     expect(panel).not.toBeNull()
     expect(panel!.tagName).toBe('DIV')

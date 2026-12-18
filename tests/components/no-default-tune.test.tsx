@@ -22,7 +22,7 @@ vi.mock('next/navigation', () => ({
 }))
 
 vi.mock('@/components/notation/NotationRendererClient', () => ({
-  NotationRendererClient: (props) => React.createElement('div', { 'data-testid': 'mock-notation-renderer' }),
+  NotationRendererClient: (_props: Record<string, unknown>) => React.createElement('div', { 'data-testid': 'mock-notation-renderer' }),
 }))
 vi.mock('@/components/singing/PsalmTopBarClient', () => ({ PsalmTopBarClient: () => null }))
 vi.mock('@/components/singing/GlassBottomBar', () => ({ GlassBottomBar: () => null }))
@@ -35,7 +35,7 @@ vi.mock('@/components/notation/FullscreenOverlay', () => ({ FullscreenOverlay: (
 // The picker is mocked so its `open` and `explanation` props can be read
 // from the DOM — the real dialog is a heavy Base UI popup.
 vi.mock('@/components/tune-picker/TunePickerDialog', () => ({
-  TunePickerDialog: (props) => React.createElement('div', {
+  TunePickerDialog: (props: { open?: boolean; explanation?: string }) => React.createElement('div', {
     'data-testid': 'mock-tune-picker',
     'data-open': props.open ? 'true' : 'false',
     'data-explanation': props.explanation ?? '',
@@ -59,7 +59,6 @@ vi.mock('@/lib/device', () => ({
 vi.mock('@/lib/chrome-hidden-store', () => ({ setChromeHidden: vi.fn() }))
 
 if (typeof window !== 'undefined' && !window.matchMedia) {
-  // @ts-expect-error — jsdom env doesn't provide matchMedia
   window.matchMedia = (query: string) => ({
     matches: false,
     media: query,
@@ -73,7 +72,6 @@ if (typeof window !== 'undefined' && !window.matchMedia) {
 }
 
 if (typeof window !== 'undefined' && !window.ResizeObserver) {
-  // @ts-expect-error — jsdom env doesn't provide ResizeObserver
   window.ResizeObserver = class {
     observe() {}
     unobserve() {}
@@ -85,7 +83,7 @@ const testPrimaryTune = {
   id: 1,
   name: 'Crimond',
   slug: 'crimond',
-  meter: 'CM',
+  tuneMeter: 'CM',
   abcNotation: 'X:1\nT:Crimond\nM:4/4\nL:1/4\nK:G\nC2 E2 4G2|]',
   abcSatb: null,
   scoreJpgUrl: null,
@@ -114,7 +112,7 @@ const baseProps: React.ComponentProps<typeof SingingView> = {
     subtitle: null,
     lyrics: 'In thy great indignation',
     lyricsStructured: null,
-    meter: 'CM',
+    tuneMeter: 'CM',
     stanzaMeter: 'CM',
   } as unknown as React.ComponentProps<typeof SingingView>['psalm'],
   currentSlug: '6b',
@@ -178,13 +176,21 @@ describe('NotationRenderer — the notice names what is missing (#137)', () => {
     lyrics: 'In thy great indignation',
     lyricsStructured: null,
     stanzaMeter: 'CM',
-    meter: 'CM',
+    // This fixture stands for a tune with no meter recorded — the whole
+    // point of these tests. The component's prop is `tuneMeter`; the
+    // fixture used to carry a `meter` key the component never read, which
+    // left `tuneMeter` unset by accident rather than on purpose (issue #63).
+    tuneMeter: null,
     abc: '',
     staffJpgUrl: null,
     solfegeJpgUrl: null,
     soundcloudUrl: null,
     youtubeUrl: null,
-  } as const
+      // Props NotationRenderer gained after these fixtures were written
+    // (issue #63): the score scan, and whether the tune is a double length.
+    scoreJpgUrl: null,
+    doubleLength: false,
+} as const
 
   it('says "No default tune" when there is no tune at all', () => {
     const { container } = render(
@@ -198,7 +204,7 @@ describe('NotationRenderer — the notice names what is missing (#137)', () => {
 
   it('keeps "Meter shape unknown" for a tune that exists but has no meter', () => {
     const { container } = render(
-      <NotationRenderer {...base} viewMode="staff" tuneName="Lennox" meter={null} />,
+      <NotationRenderer {...base} viewMode="staff" tuneName="Lennox" tuneMeter={null} />,
     )
     const banner = container.querySelector('[data-meter-shape-unknown-banner]')
     expect(banner).not.toBeNull()

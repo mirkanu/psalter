@@ -27,7 +27,9 @@ vi.mock('./AbcAudioControls', () => ({
 }))
 
 beforeEach(() => {
-  ;(toast as ReturnType<typeof vi.fn>).mockClear()
+  // The toast object is a library export, not a mock; the cast goes through
+  // `unknown` because the two shapes genuinely differ (issue #63).
+  ;(toast as unknown as ReturnType<typeof vi.fn>).mockClear()
   window.localStorage.clear()
   // The "that source isn't available here" notice is gated on a
   // sessionStorage flag (once per browser session, not once per tune), so
