@@ -31,6 +31,62 @@ The congregation's own address is the canonical one. `psalter.gsdlabs.dev` is re
 - **Pre-Phase-13 uncompressed tune image originals** are preserved on R2 under the `originals/` prefix (see [`docs/notes/2026-10-12-r2-originals-backup.md`](docs/notes/2026-10-12-r2-originals-backup.md)). The Phase 13 compression replaced R2's contents — original 4032×3024 JPEGs live only at `https://cdn.psalter.gsdlabs.dev/originals/{slug}-{staff|solfege}-{n}.jpg` and in the local tarball `/home/services/psalter-backups/tunes-pre-compression-20260730.tar.gz` (sha256 `28a83a7d...`).
 - **Verification scripts**: `bash scripts/verify-tunes-backup.sh` (proves the tarball restores byte-identical images), `bash scripts/verify-migration.ts` (proves the database schema/rows match).
 
+## The database container — port and credentials
+
+`docker-compose.yml` defines the `psalter-db` container that both hosts run.
+Two things in it are load-bearing, and both are easy to break silently.
+
+- **The port is bound to loopback only** — `ports: - "127.0.0.1:5435:5432"`.
+  Docker publishes container ports *ahead* of `ufw`, so a wildcard bind
+  (`5435:5432`) puts the database on the internet whatever the firewall says.
+  Both hosts' consumers — PM2, the backup script, the app on the dev box —
+  reach it over loopback, so the mapping is still needed; it just must not be
+  published on every interface.
+- **The env file is explicit** — `env_file: ${PSALTER_DB_ENV_FILE:-/home/services/.env.production}`.
+  The **default is the production path**, so a host that configures nothing
+  gets the right file. The **gsd-dev box sets `PSALTER_DB_ENV_FILE=.env`** —
+  to its own local `.env` — and the **production host sets nothing**.
+
+  Never point this at the dev box's `.env` in the committed file. The env file
+  is where the container's environment comes from, and on a non-empty volume
+  the stored password wins ("volume-password-wins"). A host that comes
+  up with the wrong password does not fail — it comes up with the *old* one,
+  and the nightly backup, which authenticates with `PSALTER_DB_PASSWORD` from
+  `/home/services/.env.production`, then fails with `password authentication
+  failed for user "postgres"`. That is issue #134, and it went unnoticed for
+  27 days.
+
+- **The password itself comes from the environment, not the env file.** The
+  compose file's `environment:` block sets `POSTGRES_PASSWORD:
+  ${PSALTER_DB_PASSWORD}`, so it is taken from the environment the
+  `docker compose` command runs in. The env file supplies the container's
+  *other* variables. So a recreation needs `PSALTER_DB_PASSWORD` exported —
+  and it must be the psalter one, not the global `POSTGRES_PASSWORD` that
+  `/home/services/.env.production` also carries, which does **not**
+  authenticate to `psalter-db`.
+
+**After any deliberate `docker compose up -d` on either host**, run `SELECT 1`
+with `PSALTER_DB_PASSWORD` as the password, and check the port binding. The
+check is the only thing that distinguishes "the container is up" from "the
+container is up and usable".
+
+`bash scripts/check-db-compose.sh` asserts the committed file's shape (the
+loopback bind and the interpolated env path with the production default).
+
+Recreating the **production** `psalter-db` container is a deliberate operator
+action on the VPS, with the `SELECT 1` check above as its verification. It is
+not something a code change does on its own.
+
+**The two hosts' containers are not managed the same way.** The production one
+is compose-managed (project `psalter`, volume `psalter_psalter_db_data`). The
+**gsd-dev box's `psalter-db` is a plain `docker run` container** — it carries
+no compose labels and its volume is `psalter-db-data`, not the one the
+compose file would create. So `docker compose up -d db` on the development box
+would take the name `psalter-db` from the running container and attach a
+different, **empty** volume: the preview would come back with no psalms. Do
+not run it there. The production host is the only host where
+`docker compose up -d db` recreates the container in place.
+
 ## Recording URLs — the audit
 
 A tune's recording is a SoundCloud URL in `tunes.soundcloud_url`, and the
