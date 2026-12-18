@@ -228,6 +228,30 @@ Two things this does **not** fix, both tracked separately: the *browser* holds t
 
 Production URL: `https://psalter.cprc.co.uk` (Cloudflare Tunnel → PM2 `psalter` on port 3005).
 
+### Deploying to production — the runbook
+
+**A session has no memory of an earlier session.** Everything a production deploy needs is in this file, the repository and the tracker. Do not rely on a previous conversation for any of it.
+
+**1. What is waiting to go.** Production runs its own checkout at `/home/services/psalter` on the VPS, and it **lags `master`** — a deploy is "pull, then build". How far behind it is:
+
+```sh
+ssh oldvps 'cd /home/services/psalter && git fetch -q origin master && git log --oneline origin/master ^HEAD'
+```
+
+**2. The one thing that blocks the pull.** The VPS checkout carries a **local, uncommitted edit to `docker-compose.yml`** — the database's loopback port binding, made on 2026-12-04 and never committed. `master` now contains that same binding *and* the explicit env-file path, so the local edit is a subset of what is incoming and `git pull` will refuse to overwrite it. Discard the local edit and pull:
+
+```sh
+ssh oldvps 'cd /home/services/psalter && git checkout -- docker-compose.yml && git pull --ff-only origin master'
+```
+
+That changes no running service: the `psalter-db` container is **already** bound to loopback, and the deploy never touches compose. (See *The database container — port and credentials* above.)
+
+**3. Deploy.** `bash scripts/deploy.sh` — with the memory protection from *Protecting the build from the OOM killer* below, which is not optional on that box: the cgroup reservation, `oom_score_adj = -1000`, the `cwd` guard, and `setsid` so the build survives the session that started it.
+
+**4. Verify.** The deploy reports the new build id; check that the origin reports the same one (`/api/build-version` on the VPS), that `https://psalter.cprc.co.uk/psalms` answers 200 **from a browser-like client** (the zone challenges anything that is not a browser), and that the edge purge ran — the deploy fails loud if it did not.
+
+**5. Approval is the operator's, per session.** Merging a change does not deploy it, and a deploy approved in an earlier session is not approval for this one. Leave production alone until the operator says so in this session.
+
 ### Preview first — production deploys require human sign-off (binding)
 
 **Never deploy a new feature or behaviour change straight to production.**
