@@ -295,4 +295,44 @@ describe('OnboardingTour (Phase 20-01, D-15/D-16; Phase 21 D-02 drops firstVisit
       screen.queryByText('Tap < and > to navigate between stanzas'),
     ).toBeNull()
   })
+
+  // Issue #168: the final step of the initial tour must tell the visitor
+  // what changing the view does to their place in the psalm — the question
+  // Emily-Kate asked after using the beta preview. The answer is that the
+  // place is kept (measured on the preview; see
+  // scripts/probe-view-switch-position.mjs).
+  //
+  // The sentence sits after the highlighted phrase, so it is asserted on
+  // the bubble's text content rather than with getByText (the copy is
+  // split across text nodes and the orange <span>).
+  it('Test 12 (issue #168): the final step says that changing the view keeps your place', async () => {
+    renderTour({ viewMode: 'staff-split' })
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 200))
+    })
+    // Advance to step 4 (the final step).
+    for (let i = 0; i < 3; i++) {
+      // eslint-disable-next-line no-await-in-loop
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 50))
+      })
+      const nextBtn = screen.queryByRole('button', { name: /Next →/ })
+      if (!nextBtn) break
+      fireEvent.click(nextBtn)
+    }
+    // eslint-disable-next-line no-await-in-loop
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 100))
+    })
+    const bubble = document.querySelector('[role="dialog"]')
+    expect(bubble).not.toBeNull()
+    const copy = bubble?.textContent ?? ''
+    expect(copy).toContain('Switching views keeps your place')
+    expect(copy).toContain('you come back to the same stanza')
+    // The highlighted phrase is still there, still highlighted.
+    const orangeSpan = document.querySelector('[role="dialog"] .text-orange-500')
+    expect(orangeSpan?.textContent).toBe(
+      '(new feature!) change views to Music Notes or Lyrics Only',
+    )
+  })
 })

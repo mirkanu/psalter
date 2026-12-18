@@ -152,6 +152,40 @@ Arguments:
 
 This doc does not pick a side — Phase 21 (D-01) did, choosing `legacy` for fresh visitors. The original trade-off is recorded above because it still explains why the default is a live question, and issue #82 remains the canonical thread for the caching work that surrounds it.
 
+### What a view change does to your place (issue #168, measured 2026-12-18)
+
+**Changing the view keeps your place.** This is the answer to the question the onboarding
+tour's final step could not answer, and it is the behaviour a visitor would want.
+
+- The **inline Music Notes view is the only one that paginates** the psalm into groups of
+  stanzas (`staffPaginationActive = viewMode === 'staff' && !showOriginal`,
+  `src/components/singing/SingingView.tsx`). Its position is the group of stanzas the
+  visitor is on, shown as `Stanza N / M` in the bottom bar.
+- **The other views show the whole psalm** — Lyrics Only, Legacy, and the split layouts all
+  show every verse, so there is no position to display and nothing to navigate between.
+- **Switching back returns the visitor to the group of stanzas they were on.** The page
+  count does not depend on the view (`totalStanzaPages` is derived from the tune's stanzas,
+  three to a page), so a view change never moves the position.
+
+The view-change effect in `SingingView` resets the *audio* state — the mini-bar closes in
+Lyrics Only, and the player closes on entering or leaving Legacy — and nothing else. The
+position is not among the things it resets, and it must not become so: the onboarding
+tour's final step now says so in as many words.
+
+Measured on the preview at 390×844, with `node scripts/probe-view-switch-position.mjs`:
+
+| Psalm | On arrival | After moving on | In Lyrics Only | Back in Music Notes |
+|---|---|---|---|---|
+| 1 | Stanza 1 / 2 | Stanza 2 / 2 | — (no position shown) | **Stanza 2 / 2** |
+| 23 | Stanza 1 / 2 | Stanza 2 / 2 | — (no position shown) | **Stanza 2 / 2** |
+| 119 | Stanza 1 / 2 | Stanza 2 / 2 | — (no position shown) | **Stanza 2 / 2** |
+
+The probe is in the repository so the behaviour can be re-measured rather than trusted:
+
+```sh
+node scripts/probe-view-switch-position.mjs https://psalter-beta.gsdlabs.dev/psalms/1
+```
+
 ---
 
 ## 5. The sing view does not scroll the document (so iOS keeps its URL bar)
