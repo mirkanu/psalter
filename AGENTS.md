@@ -185,6 +185,15 @@ There are **two** caching tactics, not three — see `docs/research/cache-tactic
 
 The psalter is a **mobile-first** site. Always design + verify CSS at phone widths first (<=390px), then scale up to tablet/desktop. Centring, padding, and max-width rules MUST work on a 360-390px viewport, not just on desktop. After any visual/CSS change, re-screenshot at **mobile (390), tablet (768), and desktop (1440)** before considering the change done. The Playwright measure-lyrics script enforces block.mid === parent.mid for .lyrics-block and .lyrics-subtitle across all four view modes (lyrics, staff-split, solfege-split, staff) — it must pass at every viewport, not just desktop.
 
+**The sing view does not scroll the document, and that is the design.** Its content
+scrolls inside a fixed-height region, so iOS Safari's URL bar stays expanded there. The
+sticky chrome, the fixed bottom bar, the auto-hiding header and the stanza swipe all
+depend on that region — do not make the document scroll to collapse the URL bar, and do
+not do it as a side effect of an unrelated fix. The behaviour, the measurement and the
+decision are in [`docs/research/visitor-workflows.md`](docs/research/visitor-workflows.md)
+§5; the measurement is re-runnable with
+`node scripts/measure-document-scroll.mjs <url> 390 844`.
+
 ## Data Sources
 
 - **Airtable base:** `appY3dB1EHtex0fUJ` ("CPRC Psalter")
