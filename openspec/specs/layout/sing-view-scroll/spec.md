@@ -1,0 +1,54 @@
+# layout/sing-view-scroll Specification
+
+## Purpose
+
+Covers how the sing view occupies the viewport: the fixed-height region that scrolls its own content, the chrome and gestures that depend on that region, and the iOS Safari URL-bar behaviour that follows from it.
+
+## Requirements
+
+### Requirement: The sing view does not scroll the document
+The sing view SHALL present its content in a region of a fixed height that scrolls internally, and the document SHALL NOT scroll on the sing view. The sing view's region SHALL be sized from the dynamic viewport, so that it stays the height of what is left of the screen under the site's chrome.
+
+#### Scenario: A visitor scrolls the sing view
+- **WHEN** a visitor scrolls on the sing view
+- **THEN** the content inside the notation region moves
+- **AND** the document's own scroll distance stays negligible, and the page itself does not move
+
+#### Scenario: A visitor scrolls a listing page
+- **WHEN** a visitor scrolls a page that is not the sing view, such as the psalm listing or the tune list
+- **THEN** the document scrolls, and the page's own content moves with it
+
+#### Scenario: The sing view's region is measured
+- **WHEN** the sing view's viewport behaviour is measured at a phone's width and height
+- **THEN** the document's maximum scroll distance on the sing view is a negligible number of pixels
+- **AND** the notation region is an element that scrolls its own content
+
+### Requirement: The chrome and gestures that depend on the sing view's region keep working
+The sing view's fixed-height region SHALL remain the site's design, because the sticky chrome, the fixed bottom bar, the auto-hiding header and the stanza swipe all depend on it. The sing view's document scroll behaviour SHALL NOT be changed to make the document scroll, and any such change SHALL be a deliberate piece of work in its own right, with the chrome and the gestures reworked and re-tested with it.
+
+#### Scenario: The header hides as the visitor scrolls the notation
+- **WHEN** a visitor scrolls the notation inside the sing view
+- **THEN** the site's header hides and the region's height grows to take its place
+- **AND** the bottom bar stays fixed at the bottom of the screen
+
+#### Scenario: A stanza swipe changes the stanza
+- **WHEN** a visitor swipes the notation on the sing view
+- **THEN** the sing view moves to the next or previous group of stanzas
+
+#### Scenario: A change to the sing view's scrolling is proposed
+- **WHEN** a change is proposed that makes the sing view's document scroll
+- **THEN** the sticky chrome, the fixed bottom bar, the auto-hiding header and the stanza swipe are reworked and re-tested as part of that change
+- **AND** the change is not made as a side effect of an unrelated fix
+
+### Requirement: The sing view's iOS Safari URL bar stays expanded
+iOS Safari collapses its bottom URL bar when the document scrolls. Because the sing view's document does not scroll, the URL bar on the sing view SHALL stay expanded, and the site SHALL NOT attempt to collapse it by making the sing view's document scroll.
+
+#### Scenario: A visitor scrolls the sing view on an iPhone
+- **WHEN** a visitor scrolls the notation on the sing view in iOS Safari
+- **THEN** the URL bar stays in its expanded form
+- **AND** the sing view's content, chrome and gestures work as they do on every other browser
+
+#### Scenario: The behaviour is documented rather than discovered
+- **WHEN** the sing view's viewport behaviour is written down
+- **THEN** the URL bar's behaviour on the sing view is stated, with the measurement and the reasoning behind it
+- **AND** the next person to meet it does not have to re-investigate it
