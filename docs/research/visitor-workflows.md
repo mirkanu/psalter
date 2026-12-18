@@ -154,10 +154,67 @@ This doc does not pick a side — Phase 21 (D-01) did, choosing `legacy` for fre
 
 ---
 
-## 5. Cross-references
+## 5. The sing view does not scroll the document (so iOS keeps its URL bar)
+
+**Status: decided 2026-12-18 (issue #19).** The sing view's URL bar does not collapse in
+iOS Safari. That is not a defect, and it is not going to be fixed. This section says what the
+behaviour is, what it costs, and what would reopen the question.
+
+**What iOS Safari actually does.** It collapses the bottom URL bar when the **document**
+scrolls. It does not collapse it when content scrolls inside a fixed-height region. The sing
+view is the second kind of page: an app-like surface whose region is
+`h-[calc(100dvh - 104px - env(safe-area-inset-top))]` with `overflow-hidden`
+(`src/components/singing/SingingView.tsx`), with the notation scrolling inside it.
+
+**Measured**, on the preview at 390×844, with `node scripts/measure-document-scroll.mjs`:
+
+| Page | Document scroll distance | What scrolls instead |
+|---|---|---|
+| `/psalms/1` — the sing view | **2 px** | the notation region (`flex-1 min-h-0 overflow-y-auto overscroll-y-none`), 121 px of overflow |
+| `/psalms` — the listing | 1,505 px | the document |
+| `/tunes` | 10,045 px | the document |
+
+The sing view's document can move two pixels. That is not a scroll gesture, and the URL bar
+does not respond to it. On `/psalms` and `/tunes` the reader scrolls the document, and the bar
+collapses there.
+
+**Why the layout stays.** The fixed-height region is what the sticky chrome, the fixed bottom
+bar, the auto-hiding header and the left/right stanza swipe are built on. Letting the document
+scroll instead means reworking all four and re-testing them — on the platform the site is
+mostly used on, whose behaviour cannot be verified from a development machine, because iOS
+Safari's behaviour is the thing being changed.
+
+**The cost.** About 50 px of URL bar on an iPhone, in the page a reader is holding in their
+hand during worship. That is the whole cost, and it is paid on one platform and one screen.
+
+**What reopens the question.** A trial on a real iPhone, in use, not in theory. If the URL
+bar turns out to be a real annoyance, the work that follows is a deliberate redesign — the
+region gives way to a scrolling document, and the chrome, the bottom bar, the header and the
+swipe are reworked with it, with a human holding the device throughout. That is a new change,
+with a device in the loop; it is not an iteration on this one.
+
+**What is not going to happen.** No attempt to collapse the URL bar by other means, and no
+attempt to make the sing view's document scroll as a side effect of an unrelated fix. Both
+would break the chrome the layout exists to support.
+
+**Re-measure any time**, rather than trusting the table:
+
+```sh
+node scripts/measure-document-scroll.mjs https://psalter-beta.gsdlabs.dev/psalms/1 390 844
+node scripts/measure-document-scroll.mjs https://psalter-beta.gsdlabs.dev/psalms  390 844
+node scripts/measure-document-scroll.mjs https://psalter-beta.gsdlabs.dev/tunes   390 844
+```
+
+The script needs Playwright, which is not a dependency of this repository; it looks for an
+install in the usual places and says so plainly if it cannot find one.
+
+---
+
+## 6. Cross-references
 
 - **Issue #82** — *Cold-vs-warm latency — consolidated caching + prefetch strategy* (consolidated from former issues #80 and #81). This doc is the user-side input to that plan.
 - **Issue #72** — *precent slowness* (predecessor of #82; closed as superseded).
+- **Issue #19** — *iOS Safari sing view: URL bar should collapse on scroll* (closed 2026-12-18; the behaviour is the design — see §5).
 - **PR #83** — `unstable_cache` machinery (Layer 1 of the #82 plan).
 - **PR #79** — non-blocking `Link` wrapper (Layer 4 of the #82 plan).
 - **`src/components/PsalmPickerModal.tsx`** — single component serving Mode A (precent set nav) and Mode C (sing-view jump). Mode B (alternate-tune swap) is currently unused.
