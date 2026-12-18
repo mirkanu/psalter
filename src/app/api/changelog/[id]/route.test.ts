@@ -1,9 +1,18 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { NextResponse } from 'next/server'
 
+// The admin check has two outcomes: a session (and no response), or no
+// session and the response to send back. Typing the mock as the union of
+// the two lets each test give it the outcome it is exercising (issue #63).
+type AdminAuthResult =
+  | { session: { user: { id: string; role: string } }; res: null }
+  | { session: null; res: NextResponse }
+
 const { authMock, updateMock, revalidateMock } = vi.hoisted(() => {
-  const authMock = vi.fn(async () => ({ session: { user: { id: 'u1', role: 'admin' } }, res: null }))
-  const updateMock = vi.fn(async (_id: number, _v: unknown) => ({ id: 1, title: 't', body: 'b', createdAt: new Date() }))
+  const authMock = vi.fn(async (): Promise<AdminAuthResult> => ({ session: { user: { id: 'u1', role: 'admin' } }, res: null }))
+  // The update may find no matching row — that is the 404 path — so the
+  // mock's return type says so (issue #63).
+  const updateMock = vi.fn(async (_id: number, _v: unknown): Promise<{ id: number; title: string; body: string; createdAt: Date } | null> => ({ id: 1, title: 't', body: 'b', createdAt: new Date() }))
   // revalidatePath needs a request scope, which a unit test has no business
   // having; the calls are asserted instead of executed.
   const revalidateMock = vi.fn()

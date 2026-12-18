@@ -1,8 +1,15 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { NextResponse } from 'next/server'
 
+// The admin check has two outcomes: a session (and no response), or no
+// session and the response to send back. Typing the mock as the union of
+// the two lets each test give it the outcome it is exercising (issue #63).
+type AdminAuthResult =
+  | { session: { user: { id: string; role: string } }; res: null }
+  | { session: null; res: NextResponse }
+
 const { authMock, insertMock, valuesMock, broadcastMock, revalidateMock } = vi.hoisted(() => {
-  const authMock = vi.fn(async () => ({ session: { user: { id: 'u1', role: 'admin' } }, res: null }))
+  const authMock = vi.fn(async (): Promise<AdminAuthResult> => ({ session: { user: { id: 'u1', role: 'admin' } }, res: null }))
   const valuesMock = vi.fn(async (_v: unknown) => undefined)
   const insertMock = vi.fn(() => ({ values: valuesMock }))
   const broadcastMock = vi.fn(async (_p: unknown) => ({ sent: 0, failed: 0 }))

@@ -10,6 +10,7 @@
     "postbuild": "tsx scripts/capture-build-id.ts",
     "start": "next start",
     "lint": "eslint",
+    "typecheck": "tsx scripts/ensure-build-info.ts && tsc --noEmit",
     "db:push": "drizzle-kit push",
     "db:studio": "drizzle-kit studio",
     "migrate": "tsx scripts/migrate-airtable.ts",

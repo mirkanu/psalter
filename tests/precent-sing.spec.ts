@@ -1,3 +1,14 @@
+// Issue #63: this file is a script-style UAT spec (it is run with `node`,
+// as CommonJS, so it must keep using `require`). A TypeScript *script* has no
+// scope of its own, though — every script in the program shares the global
+// scope, so this file's `chromium`, `BASE_URL`, `results` and `TestResult`
+// collided with the ones in the other spec files (TS2451 / TS2393 / TS2345).
+// The `export type` below is erased at runtime and makes the file a
+// *module*, which gives it its own scope. It must stay a type-only export:
+// a real `export {}` or an `import` would make node treat the file as ESM,
+// and `require` would not be defined.
+export type {}
+
 /**
  * UAT: precent-sing — PREC-05 + PREC-06
  *

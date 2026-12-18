@@ -134,13 +134,18 @@ describe('NotationRenderer — the legacy view embed', () => {
     lyrics: 'In thy great indignation',
     lyricsStructured: null,
     stanzaMeter: 'CM',
-    meter: 'CM',
+    tuneMeter: 'CM',
     abc: '',
     staffJpgUrl: null,
     solfegeJpgUrl: null,
     soundcloudUrl: null,
     youtubeUrl: null,
-  } as const
+    // Props NotationRenderer gained after these fixtures were written
+  // (issue #63): the score scan, the tune's own meter, and whether the
+  // tune is a double length.
+  scoreJpgUrl: null,
+  doubleLength: false,
+} as const
 
   it('opens no embed for a recording that cannot play', () => {
     const { container } = render(

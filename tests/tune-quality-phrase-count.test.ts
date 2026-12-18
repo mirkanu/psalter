@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import 'dotenv/config'
 import { db } from '../src/db'
 import { tunes } from '../src/db/schema'
-import { eq } from 'drizzle-orm'
+import { arrayContains } from 'drizzle-orm'
 import { splitOnPhraseBreaks } from '../src/lib/abc-phrases'
 
 /**
@@ -35,7 +35,7 @@ describe('Tune-quality phrase-count (B5 / Open-Question-3 RESOLVED — option (b
     const rows = await db
       .select({ id: tunes.id, name: tunes.name, abcNotation: tunes.abcNotation })
       .from(tunes)
-      .where(eq(tunes.doubleLength, true))
+      .where(arrayContains(tunes.meterVariant, ['double_length']))
 
     const offenders: Array<{ id: number; name: string | null; phrases: number }> = []
     for (const t of rows) {
@@ -72,7 +72,7 @@ describe('Tune-quality phrase-count (B5 / Open-Question-3 RESOLVED — option (b
     const rows = await db
       .select({ id: tunes.id })
       .from(tunes)
-      .where(eq(tunes.doubleLength, true))
+      .where(arrayContains(tunes.meterVariant, ['double_length']))
     const liveDcmIds = new Set(rows.map((r) => r.id))
     const missing = [...EXPECTED_OFFENDER_IDS].filter((id) => !liveDcmIds.has(id))
     expect(missing).toEqual([])

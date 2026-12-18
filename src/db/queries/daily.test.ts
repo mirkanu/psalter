@@ -7,12 +7,17 @@ const { selectMock, fromMock, leftJoinMock, whereMock, limitMock, orderByMock } 
   // helper (orderBy for fetchAll, limit for fetchDailyReading) resolves to the
   // expected array — vi.fn(() => Promise.resolve([...])).
   const chain: { from?: ReturnType<typeof vi.fn>; leftJoin?: ReturnType<typeof vi.fn>; where?: ReturnType<typeof vi.fn>; limit?: ReturnType<typeof vi.fn>; orderBy?: ReturnType<typeof vi.fn> } = {}
+  // The mocks are typed so they stand in for the query they replace: the
+  // select takes the projection, and the terminal calls resolve to rows.
+  // Without these annotations vi.fn infers `Promise<never[]>` for the
+  // terminal calls and a zero-argument tuple for `select`, which is why
+  // every call site in this file used to fail the type check (issue #63).
   const fromMock = vi.fn(() => chain)
-  const selectMock = vi.fn(() => chain)
+  const selectMock = vi.fn((_fields?: unknown) => chain)
   const leftJoinMock = vi.fn(() => chain)
   const whereMock = vi.fn(() => chain)
-  const limitMock = vi.fn(() => Promise.resolve([]))
-  const orderByMock = vi.fn(() => Promise.resolve([]))
+  const limitMock = vi.fn((): Promise<unknown[]> => Promise.resolve([]))
+  const orderByMock = vi.fn((): Promise<unknown[]> => Promise.resolve([]))
   chain.from = fromMock
   chain.leftJoin = leftJoinMock
   chain.where = whereMock

@@ -1,9 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
+import type { SendEmailResult } from './email'
 
 const { fromMock, selectMock, sendMock } = vi.hoisted(() => {
   const fromMock = vi.fn(async () => [] as { email: string; unsubscribeToken: string }[])
   const selectMock = vi.fn(() => ({ from: fromMock }))
-  const sendMock = vi.fn(async (_input: unknown) => ({ ok: true, id: 'm1' }))
+  // The real sender returns a discriminated union — { ok: true; id } or
+  // { ok: false; error } — so the mock is typed with it, and a failing send
+  // can be expressed (issue #63).
+  const sendMock = vi.fn(async (_input: unknown): Promise<SendEmailResult> => ({ ok: true, id: 'm1' }))
   return { fromMock, selectMock, sendMock }
 })
 vi.mock('@/db', () => ({ db: { select: selectMock } }))
@@ -23,7 +27,7 @@ describe('broadcastToSubscribers', () => {
     fromMock.mockClear()
     sendMock.mockClear()
     fromMock.mockImplementation(async () => SUBS)
-    sendMock.mockImplementation(async (_input: unknown) => ({ ok: true, id: 'm1' }))
+    sendMock.mockImplementation(async (_input: unknown): Promise<SendEmailResult> => ({ ok: true, id: 'm1' }))
   })
 
   it('calls sendChangelogBroadcastEmail exactly three times for three subscribers', async () => {

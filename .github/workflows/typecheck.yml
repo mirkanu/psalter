@@ -1,0 +1,39 @@
+name: typecheck
+
+# The production build deliberately ignores diagnostics in test files
+# (`next/dist/lib/typescript/runTypeCheck.js` filters out `*.test.*`,
+# `*.spec.*`, `__tests__` and `__mocks__`), so a test file that does not
+# type-check cannot fail the build. Nothing else checked them either — which
+# is how the type errors in issue #63 were fixed once and then came back.
+#
+# This workflow runs the same command a developer runs locally, over the
+# whole repository, test files included.
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  typecheck:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Type check
+        run: npm run typecheck
