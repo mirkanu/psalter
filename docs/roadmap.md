@@ -137,6 +137,27 @@ small, all are checkable on the preview.*
 - **#3** and **#1** — staff split-leaf digital notation and inline staff
   zoom: history and future direction. Code paths are preserved on `master`;
   these are decisions to revisit, not bugs.
+- **#23**, **#152**, **#35**, **#68**, **#9**, **#7** — also in the
+  "Beta enhancements" milestone, and also not yet in a workstream of their
+  own. They are candidates for the next planning round.
+
+## Open issues not yet in a workstream
+
+Nothing open is dropped silently. These are open and unassigned; each needs a
+decision — into a workstream, deferred, or closed.
+
+| Issue | What it is |
+|---|---|
+| **#224** | The homepage "New" banner should link to the major changelog only, ignoring minors |
+| **#223** | A new precenting set should default to PM if the user's last selection was PM |
+| **#198** | The share thumbnail is wrong (Facebook and friends) |
+| **#201** | Every recording the site plays is another congregation's upload — should the church host its own? A decision, not a build |
+| **#60** | Bot protection — see the decisions table above |
+| **#11** | Discussion: a separate revision-tracked repo for CPRC recommended-tune decisions |
+| **#42** | OCR re-enable — deferred, needs a fresh Anthropic key |
+| **#26** | Airtable subscription — the code is clear of Airtable; the cost line is not |
+| **#27** | Phase 14 Launch Polish — historical closure record |
+| **#30**, **#28** | Deferred for human input — see the decisions table |
 
 ## How a workstream ends
 
