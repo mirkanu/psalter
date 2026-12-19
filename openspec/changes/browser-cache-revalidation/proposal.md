@@ -30,10 +30,53 @@ None.
 
 ## Impact
 
-- **The Cloudflare cache ruleset** for the `gsdlabs.dev` zone — the seven rules that match `psalter.gsdlabs.dev` on the T2 route families (`/explore/messianic`, `/tunes/`, `/explore/authors/`, `/explore/topics/`, `/explore/naves/`, `/psalms/*/study`, `/psalms/*/sing`). Their `browser_ttl` changes; their `edge_ttl` does not.
+- **The Cloudflare cache ruleset** for the **`cprc.co.uk` zone** — ruleset `d647a62eeca84215bf5eda2cd9a6335a`, named *psalter cache settings* — the seven rules that match `psalter.cprc.co.uk` on the T2 route families (`/explore/messianic`, `/tunes/`, `/explore/authors/`, `/explore/topics/`, `/explore/naves/`, `/psalms/*/study`, `/psalms/*/sing`). Their `browser_ttl` changes; their `edge_ttl` does not.
+  - **This proposal originally named the `gsdlabs.dev` zone, and that was out of date.** The psalter's canonical hostname moved to `psalter.cprc.co.uk` on 2026-12-13, and the rules moved with it: the `cprc.co.uk` ruleset's `last_updated` is `2026-12-13T10:05:33Z`, the hour of the cutover. The `gsdlabs.dev` zone's only zone-level cache-settings ruleset belongs to another tenant (`Cache HTML pages on debates.gsdlabs.dev`), so the psalter's preview on `psalter-beta.gsdlabs.dev` carries no year-long browser caching and needs no change.
 - **`docs/research/cache-tactics.md`** — §6's "Cloudflare HTML caching" bullet and §2.4's invalidation contract both need to record that the browser's copy is revalidated, and why.
 - **`AGENTS.md`** — the deployment section notes two things the purge does not fix; this closes one of them.
 - **No application code changes.** The origin already sends `Cache-Control: public, s-maxage=31536000, stale-while-revalidate=604800` — a shared-cache header with no `max-age`, which is Next.js's intent: the CDN caches it, the browser revalidates it. The cache rule's `browser_ttl` was overriding that intent.
+
+## Outcome
+
+**The change was applied on 2026-12-19.** The seven psalter rules now carry
+`browser_ttl: {"mode": "respect_origin"}` instead of
+`{"default": 31536000, "mode": "override_origin"}`. `edge_ttl` is untouched on every
+rule, `cache` is untouched, and the eighth rule — `/precent/*/sing/`, `cache: false`,
+`browser_ttl: bypass` — was not modified.
+
+**Why `respect_origin` and not the alternatives.** Three candidates were available:
+`{"mode": "bypass"}` (the browser caches nothing at all), `{"default": 0,
+"mode": "override_origin"}` (a zero freshness lifetime, so every navigation
+revalidates), and `{"mode": "respect_origin"}` (the browser follows the origin's own
+header). The origin's header is already correct — `s-maxage` for the shared cache, no
+`max-age` for the browser — so `respect_origin` gives exactly the intended behaviour
+and nothing more: the browser has no freshness lifetime of its own, and revalidates.
+
+**What was measured, on the live site, in a real Chromium** (`Network.responseReceived`
+reports `fromDiskCache` directly):
+
+| | `Cache-Control` the browser receives | Second visit, after navigating away |
+|---|---|---|
+| **Before** — `browser_ttl: override_origin 31536000` | `public, max-age=31536000, s-maxage=31536000, stale-while-revalidate=604800` | **`fromDiskCache: true`** — the browser served the year-old document without asking the server |
+| **After** — `browser_ttl: respect_origin` | `public, s-maxage=31536000, stale-while-revalidate=604800` | **`fromDiskCache: false`** — the browser revalidated, and the copy it used is the current build's |
+
+The A/B was run on the same URL (`/explore/topics/faith`) by setting the old value
+back, measuring, and setting the new value again — so the difference is the rule and
+nothing else.
+
+**The edge kept its warm path throughout:** `cf-cache-status: HIT` before and after,
+and `edge_ttl` is byte-identical on all seven rules.
+
+**The other hostname on the zone was not touched.** Every rule in the ruleset —
+including the precenting one — carries `http.host eq "psalter.cprc.co.uk"`, so no
+rule matches the apex `cprc.co.uk` or `www.cprc.co.uk`. The apex's own response
+(`cache-control: max-age=7200`, `cf-cache-status: DYNAMIC`) is unchanged.
+
+**Credential:** the change was made with `PSALTER_CF_CPRC_CACHE_RULES_TOKEN`, a
+Cloudflare API token holding **Cache Settings Read + Write** on the `cprc.co.uk` zone
+only — minted 2026-12-19 for exactly this purpose. The credential that existed before
+it, `PSALTER_CF_CPRC_CACHE_PURGE_TOKEN`, holds **Cache Purge** only and cannot read
+the ruleset at all (`GET /zones/{id}/rulesets` → 401).
 
 ## Out of scope
 
