@@ -203,6 +203,11 @@ context: |
 
   ## Planning and tracking
 
+  - **`docs/roadmap.md` is the ordered plan.** OpenSpec's unit is a single
+    change, so it cannot sequence changes; the roadmap is the layer that does.
+    Read it before proposing anything. Each workstream there gets its own
+    change under `openspec/changes/`; GitHub issues remain the per-item
+    durable record.
   - Project tracking lives in **GitHub Issues and Milestones** on this
     repository. Day-to-day planning lives in issues; `docs/research/*.md`
     holds canonical reference material.
