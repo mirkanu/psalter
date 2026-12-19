@@ -110,7 +110,7 @@ recorded in `docs/research/cache-tactics.md` §6.
 *All four were asked for by Emily-Kate while using the beta preview, all are
 small, all are checkable on the preview. Planned as one OpenSpec change —
 `openspec/changes/operator-suggested-features/` (PR #239) — with four
-capability deltas, built in this order.*
+capability deltas, built in this order, and implemented in PR #240.*
 
 1. **#169** — breadcrumbs on the section pages (Tunes, Explore, Psalms).
    **Done:** one shared `src/components/Breadcrumbs.tsx` — a `<nav>` with an
@@ -158,7 +158,8 @@ picker and the tour bubble, while a short, upward, sideways or
 scroll-inside-the-list gesture does not. The operator's own test on the
 preview (`https://psalter-beta.gsdlabs.dev`) is the last gate before
 production; **task 3.9's iOS Safari check is still open** and needs a real
-device.
+device. The four issues (#169, #170, #171, #155) are closed, each with a
+comment saying what changed and what was verified.
 
 ### Workstream 4 — Recordings
 
