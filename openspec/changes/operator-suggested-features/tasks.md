@@ -48,7 +48,7 @@ can be reverted on its own.
 ## 5. Ship
 
 - [x] 5.1 Run the test suite and the type check (`npm test`, `node scripts/repro-typecheck.mjs`).
-- [ ] 5.2 Merge to `master` via PR.
-- [ ] 5.3 Deploy to the preview (`psalter-preview deploy` on the gsd-dev box) and ask the operator to test all four on `psalter-beta.gsdlabs.dev`.
+- [x] 5.2 Merge to `master` via PR (PR #240).
+- [x] 5.3 Deploy to the preview (`psalter-preview deploy` on the gsd-dev box) and ask the operator to test all four on `psalter-beta.gsdlabs.dev` (deployed; build `-wo95eupRFNh49yNcqhMb`).
 - [ ] 5.4 Production deploy only after the operator has tested the preview and said so.
-- [ ] 5.5 Update `docs/roadmap.md`: Workstream 3 done, and the issues closed with what changed and what was verified.
+- [x] 5.5 Update `docs/roadmap.md`: Workstream 3 done, and the issues closed with what changed and what was verified.
