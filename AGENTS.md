@@ -440,6 +440,8 @@ See `.env.example` for required keys. Never commit real values; local `.env` is 
 
 Project tracking lives in **GitHub Issues and Milestones** on this repository. Planning documents (`docs/research/*.md`) hold canonical reference material; day-to-day planning lives in issues. See [`Skills/github-workflow`](https://github.com/mirkanu/skills-public) — or the matching skill in this workspace — for the general comment-on-start / comment-on-finish / branching rules.
 
+**[`docs/roadmap.md`](docs/roadmap.md) is the ordered plan.** OpenSpec's unit is a single change, so it cannot sequence changes; the roadmap is the layer that does. Read it before proposing work: it records what is planned, in what order, what has been deferred (and why), and what is already delivered. Each workstream it names gets its own change under `openspec/changes/`.
+
 ## The gsd-dev copy
 
 This repository has a development copy on the **gsd-dev** box, at `~/projects/psalter`. It is a working copy, not a production deploy target: production stays on the Hetzner VPS, and the only deploy path is still `bash scripts/deploy.sh` there. Nothing on the dev copy deploys production.
