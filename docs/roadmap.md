@@ -105,18 +105,24 @@ edited in the database stays stale at the edge until the next deploy's purge.
 That is a content-freshness question, not a deploy-correctness one, and it is
 recorded in `docs/research/cache-tactics.md` §6.
 
-### Workstream 3 — The operator-suggested features
+### Workstream 3 — The operator-suggested features — **PLANNED 2026-12-19**
 
 *All four were asked for by Emily-Kate while using the beta preview, all are
-small, all are checkable on the preview.*
+small, all are checkable on the preview. Planned as one OpenSpec change —
+`openspec/changes/operator-suggested-features/` (PR #239) — with four
+capability deltas, built in this order.*
 
 1. **#169** — breadcrumbs on the section pages (Tunes, Explore, Psalms).
 2. **#170** — make the single-tune page tabs prominent, and mark the active
-   tab's content.
+   tab's content. The psalm page's tabs change with it: the two surfaces
+   share one tab style deliberately.
 3. **#171** — dismiss popup surfaces with a swipe gesture, not only a button,
-   a backdrop tap or Escape.
+   a backdrop tap or Escape. One shared mechanism across the onboarding-tour
+   bubble, the psalm picker modal and the tune picker modal; a downward
+   gesture, which cannot collide with the sing view's horizontal stanza swipe.
 4. **#155** — a wireframe placeholder while the tune score JPG loads (it is
-   the slowest thing on a psalm page).
+   the slowest thing on a psalm page). The images reserve no space today, so
+   this needs an aspect box as well as the wireframe.
 
 ### Workstream 4 — Recordings
 
