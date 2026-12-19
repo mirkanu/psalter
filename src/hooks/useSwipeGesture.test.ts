@@ -4,12 +4,16 @@ import { renderHook } from '@testing-library/react'
 import { useSwipeGesture } from './useSwipeGesture'
 
 function makeTouchEvent(
-  type: 'touchstart' | 'touchmove' | 'touchend',
+  type: 'touchstart' | 'touchmove' | 'touchend' | 'touchcancel',
   point: { clientX: number; clientY: number },
   timeStamp?: number,
 ) {
   const key = type === 'touchend' ? 'changedTouches' : 'touches'
-  const event = new TouchEvent(type, { [key]: [point] } as unknown as TouchEventInit)
+  const event = new TouchEvent(type, {
+    [key]: [point],
+    bubbles: true,
+    cancelable: true,
+  } as unknown as TouchEventInit)
   if (timeStamp !== undefined) {
     Object.defineProperty(event, 'timeStamp', { configurable: true, value: timeStamp })
   }
@@ -216,6 +220,62 @@ describe('useSwipeGesture — vertical mode', () => {
     expect(onSwipeProgress).toHaveBeenCalledWith(0)
     expect(onSwipeProgress).toHaveBeenCalledWith(60)
     expect(onSwipeProgress).toHaveBeenLastCalledWith(0)
+  })
+
+  it('does not follow the finger for a gesture that began inside a scroller', () => {
+    const el = document.createElement('div')
+    const scroller = document.createElement('div')
+    scroller.style.overflowY = 'auto'
+    Object.defineProperty(scroller, 'scrollHeight', { configurable: true, value: 1000 })
+    Object.defineProperty(scroller, 'clientHeight', { configurable: true, value: 200 })
+    el.appendChild(scroller)
+    document.body.appendChild(el)
+    const ref = { current: el }
+    const onSwipeProgress = vi.fn()
+    const onSwipeDown = vi.fn()
+    renderHook(() =>
+      useSwipeGesture(ref, {
+        axis: 'vertical',
+        onSwipeProgress,
+        onSwipeDown,
+        ignoreScrollable: true,
+      }),
+    )
+
+    scroller.dispatchEvent(
+      makeTouchEvent('touchstart', { clientX: 200, clientY: 100 }),
+    )
+    scroller.dispatchEvent(
+      makeTouchEvent('touchmove', { clientX: 200, clientY: 180 }),
+    )
+
+    // Only the reset to 0 — the surface must not follow the finger.
+    expect(onSwipeProgress).toHaveBeenCalledTimes(1)
+    expect(onSwipeProgress).toHaveBeenCalledWith(0)
+    expect(onSwipeDown).not.toHaveBeenCalled()
+  })
+
+  it('returns the surface to rest when the browser cancels the touch', () => {
+    const el = document.createElement('div')
+    document.body.appendChild(el)
+    const ref = { current: el }
+    const onSwipeProgress = vi.fn()
+    const onSwipeDown = vi.fn()
+    renderHook(() =>
+      useSwipeGesture(ref, { axis: 'vertical', onSwipeProgress, onSwipeDown }),
+    )
+
+    el.dispatchEvent(makeTouchEvent('touchstart', { clientX: 200, clientY: 100 }))
+    el.dispatchEvent(makeTouchEvent('touchmove', { clientX: 200, clientY: 180 }))
+    expect(onSwipeProgress).toHaveBeenLastCalledWith(80)
+
+    el.dispatchEvent(
+      makeTouchEvent('touchcancel', { clientX: 200, clientY: 180 }),
+    )
+
+    // The surface must not be left pushed down for ever.
+    expect(onSwipeProgress).toHaveBeenLastCalledWith(0)
+    expect(onSwipeDown).not.toHaveBeenCalled()
   })
 
   it('leaves the horizontal behaviour alone when the axis is vertical', () => {

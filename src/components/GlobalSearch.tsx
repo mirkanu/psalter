@@ -97,7 +97,7 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
 
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o) onClose() }}>
-      <DialogContent showCloseButton={false} className="max-w-xl p-0 gap-0 flex flex-col max-h-[80vh] overflow-hidden">
+      <DialogContent showCloseButton={false} className="max-w-xl p-0 gap-0 flex flex-col max-h-[80dvh] top-[10dvh] -translate-y-0 overflow-hidden">
         {/* Search input */}
         <div className="flex items-center gap-3 px-4 py-3 border-b border-border">
           <Search className="h-4 w-4 text-muted-foreground shrink-0" />

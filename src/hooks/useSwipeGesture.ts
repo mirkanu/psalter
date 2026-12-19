@@ -129,10 +129,25 @@ export function useSwipeGesture(
       if (locked === 'none' && Math.hypot(dx, dy) > DIR_LOCK_START_PX) {
         locked = Math.abs(dx) > Math.abs(dy) * DIR_LOCK_RATIO ? 'horizontal' : 'vertical'
       }
-      // The drag owns the vertical axis only once it has locked.
-      if (locked === 'vertical' && axis !== 'horizontal' && dy > 0) {
+      // The drag owns the vertical axis only once it has locked — and only
+      // when the gesture did not begin inside a scroller. A scroll inside a
+      // list belongs to the list, so the surface must not follow the finger
+      // for it either (and must not be left displaced when the browser
+      // cancels the touch to scroll).
+      if (locked === 'vertical' && axis !== 'horizontal' && dy > 0 && !scrollBlocked) {
         onSwipeProgress?.(Math.min(dy, 400))
       }
+    }
+
+    /**
+     * The browser took the gesture away — usually because it started
+     * scrolling. Nothing is committed, and the surface must go back to where
+     * it was: without this the surface would stay pushed down for ever.
+     */
+    function onTouchCancel() {
+      locked = 'none'
+      scrollBlocked = false
+      onSwipeProgress?.(0)
     }
 
     function onTouchEnd(e: TouchEvent) {
@@ -169,11 +184,13 @@ export function useSwipeGesture(
     el.addEventListener('touchstart', onTouchStart, { passive: true })
     el.addEventListener('touchmove', onTouchMove, { passive: true })
     el.addEventListener('touchend', onTouchEnd, { passive: true })
+    el.addEventListener('touchcancel', onTouchCancel, { passive: true })
 
     return () => {
       el.removeEventListener('touchstart', onTouchStart)
       el.removeEventListener('touchmove', onTouchMove)
       el.removeEventListener('touchend', onTouchEnd)
+      el.removeEventListener('touchcancel', onTouchCancel)
     }
   }, [
     ref,

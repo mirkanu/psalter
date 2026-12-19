@@ -96,7 +96,7 @@ export function TunePickerDialog({
       <Dialog open={open} onOpenChange={handleOpenChange}>
         <DialogContent
           ref={swipe.ref}
-          className="max-w-5xl w-full max-h-[90vh] flex flex-col gap-4 swipe-follow"
+          className="max-w-5xl w-full max-h-[90dvh] top-[5dvh] -translate-y-0 flex flex-col gap-4 swipe-follow"
           // 2026-08-17: Base UI's Dialog.Popup auto-focuses the first focusable
           // descendant (the search input) on open by default, leaving a stray
           // focus ring on mobile with no keyboard opened. Base UI's own
@@ -196,7 +196,7 @@ function StudyTabMode({
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent
         ref={swipeRef}
-        className="max-w-lg max-h-[80vh] flex flex-col gap-4 swipe-follow"
+        className="max-w-lg max-h-[80dvh] top-[10dvh] -translate-y-0 flex flex-col gap-4 swipe-follow"
       >
         {explanation && (
           <p

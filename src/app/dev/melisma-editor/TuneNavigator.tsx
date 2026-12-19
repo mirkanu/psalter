@@ -79,7 +79,7 @@ export function TuneNavigator({ tunes, currentTuneId, onSelect, onClose }: Props
       onClick={onClose}
     >
       <div
-        className="bg-white rounded shadow-xl max-w-6xl w-full max-h-[90vh] flex flex-col"
+        className="bg-white rounded shadow-xl max-w-6xl w-full max-h-[90dvh] flex flex-col"
         onClick={e => e.stopPropagation()}
       >
         <div className="px-5 py-3 border-b flex items-center gap-3 flex-wrap">
