@@ -468,3 +468,11 @@ html, body {
   max-width: 100%;
   height: auto;
 }
+
+/* Issue #171 — swipe-to-dismiss follow.
+   `useSwipeToDismiss` writes the drag distance to `--swipe-dy` while the
+   finger pulls the surface down. margin-top (rather than transform) keeps the
+   surface's own entrance animation — which uses transform — untouched. */
+.swipe-follow {
+  margin-top: var(--swipe-dy, 0px);
+}

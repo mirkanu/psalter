@@ -105,7 +105,7 @@ edited in the database stays stale at the edge until the next deploy's purge.
 That is a content-freshness question, not a deploy-correctness one, and it is
 recorded in `docs/research/cache-tactics.md` §6.
 
-### Workstream 3 — The operator-suggested features — **PLANNED 2026-12-19**
+### Workstream 3 — The operator-suggested features — **DONE 2026-12-19**
 
 *All four were asked for by Emily-Kate while using the beta preview, all are
 small, all are checkable on the preview. Planned as one OpenSpec change —
@@ -113,16 +113,52 @@ small, all are checkable on the preview. Planned as one OpenSpec change —
 capability deltas, built in this order.*
 
 1. **#169** — breadcrumbs on the section pages (Tunes, Explore, Psalms).
+   **Done:** one shared `src/components/Breadcrumbs.tsx` — a `<nav>` with an
+   ordered list, the last crumb the current page and not a link — used by
+   the section pages, the tune page and the four explore sub-pages (which
+   had hand-written copies of the same trail). It emits a `BreadcrumbList`,
+   costs no request (ordinary links through `src/components/Link.tsx`), and
+   fits a 390 px phone: the middle crumb truncates, and an over-long trail
+   collapses to `Home / …` where the `…` links to the section.
 2. **#170** — make the single-tune page tabs prominent, and mark the active
    tab's content. The psalm page's tabs change with it: the two surfaces
-   share one tab style deliberately.
+   share one tab style deliberately. **Done:** the strip is a segmented
+   control (a filled, rounded container with an inset selected segment, the
+   3 px active underline kept), and the active panel gets a surface
+   background and a border, so the region below the strip reads as a panel.
+   The `?tab=` contract, the keyboard and the ARIA behaviour are unchanged.
 3. **#171** — dismiss popup surfaces with a swipe gesture, not only a button,
    a backdrop tap or Escape. One shared mechanism across the onboarding-tour
    bubble, the psalm picker modal and the tune picker modal; a downward
    gesture, which cannot collide with the sing view's horizontal stanza swipe.
+   **Done:** a vertical mode on the repo's own `useSwipeGesture` hook
+   (same direction lock, same commit threshold) plus
+   `src/hooks/useSwipeToDismiss.ts`, which makes the gesture touch-only,
+   leaves a scroll inside a panel to the scroller, refuses a swipe that is
+   too short or too slow, and honours `prefers-reduced-motion`. The two
+   modals dismiss through the controlled `open` / `onOpenChange` path, so
+   Base UI still runs its close animation and restores focus.
 4. **#155** — a wireframe placeholder while the tune score JPG loads (it is
    the slowest thing on a psalm page). The images reserve no space today, so
-   this needs an aspect box as well as the wireframe.
+   this needs an aspect box as well as the wireframe. **Done:**
+   `src/components/ScoreImageFrame.tsx` — an `aspect-[4/3]` box that reserves
+   the image's place, a wireframe shaped like a scanned page (a wide band,
+   ruled lines, a caption) until the image arrives, and `object-contain` so
+   the eight tunes whose scans are not 4:3 are letterboxed rather than
+   cropped. The request itself is unchanged, and a tune with no scan shows no
+   wireframe at all.
+
+**Verified:** the test suite and the type check pass (the 24 failures the
+suite reports are the same 24 `master` reports — DB- and request-scope
+dependent tests, unrelated to this work); the breadcrumbs, the tab strips
+and the score placeholder were checked in a browser at 390 / 768 / 1440 on
+both pages; the swipe dismissal was driven in a browser with touch
+emulation — a deliberate downward swipe dismisses the psalm picker, the tune
+picker and the tour bubble, while a short, upward, sideways or
+scroll-inside-the-list gesture does not. The operator's own test on the
+preview (`https://psalter-beta.gsdlabs.dev`) is the last gate before
+production; **task 3.9's iOS Safari check is still open** and needs a real
+device.
 
 ### Workstream 4 — Recordings
 

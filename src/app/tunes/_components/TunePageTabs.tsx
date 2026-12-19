@@ -51,8 +51,19 @@ function parseTab(value: string | null): TunePageTab {
 // Match the exact TabsList + TabsTrigger class string used on /psalms/[slug]
 // (PsalmTabs.tsx desktop layout) so /tunes/[slug] is visually indistinguishable
 // from the existing tabbed surface.
+//
+// Issue #170: the strip is now a segmented control — a filled, rounded
+// container with an inset selected segment — so it reads as a tab strip on a
+// phone, not as a row of plain text. The 3px active underline is kept: it is
+// the one signal the current design already gets right, and it reads well on
+// the desktop strip.
 const TAB_TRIGGER_CLASS =
-  'rounded-none border-b-[3px] border-b-transparent -mb-px data-[active]:border-b-foreground data-[active]:bg-transparent data-[active]:text-foreground'
+  'rounded-md border-b-[3px] border-b-transparent data-[active]:border-b-foreground data-[active]:text-foreground'
+
+// The panel the selected tab controls. Base UI unmounts hidden panels, so this
+// is a treatment of the panel region itself, not a comparison between panels.
+const TAB_PANEL_CLASS =
+  'rounded-lg border border-border bg-muted/30 p-4 sm:p-6'
 
 export function TunePageTabs(props: TunePageTabsProps) {
   const {
@@ -99,7 +110,7 @@ export function TunePageTabs(props: TunePageTabsProps) {
 
   return (
     <Tabs value={activeTab} onValueChange={handleTabChange}>
-      <TabsList className="flex flex-wrap h-auto gap-0 mb-6 bg-transparent p-0 border-b border-border">
+      <TabsList className="flex flex-wrap h-auto gap-1 mb-6 rounded-lg bg-muted p-1 border border-border">
         <TabsTrigger value="details" className={TAB_TRIGGER_CLASS}>
           Details
         </TabsTrigger>
@@ -114,7 +125,7 @@ export function TunePageTabs(props: TunePageTabsProps) {
         </TabsTrigger>
       </TabsList>
 
-        <TabsContent value="details" className="space-y-8">
+        <TabsContent value="details" className={`space-y-8 ${TAB_PANEL_CLASS}`}>
           {hasMetadata && (
             <section className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-2 text-sm">
               {moods.length > 0 && (
@@ -151,7 +162,7 @@ export function TunePageTabs(props: TunePageTabsProps) {
           )}
         </TabsContent>
 
-        <TabsContent value="notation" className="space-y-6">
+        <TabsContent value="notation" className={`space-y-6 ${TAB_PANEL_CLASS}`}>
           {/* Notation tab — simplified version of /psalms/[slug]'s main Sing view:
               NotationRendererClient (via TuneScoreSection) emits the Staff/Solfège
               toggle (tunePageMode suppresses A+/A-, Stanza nav, fullscreen, and the

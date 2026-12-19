@@ -20,6 +20,7 @@ import {
   ZoomOut,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { ScoreImageFrame } from '@/components/ScoreImageFrame'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { useSwipeGesture } from '@/hooks/useSwipeGesture'
 import { isPhoneDevice } from '@/lib/device'
@@ -2250,21 +2251,32 @@ export function NotationRenderer({
     // stable across renders. This function is a pure JSX builder.
 
     const image = currentSrc ? (
-      // eslint-disable-next-line @next/next/no-img-element
-      <img
+      // Issue #155: the score image's place is reserved while it loads, and a
+      // wireframe stands in for it — the page used to reserve no space, so
+      // the content jumped when the JPEG arrived. The image request itself is
+      // unchanged.
+      <ScoreImageFrame
         src={currentSrc}
         alt={altText}
         className={cn(
-          'rounded-md border border-border',
           isSplit
             ? chromeless
-              // chromeless split-leaf: CONTAIN within the max-h-[50%] flex notation
-              // slot — shrink to fit height AND width, never scroll, never crop.
-              ? 'max-h-full max-w-full w-auto h-auto object-contain'
-              : 'max-h-full w-auto object-contain mx-auto' // non-chromeless grid unchanged
-            : 'w-full h-auto',
+              // chromeless split-leaf: the notation slot caps the height, so
+              // the box is capped too and the scan is contained inside it.
+              ? 'max-h-full'
+              : 'max-h-full'
+            : undefined,
         )}
-        style={chromeless && !isSplit ? { maxWidth: '100%' } : undefined}
+        imageClassName={cn(
+          isSplit
+            ? chromeless
+              // chromeless split-leaf: CONTAIN within the max-h-[50%] flex
+              // notation slot — shrink to fit height AND width, never scroll,
+              // never crop.
+              ? 'max-h-full max-w-full'
+              : 'max-h-full' // non-chromeless grid unchanged
+            : undefined,
+        )}
       />
     ) : (
       <p className="text-sm text-muted-foreground italic">{emptyMessage}</p>

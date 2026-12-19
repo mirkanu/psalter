@@ -12,6 +12,7 @@ import {
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { PsalmListingGrid, type PsalmRow } from '@/components/PsalmListingGrid'
+import { useSwipeToDismiss } from '@/hooks/useSwipeToDismiss'
 
 interface PsalmPickerModalProps {
   open: boolean
@@ -46,6 +47,15 @@ export function PsalmPickerModal({
     onClose()
     reset()
   }
+
+  // Issue #171: a deliberate downward swipe dismisses the modal. It goes
+  // through the same path as the close button — the controlled open /
+  // onOpenChange path — so Base UI runs its close animation and restores
+  // focus to whatever opened the modal.
+  const handleOpenChange = (open: boolean) => {
+    if (!open) handleClose()
+  }
+  const swipe = useSwipeToDismiss(() => handleOpenChange(false), { enabled: open })
 
   async function handleAdd() {
     if (!selected || !onAdd) return
@@ -130,9 +140,10 @@ export function PsalmPickerModal({
   }
 
   return (
-    <Dialog open={open} onOpenChange={(o) => { if (!o) handleClose() }}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent
-        className="max-w-5xl w-full max-h-[90vh] flex flex-col gap-4"
+        ref={swipe.ref}
+        className="max-w-5xl w-full max-h-[90vh] flex flex-col gap-4 swipe-follow"
         initialFocus={() => (typeof window !== 'undefined' && window.innerWidth < 768 ? false : true)}
       >
         <DialogHeader>

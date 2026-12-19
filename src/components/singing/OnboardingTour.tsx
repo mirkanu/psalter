@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import type { ViewMode } from '@/components/notation/NotationRenderer'
 import { useTour } from '@/components/TourProvider'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
+import { useSwipeToDismiss } from '@/hooks/useSwipeToDismiss'
 
 // Phase 20-01 (D-15/D-16): split the single linear tour into 3 independent
 // triggers, each gated by its own localStorage flag. Existing users who
@@ -282,6 +283,12 @@ export function OnboardingTour({ totalStanzas, viewMode }: OnboardingTourProps) 
     tour.dismiss()
   }, [activeTrigger, tour])
 
+  // Issue #171: a deliberate downward swipe on the bubble dismisses the tour,
+  // through the same path as its "Skip tour" button. The gesture is bound to
+  // the bubble alone, so it can never page the notation underneath — the
+  // notation's own gesture is horizontal and lives on the notation element.
+  const swipe = useSwipeToDismiss(dismiss, { enabled: mounted && !tourSeen })
+
   // Measure target on step change / resize / orientation
   useEffect(() => {
     if (!mounted || tourSeen) return
@@ -409,8 +416,8 @@ export function OnboardingTour({ totalStanzas, viewMode }: OnboardingTourProps) 
         Math.max(bbox.top - padding - 8, ESTIMATED_BUBBLE_HEIGHT + BUBBLE_MARGIN),
       )
   const bubbleStyle: React.CSSProperties = placeBelow
-    ? { top: bubbleTop, left: '50%', transform: 'translateX(-50%)' }
-    : { top: bubbleTop, left: '50%', transform: 'translate(-50%, -100%)' }
+    ? { top: bubbleTop, left: '50%', transform: 'translateX(-50%) translateY(var(--swipe-dy, 0px))' }
+    : { top: bubbleTop, left: '50%', transform: 'translate(-50%, -100%) translateY(var(--swipe-dy, 0px))' }
 
   // Checkpoint fix: 'scroll-area' (the singing view's <main>) can be taller
   // than — or shifted above/below — the visible viewport (e.g. the
@@ -540,6 +547,7 @@ export function OnboardingTour({ totalStanzas, viewMode }: OnboardingTourProps) 
       {/* Tip bubble */}
       <div
         role="dialog"
+        ref={swipe.ref}
         aria-live="polite"
         aria-label={steps.length > 1
           ? `Onboarding step ${currentStep + 1} of ${steps.length}`

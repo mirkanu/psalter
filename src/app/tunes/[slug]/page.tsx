@@ -19,6 +19,7 @@ import { resolveAudioSources } from "@/lib/audio-sources"
 import { resolveRecordingUrl } from "@/lib/recording-health"
 import { PsalmsByTuneSection } from "@/components/PsalmsByTuneSection"
 import { TunePageTabs } from "../_components/TunePageTabs"
+import Breadcrumbs from "@/components/Breadcrumbs"
 
 interface PageProps {
   params: Promise<{ slug: string }>
@@ -206,6 +207,14 @@ export default async function TunePage({ params }: PageProps) {
       {/* Page-level header — independent of the tabs below so the title
           and meter badge stay visible no matter which tab is active. */}
       <header className="mb-6">
+        <Breadcrumbs
+          className="mb-3"
+          items={[
+            { label: "Home", href: "/" },
+            { label: "Tunes", href: "/tunes" },
+            { label: tune.name ?? `Tune ${tune.id}` },
+          ]}
+        />
         <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-1">
           Tune
         </p>
