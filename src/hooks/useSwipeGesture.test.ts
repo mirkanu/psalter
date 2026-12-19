@@ -6,15 +6,31 @@ import { useSwipeGesture } from './useSwipeGesture'
 function makeTouchEvent(
   type: 'touchstart' | 'touchmove' | 'touchend',
   point: { clientX: number; clientY: number },
+  timeStamp?: number,
 ) {
   const key = type === 'touchend' ? 'changedTouches' : 'touches'
-  return new TouchEvent(type, { [key]: [point] } as unknown as TouchEventInit)
+  const event = new TouchEvent(type, { [key]: [point] } as unknown as TouchEventInit)
+  if (timeStamp !== undefined) {
+    Object.defineProperty(event, 'timeStamp', { configurable: true, value: timeStamp })
+  }
+  return event
 }
 
 function fireSwipe(el: HTMLElement, from: { x: number; y: number }, to: { x: number; y: number }) {
   el.dispatchEvent(makeTouchEvent('touchstart', { clientX: from.x, clientY: from.y }))
   el.dispatchEvent(makeTouchEvent('touchmove', { clientX: to.x, clientY: to.y }))
   el.dispatchEvent(makeTouchEvent('touchend', { clientX: to.x, clientY: to.y }))
+}
+
+function fireSwipeOverTime(
+  el: HTMLElement,
+  from: { x: number; y: number },
+  to: { x: number; y: number },
+  durationMs: number,
+) {
+  el.dispatchEvent(makeTouchEvent('touchstart', { clientX: from.x, clientY: from.y }, 1000))
+  el.dispatchEvent(makeTouchEvent('touchmove', { clientX: to.x, clientY: to.y }, 1000 + durationMs / 2))
+  el.dispatchEvent(makeTouchEvent('touchend', { clientX: to.x, clientY: to.y }, 1000 + durationMs))
 }
 
 describe('useSwipeGesture', () => {
@@ -89,5 +105,134 @@ describe('useSwipeGesture', () => {
 
     expect(onSwipeLeft).not.toHaveBeenCalled()
     expect(onSwipeRight).not.toHaveBeenCalled()
+  })
+})
+
+// Issue #171 — the vertical mode, used by the swipe-to-dismiss surfaces.
+describe('useSwipeGesture — vertical mode', () => {
+  it('calls onSwipeDown on a committed downward swipe', () => {
+    const el = document.createElement('div')
+    document.body.appendChild(el)
+    const ref = { current: el }
+    const onSwipeDown = vi.fn()
+    renderHook(() => useSwipeGesture(ref, { axis: 'vertical', onSwipeDown }))
+
+    fireSwipe(el, { x: 200, y: 100 }, { x: 205, y: 220 })
+
+    expect(onSwipeDown).toHaveBeenCalledTimes(1)
+  })
+
+  it('does nothing on an upward swipe', () => {
+    const el = document.createElement('div')
+    document.body.appendChild(el)
+    const ref = { current: el }
+    const onSwipeDown = vi.fn()
+    renderHook(() => useSwipeGesture(ref, { axis: 'vertical', onSwipeDown }))
+
+    fireSwipe(el, { x: 200, y: 300 }, { x: 205, y: 150 })
+
+    expect(onSwipeDown).not.toHaveBeenCalled()
+  })
+
+  it('does nothing on a sideways swipe', () => {
+    const el = document.createElement('div')
+    document.body.appendChild(el)
+    const ref = { current: el }
+    const onSwipeDown = vi.fn()
+    renderHook(() => useSwipeGesture(ref, { axis: 'vertical', onSwipeDown }))
+
+    fireSwipe(el, { x: 100, y: 100 }, { x: 260, y: 105 })
+
+    expect(onSwipeDown).not.toHaveBeenCalled()
+  })
+
+  it('does nothing when the swipe is shorter than the commit threshold', () => {
+    const el = document.createElement('div')
+    document.body.appendChild(el)
+    const ref = { current: el }
+    const onSwipeDown = vi.fn()
+    renderHook(() => useSwipeGesture(ref, { axis: 'vertical', onSwipeDown }))
+
+    fireSwipe(el, { x: 200, y: 100 }, { x: 200, y: 140 })
+
+    expect(onSwipeDown).not.toHaveBeenCalled()
+  })
+
+  it('does nothing when the swipe is too slow to be a dismissal', () => {
+    const el = document.createElement('div')
+    document.body.appendChild(el)
+    const ref = { current: el }
+    const onSwipeDown = vi.fn()
+    renderHook(() =>
+      useSwipeGesture(ref, { axis: 'vertical', onSwipeDown, maxDurationMs: 700 }),
+    )
+
+    fireSwipeOverTime(el, { x: 200, y: 100 }, { x: 200, y: 220 }, 2000)
+
+    expect(onSwipeDown).not.toHaveBeenCalled()
+  })
+
+  it('ignores a gesture that starts inside a scrollable region', () => {
+    const el = document.createElement('div')
+    const scroller = document.createElement('div')
+    scroller.style.overflowY = 'auto'
+    // jsdom does no layout, so the scroller's dimensions are stated here.
+    Object.defineProperty(scroller, 'scrollHeight', { configurable: true, value: 1000 })
+    Object.defineProperty(scroller, 'clientHeight', { configurable: true, value: 200 })
+    el.appendChild(scroller)
+    document.body.appendChild(el)
+    const ref = { current: el }
+    const onSwipeDown = vi.fn()
+    renderHook(() =>
+      useSwipeGesture(ref, { axis: 'vertical', onSwipeDown, ignoreScrollable: true }),
+    )
+
+    scroller.dispatchEvent(
+      makeTouchEvent('touchstart', { clientX: 200, clientY: 100 }),
+    )
+    scroller.dispatchEvent(
+      makeTouchEvent('touchmove', { clientX: 200, clientY: 220 }),
+    )
+    scroller.dispatchEvent(
+      makeTouchEvent('touchend', { clientX: 200, clientY: 220 }),
+    )
+
+    expect(onSwipeDown).not.toHaveBeenCalled()
+  })
+
+  it('reports the drag offset while the finger moves, and 0 when it ends', () => {
+    const el = document.createElement('div')
+    document.body.appendChild(el)
+    const ref = { current: el }
+    const onSwipeProgress = vi.fn()
+    renderHook(() =>
+      useSwipeGesture(ref, { axis: 'vertical', onSwipeProgress }),
+    )
+
+    el.dispatchEvent(makeTouchEvent('touchstart', { clientX: 200, clientY: 100 }))
+    el.dispatchEvent(makeTouchEvent('touchmove', { clientX: 200, clientY: 160 }))
+    el.dispatchEvent(makeTouchEvent('touchend', { clientX: 200, clientY: 220 }))
+
+    expect(onSwipeProgress).toHaveBeenCalledWith(0)
+    expect(onSwipeProgress).toHaveBeenCalledWith(60)
+    expect(onSwipeProgress).toHaveBeenLastCalledWith(0)
+  })
+
+  it('leaves the horizontal behaviour alone when the axis is vertical', () => {
+    const el = document.createElement('div')
+    document.body.appendChild(el)
+    const ref = { current: el }
+    const onSwipeLeft = vi.fn()
+    const onSwipeRight = vi.fn()
+    const onSwipeDown = vi.fn()
+    renderHook(() =>
+      useSwipeGesture(ref, { axis: 'vertical', onSwipeLeft, onSwipeRight, onSwipeDown }),
+    )
+
+    fireSwipe(el, { x: 200, y: 100 }, { x: 140, y: 105 })
+
+    expect(onSwipeLeft).not.toHaveBeenCalled()
+    expect(onSwipeRight).not.toHaveBeenCalled()
+    expect(onSwipeDown).not.toHaveBeenCalled()
   })
 })

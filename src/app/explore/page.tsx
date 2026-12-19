@@ -13,6 +13,7 @@ import {
   fetchMessianicPsalms,
 } from "@/db/queries/explore"
 import { ExploreTabShell } from "@/components/ExploreTabShell"
+import Breadcrumbs from "@/components/Breadcrumbs"
 import { slugify, buildNavesSlugMap } from "@/lib/naves-slugs"
 
 export const metadata: Metadata = {
@@ -101,6 +102,10 @@ export default async function ExplorePage() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-8">
+      <Breadcrumbs
+        className="mb-4"
+        items={[{ label: "Home", href: "/" }, { label: "Explore" }]}
+      />
       <div className="mb-4">
         <h1 className="font-sans text-3xl md:text-4xl font-semibold text-foreground mb-2 relative inline-block after:content-[''] after:absolute after:left-0 after:right-0 after:-bottom-1 after:h-1 after:rounded-full after:bg-primary">
           Explore

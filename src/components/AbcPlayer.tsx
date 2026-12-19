@@ -17,6 +17,7 @@ import {
 import { Play, Pause, RotateCcw, ChevronLeft, ChevronRight } from 'lucide-react'
 import { SOUNDFONT_URL } from '@/lib/abc-soundfont'
 import { useSwipeGesture } from '@/hooks/useSwipeGesture'
+import { ScoreImageFrame } from '@/components/ScoreImageFrame'
 import { collectNoteElements, setCurrentNote } from '@/lib/abc-highlight'
 import { usePlaybackHighlight } from '@/components/singing/playback-highlight-context'
 
@@ -1721,15 +1722,16 @@ export default function AbcPlayer({
                   longer steal horizontal space on a 390px mobile viewport.
                   Swipe on the image is also supported (scanImageRef). */}
               <div ref={scanImageRef} className="w-full flex justify-center touch-pan-y">
-                {/* R2-hosted JPG with unknown intrinsic dimensions — next/image
-                    requires either width/height or fill+sized parent, which
-                    the surrounding aspect-fitting layout doesn't provide.
-                    Match the disable used elsewhere (SiteHeader.tsx). (WR-09) */}
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
+                {/* Issue #155: the scan's place is reserved while it loads, and
+                    a wireframe stands in for it, so the page does not jump when
+                    the JPEG arrives. The request itself is unchanged — the
+                    R2-hosted JPG has unknown intrinsic dimensions, so
+                    next/image is not an option (the R2 host is not in
+                    next.config.ts's remotePatterns), and the same raw <img> is
+                    used. (WR-09) */}
+                <ScoreImageFrame
                   src={originalSrc}
                   alt={`Original score for ${tuneName ?? 'tune'}`}
-                  className="max-w-full max-h-full w-full h-auto object-contain rounded-md border border-border mx-auto"
                 />
               </div>
               {hasMultiPages && (

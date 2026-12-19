@@ -478,6 +478,13 @@ export function ParallelContent({
 
 // ── Tab labels (shared between mobile/desktop) ─────────────────────────────
 
+// Issue #170: the panel the selected tab controls. Base UI unmounts hidden
+// panels, so this is a treatment of the panel region itself, not a comparison
+// between panels. The same classes the tune page uses, so the two surfaces
+// read the same way.
+const TAB_PANEL_CLASS =
+  'rounded-lg border border-border bg-muted/30 p-4'
+
 const TABS = [
   { value: 'overview', label: 'Overview' },
   { value: '365days', label: '365 Days' },
@@ -527,7 +534,7 @@ export function PsalmTabs({ psalm, primaryTune, activeVersionId, recommendedVers
 
   const sharedTabContents = (pb: string) => (
     <>
-      <TabsContent value="overview" className={pb}>
+      <TabsContent value="overview" className={`${pb} ${TAB_PANEL_CLASS}`}>
         <OverviewContent
           psalm={psalm}
           primaryTune={primaryTune}
@@ -535,10 +542,10 @@ export function PsalmTabs({ psalm, primaryTune, activeVersionId, recommendedVers
           topicSlugMap={topicSlugMap}
         />
       </TabsContent>
-      <TabsContent value="365days" className={pb}>
+      <TabsContent value="365days" className={`${pb} ${TAB_PANEL_CLASS}`}>
         <DaysContent entries={dailyEntries} psalmId={psalm.id} />
       </TabsContent>
-      <TabsContent value="study" className={pb}>
+      <TabsContent value="study" className={`${pb} ${TAB_PANEL_CLASS}`}>
         <StudyContent
           psalm={psalm}
           kjvVerses={kjvVerses}
@@ -546,10 +553,10 @@ export function PsalmTabs({ psalm, primaryTune, activeVersionId, recommendedVers
           activeVerseRange={activeVerseRange}
         />
       </TabsContent>
-      <TabsContent value="messianic" className={pb}>
+      <TabsContent value="messianic" className={`${pb} ${TAB_PANEL_CLASS}`}>
         <MessianicContent messianic={messianic} />
       </TabsContent>
-      <TabsContent value="parallel" className={pb}>
+      <TabsContent value="parallel" className={`${pb} ${TAB_PANEL_CLASS}`}>
         <ParallelContent
           structured={primaryVersion?.lyricsStructured ?? null}
           lyrics={lyrics}
@@ -579,12 +586,12 @@ export function PsalmTabs({ psalm, primaryTune, activeVersionId, recommendedVers
                 ref={mobileTabsRef}
                 className="overflow-x-auto overflow-y-hidden [&::-webkit-scrollbar]:hidden"
               >
-                <TabsList className="flex h-auto gap-0 bg-transparent p-0 w-max border-b border-border">
+                <TabsList className="flex h-auto gap-1 bg-muted p-1 w-max rounded-lg border border-border">
                   {TABS.map(({ value, label }) => (
                     <TabsTrigger
                       key={value}
                       value={value}
-                      className="flex-shrink-0 text-base font-semibold px-4 py-2 h-auto rounded-none border-b-[3px] border-b-transparent -mb-px data-[active]:border-b-foreground data-[active]:bg-transparent data-[active]:text-foreground"
+                      className="flex-shrink-0 text-base font-semibold px-4 py-2 h-auto rounded-md border-b-[3px] border-b-transparent data-[active]:border-b-foreground data-[active]:text-foreground"
                     >
                       {label}
                     </TabsTrigger>
@@ -604,12 +611,12 @@ export function PsalmTabs({ psalm, primaryTune, activeVersionId, recommendedVers
         {recommendedBanner}
         <div>
           <Tabs value={desktopTab} onValueChange={setDesktopTab}>
-            <TabsList className="flex flex-wrap h-auto gap-0 mb-6 bg-transparent p-0 border-b border-border">
+            <TabsList className="flex flex-wrap h-auto gap-1 mb-6 rounded-lg bg-muted p-1 border border-border">
               {TABS.map(({ value, label }) => (
                 <TabsTrigger
                   key={value}
                   value={value}
-                  className="rounded-none border-b-[3px] border-b-transparent -mb-px data-[active]:border-b-foreground data-[active]:bg-transparent data-[active]:text-foreground"
+                  className="rounded-md border-b-[3px] border-b-transparent data-[active]:border-b-foreground data-[active]:text-foreground"
                 >
                   {label}
                 </TabsTrigger>

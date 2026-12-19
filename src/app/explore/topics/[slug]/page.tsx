@@ -2,6 +2,7 @@ export const dynamic = 'force-static'
 export const revalidate = false
 import { notFound } from "next/navigation"
 import Link from '@/components/Link'
+import Breadcrumbs from "@/components/Breadcrumbs"
 import type { Metadata } from "next"
 import { fetchAllTopicsWithCounts, fetchPsalmsByTopic } from "@/db/queries/explore"
 import { buildTopicSlugMap } from "@/lib/topic-slugs"
@@ -51,11 +52,14 @@ export default async function TopicPage({ params }: PageProps) {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-8">
-      <div className="flex items-center gap-1 text-sm text-muted-foreground mb-4">
-        <Link href="/explore" className="hover:text-foreground active:bg-muted active:translate-y-px transition-all duration-75">Explore</Link>
-        <span>›</span>
-        <span className="text-foreground">{topic.name}</span>
-      </div>
+      <Breadcrumbs
+        className="mb-4"
+        items={[
+          { label: "Home", href: "/" },
+          { label: "Explore", href: "/explore" },
+          { label: topic.name ?? "" },
+        ]}
+      />
 
       <h1 className="font-sans text-3xl md:text-4xl font-bold text-foreground mb-2">
         {topic.name}

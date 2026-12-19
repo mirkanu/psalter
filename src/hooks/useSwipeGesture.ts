@@ -3,15 +3,46 @@
 import { useEffect } from 'react'
 import type { RefObject } from 'react'
 
+/** Which axes a swipe may commit on. */
+export type SwipeAxis = 'horizontal' | 'vertical' | 'both'
+
 interface SwipeOptions {
   onSwipeLeft?: () => void
   onSwipeRight?: () => void
+  /**
+   * Called when a committed *downward* swipe is recognised. Vertical mode
+   * only — issue #171's swipe-to-dismiss.
+   */
+  onSwipeDown?: () => void
+  /**
+   * Called while a vertical drag is in progress, with the distance the
+   * finger has travelled downwards. The surface uses it to follow the
+   * finger. Called with 0 when the gesture starts and ends.
+   */
+  onSwipeProgress?: (offsetPx: number) => void
+  /**
+   * Which axes may commit. `'horizontal'` (the default) is the original
+   * behaviour and is unchanged; `'vertical'` commits only a downward
+   * swipe; `'both'` commits either.
+   */
+  axis?: SwipeAxis
+  /**
+   * Ignore a gesture that *starts* inside a scrollable region — the
+   * scroller owns it. A scroll inside a modal's list must scroll the
+   * list, not dismiss the modal.
+   */
+  ignoreScrollable?: boolean
+  /**
+   * A vertical dismissal slower than this (in milliseconds) is a scroll,
+   * not a dismissal, and is rejected.
+   */
+  maxDurationMs?: number
   /** default true */
   enabled?: boolean
 }
 
 /**
- * useSwipeGesture — hand-rolled horizontal swipe-gesture hook (MOBILE-10).
+ * useSwipeGesture — hand-rolled swipe-gesture hook (MOBILE-10).
  *
  * No gesture library exists in package.json; this hook is intentionally
  * dependency-free. Mirrors useMediaQuery.ts's file shape: single exported
@@ -25,10 +56,25 @@ interface SwipeOptions {
  *
  * Default is never blocked on any of the three listeners — vertical
  * scroll-hide detection elsewhere in the app must keep working.
+ *
+ * Issue #171 adds a *vertical* mode on the same machinery: the direction
+ * lock, the commit threshold and the axis ratio are shared, and the
+ * horizontal behaviour is untouched. A downward swipe commits when the
+ * vertical axis is locked, the distance is at least COMMIT_PX, the
+ * gesture was fast enough, and it did not start inside a scroller.
  */
 export function useSwipeGesture(
   ref: RefObject<HTMLElement | null>,
-  { onSwipeLeft, onSwipeRight, enabled = true }: SwipeOptions,
+  {
+    onSwipeLeft,
+    onSwipeRight,
+    onSwipeDown,
+    onSwipeProgress,
+    axis = 'horizontal',
+    ignoreScrollable = false,
+    maxDurationMs,
+    enabled = true,
+  }: SwipeOptions,
 ): void {
   useEffect(() => {
     if (!enabled) return
@@ -42,14 +88,37 @@ export function useSwipeGesture(
 
     let startX = 0
     let startY = 0
+    let startTime = 0
     let locked: 'none' | 'horizontal' | 'vertical' = 'none'
+    // A gesture that began inside a scrollable region belongs to that
+    // scroller, not to us.
+    let scrollBlocked = false
+
+    function isScrollable(node: HTMLElement): boolean {
+      const overflowY = window.getComputedStyle(node).overflowY
+      if (overflowY !== 'auto' && overflowY !== 'scroll') return false
+      return node.scrollHeight > node.clientHeight + 1
+    }
+
+    function startsInsideScroller(target: EventTarget | null): boolean {
+      let node = target instanceof Element ? target : null
+      while (node) {
+        if (node instanceof HTMLElement && isScrollable(node)) return true
+        if (node === el) break
+        node = node.parentElement
+      }
+      return false
+    }
 
     function onTouchStart(e: TouchEvent) {
       const touch = e.touches[0]
       if (!touch) return
       startX = touch.clientX
       startY = touch.clientY
+      startTime = e.timeStamp
       locked = 'none'
+      scrollBlocked = ignoreScrollable ? startsInsideScroller(e.target) : false
+      onSwipeProgress?.(0)
     }
 
     function onTouchMove(e: TouchEvent) {
@@ -60,19 +129,41 @@ export function useSwipeGesture(
       if (locked === 'none' && Math.hypot(dx, dy) > DIR_LOCK_START_PX) {
         locked = Math.abs(dx) > Math.abs(dy) * DIR_LOCK_RATIO ? 'horizontal' : 'vertical'
       }
+      // The drag owns the vertical axis only once it has locked.
+      if (locked === 'vertical' && axis !== 'horizontal' && dy > 0) {
+        onSwipeProgress?.(Math.min(dy, 400))
+      }
     }
 
     function onTouchEnd(e: TouchEvent) {
       const touch = e.changedTouches[0]
       if (!touch) return
       const dx = touch.clientX - startX
-      if (locked !== 'horizontal') return
-      if (Math.abs(dx) < COMMIT_PX) return
-      if (dx < 0) {
-        onSwipeLeft?.()
-      } else if (dx > 0) {
-        onSwipeRight?.()
+      const dy = touch.clientY - startY
+      onSwipeProgress?.(0)
+
+      if (locked === 'horizontal') {
+        // A vertical-only hook never commits a horizontal swipe.
+        if (axis === 'vertical') return
+        if (Math.abs(dx) < COMMIT_PX) return
+        if (dx < 0) {
+          onSwipeLeft?.()
+        } else if (dx > 0) {
+          onSwipeRight?.()
+        }
+        return
       }
+
+      if (locked !== 'vertical') return
+      if (axis === 'horizontal') return
+      // A scroll inside a panel is not a dismissal.
+      if (scrollBlocked) return
+      // Only downward dismisses.
+      if (dy <= 0) return
+      if (dy < COMMIT_PX) return
+      // Too slow to be a dismissal — that is a scroll.
+      if (maxDurationMs !== undefined && e.timeStamp - startTime > maxDurationMs) return
+      onSwipeDown?.()
     }
 
     el.addEventListener('touchstart', onTouchStart, { passive: true })
@@ -84,5 +175,15 @@ export function useSwipeGesture(
       el.removeEventListener('touchmove', onTouchMove)
       el.removeEventListener('touchend', onTouchEnd)
     }
-  }, [ref, enabled, onSwipeLeft, onSwipeRight])
+  }, [
+    ref,
+    enabled,
+    onSwipeLeft,
+    onSwipeRight,
+    onSwipeDown,
+    onSwipeProgress,
+    axis,
+    ignoreScrollable,
+    maxDurationMs,
+  ])
 }

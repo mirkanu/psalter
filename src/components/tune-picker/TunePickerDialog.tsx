@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input'
 import { TuneTable, type TuneRow } from '@/components/TuneTable'
 import { TieredTuneRowList, type TieredRowTune } from '@/components/tune-picker/TieredTuneRowList'
 import type { AlternateTune, PsalmVersionTuneTiers } from '@/db/queries/tunes'
+import { useSwipeToDismiss } from '@/hooks/useSwipeToDismiss'
 
 /**
  * Shared tune-picker modal (TPAGE-01, Phase 16-01).
@@ -81,12 +82,21 @@ export function TunePickerDialog({
   totalTuneCount,
   explanation,
 }: TunePickerDialogProps) {
+  // Issue #171: a deliberate downward swipe dismisses the modal, through the
+  // same controlled open / onOpenChange path as the close button, so Base UI
+  // runs its close animation and restores focus.
+  const handleOpenChange = (next: boolean) => {
+    if (!next) onClose()
+  }
+  const swipe = useSwipeToDismiss(() => handleOpenChange(false), { enabled: open })
+
   // Mode A — precentor surface: full TuneTable inside a wide Dialog.
   if (useTable) {
     return (
-      <Dialog open={open} onOpenChange={(o) => { if (!o) onClose() }}>
+      <Dialog open={open} onOpenChange={handleOpenChange}>
         <DialogContent
-          className="max-w-5xl w-full max-h-[90vh] flex flex-col gap-4"
+          ref={swipe.ref}
+          className="max-w-5xl w-full max-h-[90vh] flex flex-col gap-4 swipe-follow"
           // 2026-08-17: Base UI's Dialog.Popup auto-focuses the first focusable
           // descendant (the search input) on open by default, leaving a stray
           // focus ring on mobile with no keyboard opened. Base UI's own
@@ -137,6 +147,7 @@ export function TunePickerDialog({
     currentTuneId={currentTuneId}
     onSelect={onSelect}
     explanation={explanation}
+    swipeRef={swipe.ref}
   />
 }
 
@@ -148,6 +159,8 @@ interface StudyTabModeProps {
   currentTuneId?: number | null
   onSelect: (tune: AlternateTune & TuneRow) => void | Promise<void>
   explanation?: string | null
+  /** Issue #171 — the swipe-to-dismiss surface ref. */
+  swipeRef: (el: HTMLElement | null) => void
 }
 
 function StudyTabMode({
@@ -158,6 +171,7 @@ function StudyTabMode({
   currentTuneId,
   onSelect,
   explanation,
+  swipeRef,
 }: StudyTabModeProps) {
   const [query, setQuery] = useState('')
 
@@ -172,9 +186,18 @@ function StudyTabMode({
     setQuery('')
   }
 
+  // Issue #171: the swipe dismisses through the controlled open /
+  // onOpenChange path, exactly as the close button does.
+  const handleOpenChange = (next: boolean) => {
+    if (!next) onClose()
+  }
+
   return (
-    <Dialog open={open} onOpenChange={(o) => { if (!o) onClose() }}>
-      <DialogContent className="max-w-lg max-h-[80vh] flex flex-col gap-4">
+    <Dialog open={open} onOpenChange={handleOpenChange}>
+      <DialogContent
+        ref={swipeRef}
+        className="max-w-lg max-h-[80vh] flex flex-col gap-4 swipe-follow"
+      >
         {explanation && (
           <p
             data-tune-picker-explanation
