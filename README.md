@@ -1,10 +1,10 @@
 # CPRC Psalter
 
-> **Personal project:** This was built to solve a specific problem for the author. It works for that purpose. It has not been tested for general deployment and is not actively maintained — use it as inspiration or a starting point, not a supported tool.
-
-> **100% AI-generated:** No code was written by hand. Every file was produced by [Claude Code](https://claude.ai/claude-code) via the [GSD workflow](https://github.com/open-gsd/gsd-core). The author is a non-programmer building personal tools with AI. PRs are welcome — if one arrives, Claude Code will review and merge it. Issues are unlikely to receive a response.
+> **100% AI-generated:** No code was written by hand. Every file was produced by AI agents working through an [OpenSpec](https://github.com/Fission-AI/OpenSpec) change — proposal, spec delta, tasks, review — with the congregation's project guide ([`AGENTS.md`](AGENTS.md)) as the standing context. PRs are welcome.
 
 A Scottish Psalter for the congregation and precentors of CPRC: read the Psalms in the CPRC versification, sing them from live-rendered tune notation with the lyrics set beneath the notes, and build a precenting set for a Sunday service. It replaces the older Airtable + Softr site with a real application — a database of psalms, verses, tunes and precenting sets — where the notation is drawn in the browser rather than pasted in as flat images.
+
+**Live:** <https://psalter.cprc.co.uk> — the congregation's own hostname, served through the `cprc.co.uk` Cloudflare zone. **Preview:** <https://psalter-beta.gsdlabs.dev>, where every change is human-tested before it reaches production. The former `psalter.gsdlabs.dev` is retired and 301s to the canonical domain.
 
 ## Features
 
@@ -34,10 +34,10 @@ A Scottish Psalter for the congregation and precentors of CPRC: read the Psalms 
    npm install
    ```
 
-3. **Start PostgreSQL.** The app expects a Postgres 16 database on port 5435:
+3. **Start PostgreSQL.** The app expects a Postgres 16 database on port 5435. Bind it to **loopback only** — Docker publishes container ports ahead of any firewall, so a wildcard bind puts the database on the internet whatever the firewall says:
 
    ```sh
-   docker run -d --name psalter-db -p 5435:5432 \
+   docker run -d --name psalter-db -p 127.0.0.1:5435:5432 \
      -e POSTGRES_PASSWORD=postgres \
      -e POSTGRES_DB=psalter \
      postgres:16
@@ -71,7 +71,16 @@ A Scottish Psalter for the congregation and precentors of CPRC: read the Psalms 
 
    Open <http://localhost:3000>. Run the tests with `npm test`.
 
-**Deploying to production** is deliberately not documented here — the live site is hosted on a Hetzner VPS behind a Cloudflare Tunnel and is deployed by a maintainer script. See [`AGENTS.md`](AGENTS.md) for the full operational guide, and [`docs/research/`](docs/research/) for the canonical notes on Scottish Psalter notation.
+**Deploying to production** is deliberately not documented here — the live site is hosted on a Hetzner VPS behind a Cloudflare Tunnel and is deployed by a maintainer script (`scripts/deploy.sh`). See [`AGENTS.md`](AGENTS.md) for the full operational guide, [`docs/roadmap.md`](docs/roadmap.md) for the ordered plan, and [`docs/research/`](docs/research/) for the canonical notes on Scottish Psalter notation.
+
+## Where to look
+
+| Document | What it holds |
+|---|---|
+| [`AGENTS.md`](AGENTS.md) | The project's standing guide: stack, constraints, deployment, the traps |
+| [`docs/roadmap.md`](docs/roadmap.md) | The ordered plan — what is being worked on, in what order, and what is deferred |
+| [`docs/research/`](docs/research/) | Canonical reference material on Scottish Psalter notation, lyric alignment and caching |
+| `openspec/` | The planning workflow: one change per behaviour change, each with a proposal, a spec delta and tasks |
 
 ## Stack
 
