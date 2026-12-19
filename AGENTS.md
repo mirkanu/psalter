@@ -222,7 +222,9 @@ set -a; . /home/services/.env.production; set +a
 bash scripts/purge-edge-cache.sh
 ```
 
-Two things this does **not** fix, both tracked separately: the *browser* holds the same pre-deploy HTML (the cache rule's `browser_ttl` is also a year, and `override_origin` overwrites the origin's own `must-revalidate`), and the edge holds T2 HTML for a year even when the *content* changes rather than the code.
+Two things this does **not** fix, both tracked separately: the edge holds T2 HTML for a year even when the *content* changes rather than the code, and — until 2026-12-19 — the *browser* held the same pre-deploy HTML.
+
+The browser half was closed on 2026-12-19 (psalter issue #235): the T2 cache rules on the `cprc.co.uk` zone now set `browser_ttl` to `{"mode": "respect_origin"}` instead of a year in `override_origin` mode, so the visitor's browser follows the origin's own header and revalidates before reusing a cached document. The purge cannot reach into a visitor's browser — revalidation is the only thing that can — so the two mechanisms are complementary, not alternatives. The `edge_ttl` on every rule is unchanged and still a year; the edge's copy is invalidated by the purge, the browser's by revalidation. Every rule in that ruleset carries `http.host eq "psalter.cprc.co.uk"`, so the apex `cprc.co.uk` and `www.cprc.co.uk` are unaffected. Changing those rules needs `PSALTER_CF_CPRC_CACHE_RULES_TOKEN` (Cache Settings Read + Write on the `cprc.co.uk` zone); the purge token cannot read them at all.
 
 `master` has gitleaks push protection with `enforce_admins: true`, so **direct pushes are rejected** — commit to a branch, open a PR, and merge.
 
