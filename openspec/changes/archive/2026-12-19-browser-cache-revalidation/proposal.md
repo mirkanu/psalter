@@ -22,7 +22,7 @@ This is a Cloudflare configuration change, not an application change. The applic
 ## Capabilities
 
 ### New Capabilities
-- `deployment/browser-cache-revalidation`: the browser does not serve a cached copy of a psalter document that predates the build currently live on the server.
+- `deploy/browser-cache-revalidation`: the browser does not serve a cached copy of a psalter document that predates the build currently live on the server. (The capability path was `deployment/…` when this change was written on 2026-12-06; it was moved under `deploy/` on 2026-12-19 to sit beside the `deploy/edge-cache-invalidation` spec it complements — the edge half of the same problem.)
 
 ### Modified Capabilities
 
