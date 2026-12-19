@@ -60,11 +60,11 @@ operator has tested on the preview, production is left alone.
   sprints so the order below is visible in GitHub too.
 - Tidy the repo and bring `README.md` up to date (**#75**).
 
-### Workstream 2 — The browser cache (the last real defect)
+### Workstream 2 — The browser cache (the last real defect) — **DONE 2026-12-19**
 
-*OpenSpec change: `openspec/changes/browser-cache-revalidation/` (exists, tasks untouched).*
+*OpenSpec change: `openspec/changes/browser-cache-revalidation/` (PR #237).*
 
-After any deploy, a returning visitor's own browser can serve the pre-deploy
+After any deploy, a returning visitor's own browser could serve the pre-deploy
 HTML for a year: its JS chunks are gone, the client throws `ChunkLoadError`,
 and the page shows "Could not load this psalm".
 
@@ -76,30 +76,34 @@ and the page shows "Could not load this psalm".
   max-age=31536000, s-maxage=31536000, stale-while-revalidate=604800`,
   `cf-cache-status: MISS`.
 
-The browser's one-year cache is imposed by the cache rule's `browser_ttl` in
-`override_origin` mode — the rule overrides the origin's own header. The
-edge half of this was fixed at deploy time (**#151**: the deploy purges the
-`cprc.co.uk` edge cache with `PSALTER_CF_CPRC_CACHE_PURGE_TOKEN`); the
-browser half was explicitly out of scope then and is still open.
+The browser's one-year cache was imposed by the cache rule's `browser_ttl` in
+`override_origin` mode — the rule overrode the origin's own header. The edge
+half of this was fixed at deploy time (**#151**: the deploy purges the
+`cprc.co.uk` edge cache with `PSALTER_CF_CPRC_CACHE_PURGE_TOKEN`); the browser
+half was explicitly out of scope then and is now closed.
 
-**Work:** re-scope the change from the retired `psalter.gsdlabs.dev` rules
-to the rules on the `cprc.co.uk` zone, then change those rules so the
-browser revalidates. The edge TTL does not change.
+**What was done.** All seven psalter rules in the `cprc.co.uk` zone's *psalter
+cache settings* ruleset now carry `browser_ttl: {"mode": "respect_origin"}`.
+`edge_ttl` is unchanged; the precenting rule is unchanged; every rule in the
+ruleset carries `http.host eq "psalter.cprc.co.uk"`, so the apex and `www` are
+untouched.
 
-**Blocker — one credential, from the operator.** No credential on this box can
-read or write the `cprc.co.uk` cache rules:
+**Measured, not assumed** — in a real Chromium, A/B'd on the same URL: the old
+value gave `fromDiskCache: true` on the second visit (the browser served the
+year-old document without asking), the new value gives `fromDiskCache: false`.
+The edge still answers `cf-cache-status: HIT`.
 
-| Credential | What it is | What it can do |
-|---|---|---|
-| `PSALTER_CF_CPRC_CACHE_PURGE_TOKEN` | Cache Purge on `cprc.co.uk` | Purge the edge. `GET /zones` lists the zone; `GET /zones/{id}/rulesets` returns **401 Authentication error** |
-| `PSALTER_CF_ACCESS_CLIENT_ID` / `_SECRET` | A Cloudflare **Access** service token | Authenticates a client to an Access-protected app. Carries **no zone API permissions at all** — it cannot read or write cache rules |
-| `CLOUDFLARE_API_TOKEN` (shared) | gsdlabs.dev vault | 401 on the `cprc.co.uk` rulesets endpoint |
-| `CLOUDFLARE_GLOBAL` | A global API key, not a bearer token | "Invalid access token" as a bearer |
+**The credential.** `PSALTER_CF_CPRC_CACHE_RULES_TOKEN` — Cache Settings Read +
+Write on the `cprc.co.uk` zone only — minted 2026-12-19. The purge token holds
+Cache Purge only and cannot even read the ruleset. Cloudflare **Access**
+service tokens carry no zone API permissions at all, so they cannot do this
+work; the account's global key is what can mint the token.
 
-Needed: a Cloudflare API token with **Zone → Cache Rules → Edit** on
-`cprc.co.uk` (and Cache Rules Read), stored in the psalter Doppler vault as
-`PSALTER_CF_CPRC_CACHE_RULES_TOKEN` and read through `secret`. The operator
-mints it in the Cloudflare dashboard; the agent never handles the value.
+**Still open in this area (not this workstream):** the edge holds T2 HTML for a
+year even when the *content* changes rather than the code — a psalm's study page
+edited in the database stays stale at the edge until the next deploy's purge.
+That is a content-freshness question, not a deploy-correctness one, and it is
+recorded in `docs/research/cache-tactics.md` §6.
 
 ### Workstream 3 — The operator-suggested features
 
