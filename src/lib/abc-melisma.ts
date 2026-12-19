@@ -1,7 +1,7 @@
 /**
  * Melisma-aware w: line generator for Scottish Psalter tunes.
  *
- * Strategy (hybrid, zero AI cost — see .continue-here.md):
+ * Strategy (hybrid, zero AI cost — see .planning/continue-here-staff-alignment.md):
  *   Step 1: Detect passing notes from sol-fa dot-pair syntax (f.r → r is passing)
  *   Step 2: Duration heuristic for residual surplus after dot-pair detection
  *
