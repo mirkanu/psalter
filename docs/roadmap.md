@@ -188,7 +188,7 @@ when the gesture is let go early, and slides off the screen before it closes
 grabber: a short centred bar, on touch devices only, clear of the ✕ in the
 corner.
 
-### Workstream 4 — The two urgent bugs of 2026-12-20 — **IN PROGRESS**
+### Workstream 4 — The two urgent bugs of 2026-12-20 — **ON THE PREVIEW**
 
 Two bugs raised on 2026-12-20, both `bug` + `priority:high`, both planned as
 their own OpenSpec change — they are unrelated, and one change is one
@@ -211,9 +211,16 @@ coherent outcome.
    top value, guaranteed in standalone mode, used by every dependent piece
    of chrome.
 
-Both are claimed on their issues. Verification is on the preview
-(`psalter-beta.gsdlabs.dev`); **#247 needs the operator to add the app to
-their home screen**, which no automated check can do.
+Both are claimed on their issues, both are merged (PR #250) and both are on
+the preview (`psalter-beta.gsdlabs.dev`). Verified there: `/psalms/143` shows
+no meter mismatch banner, while a genuine disagreement still warns
+(`/psalms/119-153-160`, CM against *Aurelia*'s `76 76 D`); in the emulated
+installed app the site header reserves 55px at the top (a 47px status bar
+plus an 8px gap) and the sing view's top bar clears the header, while a
+browser tab reserves nothing extra and the sing view still does not scroll
+the document. **#247 still needs the operator to add the app to their home
+screen**, which no automated check can do, and **the production deploy is
+still outstanding** — it is a separate step and needs the operator's word.
 
 ### Workstream 5 — Recordings
 

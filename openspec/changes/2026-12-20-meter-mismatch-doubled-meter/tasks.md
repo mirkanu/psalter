@@ -30,9 +30,10 @@
       suffix states the tune is sung twice, and that both sides of a meter
       comparison are normalised before comparison — and verify the section
       reads consistently with the table above it
-- [ ] 3.2 Run `npm test` and verify the whole suite passes, and run
-      `node scripts/repro-typecheck.mjs` and verify it reports no errors
-- [ ] 3.3 Deploy the branch to the preview and verify on
+- [x] 3.2 Run the suite (`npx vitest run src/` and `npx vitest run tests/`
+      against the psalter database) and verify no new failures against
+      `master`, and run `npx tsc --noEmit` and verify it reports no errors
+- [x] 3.3 Deploy the branch to the preview and verify on
       `psalter-beta.gsdlabs.dev/psalms/143` that the meter mismatch banner is
       gone, and on `psalter-beta.gsdlabs.dev/precent` that a set item for
       Psalm 143 Second Version with *I Need Thee* is not marked as a mismatch

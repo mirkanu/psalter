@@ -94,10 +94,16 @@ async function measure() {
 }
 
 // --- the installed app -----------------------------------------------------
-const cdp = await context.newCDPSession(page);
-await cdp.send("Emulation.setEmulatedMedia", {
-  media: "screen",
-  features: [{ name: "display-mode", value: "standalone" }],
+// iOS Safari sets `navigator.standalone` on a home-screen web app. Chromium
+// has no such flag, so it is defined here before the page's own scripts run —
+// which means the site's inline marker script takes its real path: it sees
+// the flag and marks the document as standalone, and the reserved space is
+// applied by the CSS in src/app/globals.css.
+await context.addInitScript(() => {
+  Object.defineProperty(window.navigator, "standalone", {
+    get: () => true,
+    configurable: true,
+  });
 });
 await page.goto(url, { waitUntil: "domcontentloaded" });
 await page.waitForTimeout(1500);
@@ -116,14 +122,27 @@ const standaloneChecks = {
 };
 
 // --- a normal browser tab --------------------------------------------------
-await cdp.send("Emulation.setEmulatedMedia", {
-  media: "screen",
-  features: [{ name: "display-mode", value: "browser" }],
+// A fresh context, with no standalone flag at all.
+const tabContext = await browser.newContext({
+  viewport: { width: 390, height: 844 },
+  userAgent:
+    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
 });
-await page.goto(url, { waitUntil: "domcontentloaded" });
-await page.waitForTimeout(1000);
+const tabPage = await tabContext.newPage();
+await tabPage.goto(url, { waitUntil: "domcontentloaded" });
+await tabPage.waitForTimeout(1000);
 
-const tab = await measure();
+const tab = await tabPage.evaluate(() => {
+  const header = document.querySelector("[data-site-header]");
+  return {
+    standaloneAttribute:
+      document.documentElement.getAttribute("data-standalone"),
+    headerPaddingTop: header
+      ? parseFloat(getComputedStyle(header).paddingTop)
+      : null,
+  };
+});
+await tabContext.close();
 const tabChecks = {
   notMarkedStandalone: tab.standaloneAttribute !== "true",
   // A browser tab reserves only the device's own inset, which a desktop
