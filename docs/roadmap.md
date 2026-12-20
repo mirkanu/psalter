@@ -161,7 +161,7 @@ production; **task 3.9's iOS Safari check is still open** and needs a real
 device. The four issues (#169, #170, #171, #155) are closed, each with a
 comment saying what changed and what was verified.
 
-**One correction after the operator'"'"'s test (PR #242).** On iOS Safari the
+**One correction after the operator’s test (PR #242).** On iOS Safari the
 picker modals were taller than the area the phone could show — `vh` is the
 *large* viewport there — so the header, and with it the close button, sat
 off the top of the screen, and the only thing on screen was the scrolling
@@ -170,6 +170,15 @@ be closed neither by swipe nor by any other way. The modals now size
 themselves against the *dynamic* viewport and start 5dvh from the top, and
 a gesture that begins inside a scroller no longer moves the surface at all.
 On a desktop nothing moves.
+
+**And one more from the same test (PR #244).** The swipe worked but looked
+like nothing happened: the surface did not move under the finger, a drag let
+go early snapped rather than returned, and the modal simply disappeared.
+The dismissal is now visible — the surface follows the finger, springs back
+when the gesture is let go early, and slides off the screen before it closes
+— and the surfaces that can be swiped away now say so, with the platform’s
+grabber: a short centred bar, on touch devices only, clear of the ✕ in the
+corner.
 
 ### Workstream 4 — Recordings
 
