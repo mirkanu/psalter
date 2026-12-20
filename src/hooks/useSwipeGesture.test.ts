@@ -204,7 +204,7 @@ describe('useSwipeGesture — vertical mode', () => {
     expect(onSwipeDown).not.toHaveBeenCalled()
   })
 
-  it('reports the drag offset while the finger moves, and 0 when it ends', () => {
+  it('reports the drag offset while the finger moves', () => {
     const el = document.createElement('div')
     document.body.appendChild(el)
     const ref = { current: el }
@@ -215,11 +215,44 @@ describe('useSwipeGesture — vertical mode', () => {
 
     el.dispatchEvent(makeTouchEvent('touchstart', { clientX: 200, clientY: 100 }))
     el.dispatchEvent(makeTouchEvent('touchmove', { clientX: 200, clientY: 160 }))
+
+    expect(onSwipeProgress).toHaveBeenCalledWith(60)
+  })
+
+  it('resets the offset when a release does not commit', () => {
+    const el = document.createElement('div')
+    document.body.appendChild(el)
+    const ref = { current: el }
+    const onSwipeProgress = vi.fn()
+    renderHook(() =>
+      useSwipeGesture(ref, { axis: 'vertical', onSwipeProgress }),
+    )
+
+    el.dispatchEvent(makeTouchEvent('touchstart', { clientX: 200, clientY: 100 }))
+    el.dispatchEvent(makeTouchEvent('touchmove', { clientX: 200, clientY: 130 }))
+    el.dispatchEvent(makeTouchEvent('touchend', { clientX: 200, clientY: 130 }))
+
+    expect(onSwipeProgress).toHaveBeenLastCalledWith(0)
+  })
+
+  it('leaves the offset where the finger left it when the swipe commits', () => {
+    const el = document.createElement('div')
+    document.body.appendChild(el)
+    const ref = { current: el }
+    const onSwipeProgress = vi.fn()
+    const onSwipeDown = vi.fn()
+    renderHook(() =>
+      useSwipeGesture(ref, { axis: 'vertical', onSwipeProgress, onSwipeDown }),
+    )
+
+    el.dispatchEvent(makeTouchEvent('touchstart', { clientX: 200, clientY: 100 }))
+    el.dispatchEvent(makeTouchEvent('touchmove', { clientX: 200, clientY: 160 }))
     el.dispatchEvent(makeTouchEvent('touchend', { clientX: 200, clientY: 220 }))
 
-    expect(onSwipeProgress).toHaveBeenCalledWith(0)
-    expect(onSwipeProgress).toHaveBeenCalledWith(60)
-    expect(onSwipeProgress).toHaveBeenLastCalledWith(0)
+    // The caller animates the surface away from here — so the offset is not
+    // reset behind its back.
+    expect(onSwipeDown).toHaveBeenCalledTimes(1)
+    expect(onSwipeProgress).toHaveBeenLastCalledWith(60)
   })
 
   it('does not follow the finger for a gesture that began inside a scroller', () => {

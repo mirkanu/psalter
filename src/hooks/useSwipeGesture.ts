@@ -155,9 +155,9 @@ export function useSwipeGesture(
       if (!touch) return
       const dx = touch.clientX - startX
       const dy = touch.clientY - startY
-      onSwipeProgress?.(0)
 
       if (locked === 'horizontal') {
+        onSwipeProgress?.(0)
         // A vertical-only hook never commits a horizontal swipe.
         if (axis === 'vertical') return
         if (Math.abs(dx) < COMMIT_PX) return
@@ -169,15 +169,31 @@ export function useSwipeGesture(
         return
       }
 
-      if (locked !== 'vertical') return
-      if (axis === 'horizontal') return
+      if (locked !== 'vertical' || axis === 'horizontal') {
+        onSwipeProgress?.(0)
+        return
+      }
       // A scroll inside a panel is not a dismissal.
-      if (scrollBlocked) return
+      if (scrollBlocked) {
+        onSwipeProgress?.(0)
+        return
+      }
       // Only downward dismisses.
-      if (dy <= 0) return
-      if (dy < COMMIT_PX) return
+      if (dy <= 0) {
+        onSwipeProgress?.(0)
+        return
+      }
+      if (dy < COMMIT_PX) {
+        onSwipeProgress?.(0)
+        return
+      }
       // Too slow to be a dismissal — that is a scroll.
-      if (maxDurationMs !== undefined && e.timeStamp - startTime > maxDurationMs) return
+      if (maxDurationMs !== undefined && e.timeStamp - startTime > maxDurationMs) {
+        onSwipeProgress?.(0)
+        return
+      }
+      // Committed. The offset is deliberately *not* reset here: the caller
+      // animates the surface away from where the finger left it.
       onSwipeDown?.()
     }
 
