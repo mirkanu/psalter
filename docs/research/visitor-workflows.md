@@ -209,13 +209,16 @@ view is the second kind of page: an app-like surface whose region is
 | `/tunes` | 10,045 px | the document |
 
 **The reserved top space (2026-12-20, issue #247).** The site's own reserved space at the top of
-the screen is one CSS value — `--psalter-top-inset` (the device's safe-area inset) plus
-`--psalter-top-gap` (extra breathing room, 0 outside the iOS installed app). It is declared in
-`src/app/globals.css`, and the sing view's height arithmetic above subtracts it. In the iOS
-installed app ("Add to Home Screen") the band is guaranteed to be at least a status bar's height,
-because the site is laid out under the status bar on purpose (`viewportFit: cover`,
-`statusBarStyle: black-translucent`) and owns that band itself. The measurement above was taken
-in a browser tab, where the reserved space is 0 and the arithmetic is the old one exactly.
+the screen is one CSS value — `--psalter-top-inset`, the device's safe-area inset — declared in
+`src/app/globals.css`; the sing view's height arithmetic above subtracts it, and so does every
+piece of chrome that stacks below the site header. In the iOS installed app ("Add to Home
+Screen") the value is 0, because **iOS owns the status bar band**: the app declares
+`statusBarStyle: 'default'`, so iOS draws an opaque band and starts the web view below it. The
+site therefore paints nothing in that band, and the drawer and the modals are drawn below it too.
+(The site used to lay out edge to edge under the band — `viewportFit: cover` with
+`statusBarStyle: black-translucent` — which put the header's own top strip, the drawer's first
+entry and a modal's grabber under the clock.) The measurement above was taken in a browser tab,
+where the reserved space is 0 as well.
 
 The sing view's document can move two pixels. That is not a scroll gesture, and the URL bar
 does not respond to it. On `/psalms` and `/tunes` the reader scrolls the document, and the bar

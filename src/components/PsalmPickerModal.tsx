@@ -144,7 +144,7 @@ export function PsalmPickerModal({
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent
         ref={swipe.ref}
-        className="max-w-5xl w-full max-h-[90dvh] top-[5dvh] -translate-y-0 flex flex-col gap-4 swipe-follow"
+        className="max-w-5xl w-full max-h-[90dvh] top-[calc(5dvh+env(safe-area-inset-top,0px))] -translate-y-0 flex flex-col gap-4 swipe-follow"
         initialFocus={() => (typeof window !== 'undefined' && window.innerWidth < 768 ? false : true)}
       >
         <DialogHeader>

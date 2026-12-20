@@ -1,18 +1,21 @@
-// Check the space the site reserves at the top of the screen, in the iOS
-// installed app ("Add to Home Screen") and in a normal browser tab.
+// Check the top of the screen in the iOS installed app ("Add to Home Screen")
+// and in a normal browser tab.
 //
 //   node scripts/check-standalone-top-inset.mjs <url>
 //
-// The installed app is emulated with Chromium's `display-mode` media feature
-// (CDP: Emulation.setEmulatedMedia), which makes `(display-mode: standalone)`
-// match — the same thing iOS does for a home-screen web app. The site's
-// inline marker script then marks the document as standalone, and the
-// reserved space is applied by the CSS in src/app/globals.css.
-//
-// What it measures:
-//   - the site header's computed padding-top (the reserved space)
+// The installed app is emulated with iOS Safari's own `navigator.standalone`
+// flag, defined before the page's scripts run. What it measures:
+//   - the site header's computed padding-top — the site must reserve NO band
+//     of its own (iOS draws the status bar and starts the web view below it,
+//     so an empty strip at the top of the header is a shaded strip: issue
+//     #247)
 //   - the sing view's top bar's top edge against the header's bottom edge
 //     (the top bar must not be hidden behind the header)
+//   - the same, in a browser tab, where nothing may have changed
+//
+// The status bar itself cannot be emulated in Chromium, so this checks the
+// site's side of the arrangement: the band it reserves is zero, and the
+// chrome that stacks below the header is right.
 //
 // Prints one JSON line and exits non-zero if a check fails.
 //
@@ -50,11 +53,8 @@ if (!url) {
   process.exit(2);
 }
 
-// The iOS status bar's height in portrait, and the gap the site leaves below
-// it. Both live in src/app/globals.css; they are repeated here because this
-// script checks the rendered result, not the stylesheet.
-const STATUS_BAR_PX = 47;
-const GAP_PX = 8;
+// The site must reserve no band of its own at the top of the screen.
+const RESERVED_PX = 0;
 
 const { chromium } = await loadPlaywright();
 
@@ -79,11 +79,6 @@ async function measure() {
       ? getComputedStyle(header)
       : null;
     return {
-      standaloneAttribute:
-        document.documentElement.getAttribute("data-standalone"),
-      displayModeStandalone: window.matchMedia
-        ? window.matchMedia("(display-mode: standalone)").matches
-        : null,
       headerPaddingTop: headerStyle ? parseFloat(headerStyle.paddingTop) : null,
       headerBottom: header ? header.getBoundingClientRect().bottom : null,
       headerHeight: header ? header.getBoundingClientRect().height : null,
@@ -95,10 +90,7 @@ async function measure() {
 
 // --- the installed app -----------------------------------------------------
 // iOS Safari sets `navigator.standalone` on a home-screen web app. Chromium
-// has no such flag, so it is defined here before the page's own scripts run —
-// which means the site's inline marker script takes its real path: it sees
-// the flag and marks the document as standalone, and the reserved space is
-// applied by the CSS in src/app/globals.css.
+// has no such flag, so it is defined here before the page's own scripts run.
 await context.addInitScript(() => {
   Object.defineProperty(window.navigator, "standalone", {
     get: () => true,
@@ -109,12 +101,12 @@ await page.goto(url, { waitUntil: "domcontentloaded" });
 await page.waitForTimeout(1500);
 
 const standalone = await measure();
-const required = STATUS_BAR_PX + GAP_PX;
 const standaloneChecks = {
-  markedStandalone: standalone.standaloneAttribute === "true",
-  reservedBandAtLeastStatusBar:
+  // No band of the site's own: iOS draws the status bar, so the header must
+  // not carry an empty strip (which reads as a shaded strip).
+  noBandReserved:
     standalone.headerPaddingTop !== null &&
-    standalone.headerPaddingTop >= required - 0.5,
+    standalone.headerPaddingTop <= RESERVED_PX + 0.5,
   topBarClearOfHeader:
     standalone.topBarTop === null ||
     standalone.headerBottom === null ||
@@ -135,8 +127,6 @@ await tabPage.waitForTimeout(1000);
 const tab = await tabPage.evaluate(() => {
   const header = document.querySelector("[data-site-header]");
   return {
-    standaloneAttribute:
-      document.documentElement.getAttribute("data-standalone"),
     headerPaddingTop: header
       ? parseFloat(getComputedStyle(header).paddingTop)
       : null,
@@ -144,7 +134,6 @@ const tab = await tabPage.evaluate(() => {
 });
 await tabContext.close();
 const tabChecks = {
-  notMarkedStandalone: tab.standaloneAttribute !== "true",
   // A browser tab reserves only the device's own inset, which a desktop
   // browser reports as none — so nothing is added.
   noExtraSpaceReserved: tab.headerPaddingTop !== null && tab.headerPaddingTop <= 0.5,
@@ -159,7 +148,7 @@ console.log(
   JSON.stringify(
     {
       url,
-      standalone: { ...standalone, requiredPaddingTop: required, checks: standaloneChecks },
+      standalone: { ...standalone, reservedPaddingTop: RESERVED_PX, checks: standaloneChecks },
       browserTab: { ...tab, checks: tabChecks },
       ok,
     },

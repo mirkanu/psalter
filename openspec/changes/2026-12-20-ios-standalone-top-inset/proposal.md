@@ -2,30 +2,38 @@
 
 ## Why
 
-In the iOS "Add to Home Screen" (standalone) build, the site's chrome sits at
-the very top of the phone, hard against the iOS status bar — the CPRC Psalter
-logo row crowds the clock (issue #247). The site lays out under the status
-bar on purpose (`viewportFit: "cover"` with
-`appleWebApp.statusBarStyle: "black-translucent"`), so it is the site's own
-job to reserve that space, and today it reserves it only as far as
-`env(safe-area-inset-top)` reports. The reserved amount is also not used
-everywhere it is needed: the sing view's top bar sticks at a hardcoded 56px
-and the sing view's own height subtracts a different expression, so the
-chrome that depends on the top inset can disagree with it.
+In the iOS "Add to Home Screen" (standalone) build, the site's chrome is
+drawn at the very top of the phone, under the iOS status bar (issue #247).
+The site laid out edge to edge under the band on purpose — `viewportFit:
+"cover"` with `appleWebApp.statusBarStyle: "black-translucent"` — so it
+owned the band, and owning it had three consequences the operator saw on
+their phone: the header's top strip was shaded (the blurred page showing
+through a 95%-opaque header), the mobile menu's first entry was hidden
+behind the clock, and a modal's grabber and close button were hidden too.
+
+The first attempt at this change reserved the band inside the site instead —
+a guaranteed status-bar's height plus a gap, so the site's content sat clear
+of the clock. That fixed the overlap but left the band painted by the site:
+the operator's verdict was that the header was "10% or so shaded" and should
+be "zero". **iOS owns that band.** With an opaque status bar the web view
+starts below it, the site paints nothing there, and every overlay starts
+below it too — one change, three symptoms gone.
 
 ## What Changes
 
-- The site's top inset becomes one value, defined in one place, and every
-  piece of chrome that stacks under the site header uses it: the header's own
-  padding, the sing view's top bar's sticky offset, the sing view's region
-  height, and the loading placeholders.
-- In standalone mode the reserved band is guaranteed to be at least an iOS
-  status bar's height plus a small gap, so the site's content is clear of the
-  clock even where the environment reports no inset.
-- The standalone state is decided before the first paint, so the reserved
-  space is there from the start and nothing jumps.
-- A browser tab is unchanged: the reserved space there is still exactly the
-  safe-area inset, which is zero on every device that has no inset.
+- The iOS installed app uses an opaque status bar, so iOS draws the band and
+  the web view starts below it. The site paints nothing in that band.
+- The space the site reserves at the top is the device's safe-area inset and
+  nothing else — no guaranteed band, no gap.
+- That one reserved value is read by every piece of chrome that stacks below
+  the site header: the header's own padding, the sing view's top bar's
+  sticky offset, the sing view's region height, the loading placeholders,
+  the listing and tune filter bars, the psalm tabs and the desktop banner.
+- The overlays — the mobile navigation menu, the psalm picker, the tune
+  picker — carry the safe-area inset themselves, so their first entry and
+  their header controls are never under the clock even on a device where
+  iOS still lays the web view out edge to edge.
+- A browser tab is unchanged.
 
 ## Capabilities
 
