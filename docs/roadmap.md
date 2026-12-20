@@ -39,7 +39,7 @@ operator has tested on the preview, production is left alone.
 | **#26** — Airtable exit verification | **Verified in runtime; needs a subscription decision** | No Airtable API call remains in `src/` — only in one-off backfill scripts (`migrate-airtable.ts` and friends). The Airtable subscription is still a cost line; cancelling it is the operator's call |
 | **#33** — REQUIREMENTS.md traceability rows | **Stale, close** | It refers to the GSD `requirements.mark-complete` tooling and `REQUIREMENTS.md`, which no longer exist. Planning is OpenSpec now |
 | **#41** — re-wire OCR solfège with a Vercel-stored key | **Stale, close** | Superseded by **#42**, which is itself deferred (needs a fresh Anthropic key — a cost decision). The Vercel/Neon framing no longer matches the VPS/Postgres deployment |
-| **#192** — the site never plays the YouTube recordings it holds | **Real, still to do** | Verified 2026-12-19: `TuneAudioPlayer` (the only YouTube-capable player) is rendered nowhere, and `YouTubeEmbed` is used only by `/dev/notation-compare`. 108 of 172 tunes hold a `youtube_url` that is never played |
+| **#192** — the site never plays the YouTube recordings it holds | **Planned** — `openspec/changes/recordings-provider-agnostic/` | Verified 2026-12-19: `TuneAudioPlayer` (the only YouTube-capable player) is rendered nowhere, and `YouTubeEmbed` is used only by `/dev/notation-compare`. 108 of 172 tunes hold a `youtube_url` that is never played — 95 of them YouTube links that resolve, 13 addresses that are not YouTube links at all. No tune holds a YouTube recording *without* a SoundCloud one, so the win is resilience: the recording survives the loss of one provider |
 | **#42** — OCR re-enable | **Deferred** | Needs a fresh psalter-scoped Anthropic key: a spend decision, not a build decision |
 | **#60** — bot protection | **Open question, not planned** | Answer it deliberately, with the zone's own posture in mind (`cprc.co.uk` runs `security_level = medium` with `browser_check`, which already challenges non-browser clients) |
 
@@ -247,16 +247,38 @@ for any future change to the status bar.
 
 ### Workstream 5 — Recordings
 
+*Planned as two OpenSpec changes, both open:*
+`openspec/changes/recordings-provider-agnostic/` (issue **#192**) and
+`openspec/changes/tune-fit-feedback-and-usage/` (issues **#138** and **#96**).
+The dependency map between them is in
+[`openspec/changes/README.md`](../openspec/changes/README.md). They are independent
+of each other; **#192 first**, because it is the larger user-visible win.
+
 1. **#192** — play the YouTube recordings the site already holds. A
    provider-agnostic recording source (SoundCloud widget when the SoundCloud
    recording plays, YouTube embed when it does not), with a layout decision
    as well as a wiring one: the sing view's mini bar is 80 px tall in
    recording mode and a 16:9 embed does not fit that profile — it has to
    work on a phone.
+   *Change: `openspec/changes/recordings-provider-agnostic/`. The 16:9 embed is
+   offered in a full-screen **recording panel** rather than by making the bar
+   taller, because the bar's height is what the sing view reserves space for.
+   The `youtube_url` column also holds 13 addresses that are not YouTube links;
+   they are recorded and excluded, and six of them (duplicates of the tune's own
+   SoundCloud recording, and one link to another tune) are cleared by the
+   existing repair script.*
 2. **#138** — capture "this tune does not fit this psalm" feedback. This is
    the input to a recommended-tune revision, and it feeds **#96**
    (`referencedBy` metadata on psalm rows, so unused tunes are visible and
    cheaply evictable).
+   *Change: `openspec/changes/tune-fit-feedback-and-usage/`, with #96.
+   **#96 is re-scoped**, and the reason is recorded in that change's design:
+   the `referencedBy` JSONB column the issue proposed is obsolete twice over —
+   the Neon storage rationale died with Neon, and the reference graph it would
+   have held already exists in `psalm_version_tunes` and is already surfaced by
+   the tune list and the tune page. What survives is the visibility half: what
+   was really sung (`service_items`), what precentors chose (`set_items`), and
+   which tunes nothing references — **69 of the 172** today.*
 
 ### Workstream 6 — Larger work, later
 
