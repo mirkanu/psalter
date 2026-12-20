@@ -1372,7 +1372,7 @@ export function SingingView({
          104 = 56 SiteHeader + 48 topbar (mobile).
          116 = 56 SiteHeader + 60 topbar (≥md).
          260723-cpt: both the height calc and the hide-margin also subtract
-         the reserved top space (--psalter-top-inset + --psalter-top-gap),
+         the reserved top space (--psalter-top-inset),
          so the layout accounts for the iOS standalone/notch safe area
          (SiteHeader reserves it as top padding — see SiteHeader.tsx and
          src/app/globals.css). This collapses to the exact old 104/116/-104
@@ -1398,11 +1398,11 @@ export function SingingView({
         data-notation-region
         data-tour-target="scroll-area"
         aria-label={enableSwipe ? 'Swipe left or right for previous or next stanza group' : undefined}
-        className="overflow-hidden flex flex-col h-[calc(100dvh_-_104px_-_var(--psalter-top-inset)_-_var(--psalter-top-gap))] md:h-[calc(100dvh_-_116px_-_var(--psalter-top-inset)_-_var(--psalter-top-gap))] pb-11 md:pb-13 transition-[height,margin-top,padding-bottom] duration-200 ease-out motion-reduce:transition-none"
+        className="overflow-hidden flex flex-col h-[calc(100dvh_-_104px_-_var(--psalter-top-inset))] md:h-[calc(100dvh_-_116px_-_var(--psalter-top-inset))] pb-11 md:pb-13 transition-[height,margin-top,padding-bottom] duration-200 ease-out motion-reduce:transition-none"
         style={{
           height: topBarHidden ? '100dvh' : undefined,
           marginTop: topBarHidden
-            ? 'calc(-104px - var(--psalter-top-inset) - var(--psalter-top-gap))'
+            ? 'calc(-104px - var(--psalter-top-inset))'
             : undefined,
           paddingBottom: bottomBarHidden ? '0px' : undefined,
         }}

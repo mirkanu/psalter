@@ -17,7 +17,6 @@ import { DesktopOptimisedBanner } from "@/components/DesktopOptimisedBanner";
 import { InstallDialogHost } from "@/components/InstallDialogHost";
 import { InstallAsAppBanner } from "@/components/InstallAsAppBanner";
 import { BuildVersionGuard } from "@/components/BuildVersionGuard";
-import { STANDALONE_MARKER_SCRIPT } from "@/lib/standalone-marker";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -56,7 +55,22 @@ export const metadata: Metadata = {
   description: "Scottish Psalter for CPRC congregation and precentors",
   appleWebApp: {
     capable: true,
-    statusBarStyle: 'black-translucent',
+    // 'default' — an OPAQUE status bar: iOS draws the band itself and the
+    // web view starts BELOW it.
+    //
+    // It was 'black-translucent', which lays the site out edge to edge under
+    // the status bar. That put the site's own chrome in the band: the header
+    // painted the band (so its top strip looked shaded, being the blurred
+    // page behind a 95%-opaque header), and the menu drawer and the modals
+    // were drawn under the status bar, so the drawer's first entry and a
+    // modal's grabber and close button were hidden by the clock (issue #247).
+    //
+    // With the band owned by iOS, the site paints nothing there: the header
+    // starts under the status bar with no empty strip, and every overlay
+    // starts below it too. 'black' would be the same mechanism with a black
+    // bar; 'default' follows the system's light/dark appearance, which is
+    // what the site's own theme follows too.
+    statusBarStyle: 'default',
     title: 'CPRC Psalter',
   },
   other: {
@@ -90,14 +104,6 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <body className="min-h-full flex flex-col">
-        {/* The installed app ("Add to Home Screen") reserves the iOS status
-            bar band itself — the site is laid out under it on purpose
-            (viewportFit: "cover", statusBarStyle: "black-translucent"). This
-            script marks the document as standalone during HTML parsing, before
-            the header is painted, so the reserved space is right from the
-            first frame and nothing jumps afterwards. The CSS lives in
-            src/app/globals.css; see src/lib/standalone-marker.ts. */}
-        <script dangerouslySetInnerHTML={{ __html: STANDALONE_MARKER_SCRIPT }} />
         <Providers>
           {/* Phase 21 (D-07): must wrap every host that calls useTour() —
               OnboardingTour (mounted by SingingView via OnboardingTourClient)

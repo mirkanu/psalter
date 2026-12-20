@@ -2,39 +2,29 @@
 
 ## Purpose
 
-Covers how much space the site reserves at the top of the screen, how that
-differs when the site runs as an installed app on an iPhone, and how the
-chrome that stacks below the site header shares that one reserved value.
+Covers the band at the top of the screen in the iOS installed app: who owns
+it, what the site paints there, and how the chrome that stacks below the
+site header shares one reserved value.
 
 ## ADDED Requirements
 
-### Requirement: The installed app keeps its content clear of the iOS status bar
+### Requirement: The installed app's status bar band belongs to iOS
 
-Where the site is running as an installed app on an iPhone, the site's top
-chrome SHALL be placed clear of the iOS status bar. The space reserved at the
-top SHALL be at least the height of an iOS status bar, plus a small gap, so
-that no site content sits against the clock.
+Where the site is running as an installed app on an iPhone, the iOS status
+bar band SHALL be drawn by iOS, and the site SHALL NOT paint in it. The site's
+own chrome SHALL begin below the band, with no empty strip of the site's
+background above it.
 
 #### Scenario: The installed app is opened on an iPhone
 
-- **WHEN** a visitor opens the site from the iOS home screen and the app's top chrome is shown
-- **THEN** the site's header content begins below the iOS status bar
-- **AND** there is a visible gap between the status bar and the header's content
+- **WHEN** a visitor opens the site from the iOS home screen
+- **THEN** the site's header begins below the iOS status bar
+- **AND** no strip of the site's own background sits above the header's content
 
-#### Scenario: The device reports no safe-area inset
+#### Scenario: The header's top edge
 
-- **WHEN** the installed app runs on a device where the environment reports no top inset
-- **THEN** the space reserved at the top is still at least the height of an iOS status bar
-
-### Requirement: The reserved space is decided before the first paint
-
-The reserved space SHALL be in place when the site header is first drawn, so
-that the header does not move down after it appears.
-
-#### Scenario: The installed app is opened cold
-
-- **WHEN** a visitor opens the installed app from cold, with no page already in memory
-- **THEN** the header's content is already clear of the status bar on the first painted frame
+- **WHEN** the site header is measured in the installed app
+- **THEN** the space reserved above the header's content is the device's safe-area inset, which is none when iOS draws the band itself
 
 ### Requirement: The chrome below the header shares one reserved value
 
@@ -53,6 +43,23 @@ the site header, and the sing view's region SHALL NOT be cut short.
 
 - **WHEN** the sing view is shown in the installed app
 - **THEN** the sing view's region is the height of the screen less the site header, the top bar and the reserved top space
+
+### Requirement: An overlay is never drawn under the status bar
+
+Where the site draws an overlay — the mobile navigation menu, the psalm
+picker, the tune picker — the overlay's own content SHALL start below the
+iOS status bar band, so that the first entry of the menu and a modal's
+grabber and close button are never hidden by the clock.
+
+#### Scenario: The mobile menu is opened in the installed app
+
+- **WHEN** a visitor opens the navigation menu in the installed app
+- **THEN** the menu's first entry is fully visible
+
+#### Scenario: The psalm picker is opened in the installed app
+
+- **WHEN** a visitor opens the psalm picker in the installed app
+- **THEN** the picker's grabber and its close button are fully visible
 
 ### Requirement: A browser tab is not changed
 

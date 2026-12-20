@@ -174,56 +174,39 @@ html, body {
 
 /* The space reserved at the top of the screen.
    --
-   --psalter-top-inset  the device's safe-area inset (0 on every device that
-                          has none, and in a browser tab on a phone whose
-                          browser already offsets the page).
-   --psalter-top-gap    extra breathing room above the site's own content;
-                          0 outside the installed app.
+   --psalter-top-inset  the device's safe-area inset — 0 on every device that
+                         has none, and 0 in the iOS installed app, where iOS
+                         draws the status bar itself and starts the web view
+                         below it (`statusBarStyle: "default"` in
+                         src/app/layout.tsx).
 
-   In the iOS installed app ("Add to Home Screen") the site is laid out under
-   the status bar on purpose — `viewportFit: "cover"` with
-   `appleWebApp.statusBarStyle: "black-translucent"` — so the site, not the
-   OS, owns that band. The band is therefore guaranteed here rather than
-   left to whatever the environment reports: at least an iOS status bar's
-   height (47px in portrait), plus a gap, so the site's content is clear of
-   the clock. Where the device does report its inset (every current iPhone)
-   the reported value wins, so nothing is over-reserved.
+   The site paints NOTHING in the status bar band. It used to lay out edge
+   to edge under the band (`viewportFit: "cover"` with
+   `statusBarStyle: "black-translucent"`), which meant the site owned that
+   band: the header painted it, so its top strip showed the blurred page
+   behind a 95%-opaque header, and the menu drawer and the modals were drawn
+   under the clock, hiding the drawer's first entry and a modal's grabber
+   and close button (issue #247).
 
-   One value, read by every piece of chrome that depends on it: the site
-   header's padding, the sing view's top bar's sticky offset, the sing
-   view's region height and the loading placeholders.
-
-   The `data-standalone` attribute is set by the inline script in
-   src/app/layout.tsx before the first paint; the media query is the
-   belt-and-braces for a browser where the script does not run. */
+   The value is kept as one place, because the chrome that stacks below the
+   site header reads it: the site header's padding, the sing view's top
+   bar's sticky offset, the sing view's region height and the loading
+   placeholders. */
 :root {
   --psalter-top-inset: env(safe-area-inset-top, 0px);
-  --psalter-top-gap: 0px;
-}
-
-@media (display-mode: standalone) {
-  :root {
-    --psalter-top-inset: max(env(safe-area-inset-top, 0px), 47px);
-    --psalter-top-gap: 8px;
-  }
-}
-
-html[data-standalone="true"] {
-  --psalter-top-inset: max(env(safe-area-inset-top, 0px), 47px);
-  --psalter-top-gap: 8px;
 }
 
 /* The site header's top padding: the reserved space, and nothing else. */
 .psalter-top-chrome {
-  padding-top: calc(var(--psalter-top-inset) + var(--psalter-top-gap));
+  padding-top: var(--psalter-top-inset);
 }
 
 /* The sticky offset of a piece of chrome that sits directly below the site
    header: the header's own 56px plus the reserved top space. A hardcoded
-   56px left these pinned under the header in the iOS installed app, where
-   the header is taller than 56px. */
+   56px left these pinned under the header whenever the header was taller
+   than 56px. */
 .psalter-below-header {
-  top: calc(3.5rem + var(--psalter-top-inset) + var(--psalter-top-gap));
+  top: calc(3.5rem + var(--psalter-top-inset));
 }
 
 /* MelismaEditor light-mode scope: the editor uses hardcoded Tailwind

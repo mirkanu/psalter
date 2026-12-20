@@ -220,7 +220,13 @@ export function SiteHeader() {
                   <Menu className="size-5" />
                 </SheetTrigger>
                 <SheetContent side="right" className="w-64 flex flex-col">
-                  <nav className="flex flex-col gap-1 pt-6" aria-label="Mobile primary">
+                  {/* The top padding carries the safe-area inset, so the first entry is
+                      never under the iOS status bar when the app is laid out
+                      edge to edge (a no-op when iOS draws the band itself). */}
+                    <nav
+                      className="flex flex-col gap-1 pt-[calc(1.5rem+env(safe-area-inset-top,0px))]"
+                      aria-label="Mobile primary"
+                    >
                     {navLinks.map((link) => (
                       <Fragment key={link.href}>
                         <SheetClose
