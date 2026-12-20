@@ -60,6 +60,17 @@
       stopped sticking until it was fixed; verify the top bar's computed
       position is `sticky` and it sits directly below the site header
 
+- [x] 4.3 Paint the band solid where the device reports one — the frost
+      behind it showed the blurred page through the header's own
+      translucency, which is the "shaded strip" — and verify the band's
+      height is the device's inset and that it is zero where iOS owns the
+      band
+- [x] 4.4 Add a build id chip to the header off the canonical host: an iOS
+      home-screen app caches its web app, so the app on a phone can be weeks
+      behind the preview and the symptom has no visible cause; verify the
+      chip shows the running build id on the preview and is absent on the
+      canonical host
+
 ## 5. Verification
 
 - [x] 5.1 Update `scripts/check-standalone-top-inset.mjs` for the new

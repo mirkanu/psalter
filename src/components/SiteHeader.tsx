@@ -15,6 +15,7 @@ import { useChromeHidden } from '@/lib/chrome-hidden-store'
 import { openInstallDialog } from '@/lib/install-dialog-store'
 import { authClient } from '@/lib/auth-client'
 import { DeployStatus } from '@/components/DeployStatus'
+import { BuildIdChip } from '@/components/BuildIdChip'
 import { isPhoneDevice, isStandaloneDisplayMode } from '@/lib/device'
 import Image from 'next/image'
 
@@ -158,7 +159,20 @@ export function SiteHeader() {
         )}
       >
 
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        {/* The band at the top, when the device reports one: iOS does not
+            always hand the status bar band to the OS (a home-screen app
+            added before the status bar style changed keeps the old
+            arrangement). The band is painted SOLID — the frost behind it
+            would show the blurred page through the header's own
+            translucency, which is the "shaded strip" the operator saw.
+            Where iOS owns the band the inset is 0 and this element has no
+            height at all. */}
+        <div
+          aria-hidden
+          className="absolute inset-x-0 top-0 z-0 bg-background"
+          style={{ height: 'var(--psalter-top-inset)' }}
+        />
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-14">
             <Link href="/" className="flex items-center gap-1.5 hover:opacity-80 transition-opacity active:bg-muted active:translate-y-px transition-all duration-75">
               <Image
@@ -174,6 +188,10 @@ export function SiteHeader() {
               <span className="text-[10px] font-semibold bg-primary/10 text-primary px-1.5 py-0.5 rounded-full border border-primary/20 leading-none tracking-wide">
                 v2
               </span>
+              {/* Which build is this page running? Shown off the canonical
+                  host only — an iOS home-screen app caches its web app, so
+                  the app on a phone can be weeks behind the preview. */}
+              <BuildIdChip />
             </Link>
 
             {/* Desktop nav — hidden on mobile */}
