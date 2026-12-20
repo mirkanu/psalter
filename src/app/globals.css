@@ -204,6 +204,14 @@ html, body {
    crisp (issue #247). The frosted layer belongs behind the content, so it
    is put on ::before and the content is left untouched.
 
+   NOT to be used on a surface at the TOP of the viewport. iOS samples the
+   backdrop at the scroll boundary, and a frosted surface there renders a
+   soft smear of the page's top edge — which is what the operator saw at the
+   very top of the site header, and why pulling the page down a little made
+   it disappear (the boundary moved). The site header and the sing view's
+   top bar are therefore plain, opaque surfaces; the frost is for the
+   surfaces further down (the sing view's bottom bar, the recording bar).
+
    The composite is the same as it was: the blurred page behind, with the
    surface's own colour over it at `--psalter-frost-tint` opacity.
 
