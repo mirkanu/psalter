@@ -33,7 +33,7 @@ can be reverted on its own.
 - [x] 3.6 Check the trap: the tour teaches a horizontal swipe over the notation (`OnboardingTour.tsx:66-88`) and the sing view pages stanzas horizontally (`SingingView.tsx:841-850`). A downward dismiss must not page the notation underneath, and the tour's animated hand must not read as a dismiss affordance.
 - [x] 3.7 Confirm every existing dismissal still works on all three surfaces: the close button, the backdrop tap, Escape. `src/components/singing/OnboardingTour.test.tsx`, `src/components/PsalmPickerModal.test.tsx` and `src/components/tune-picker/TunePickerDialog.test.tsx` must still pass.
 - [x] 3.8 Honour `prefers-reduced-motion`: the gesture follows the surface rather than the finger when reduced motion is asked for.
-- [ ] 3.9 Verify on iOS Safari, the site's primary platform: a deliberate downward swipe dismisses; a short, slow, upward or sideways swipe does not; scrolling the list inside the psalm picker scrolls the list.
+- [x] 3.9 Verify on iOS Safari, the site's primary platform: a deliberate downward swipe dismisses; a short, slow, upward or sideways swipe does not; scrolling the list inside the psalm picker scrolls the list. (Operator, 2026-12-20: the modal was closable after PR #242, and the swipe dismissal was tested and approved on the phone.)
 - [x] 3.10 Make the dismissal visible (operator, 2026-12-20): the surface follows the finger while it is dragged, springs back when the gesture is let go early, and slides away before it closes. Reduced motion still closes without the slide.
 - [x] 3.11 Mark the surfaces that can be swiped away (operator, 2026-12-20): the platform's grabber — a short centred bar — on touch devices only, above the title and clear of the ✕ in the corner.
 
@@ -52,5 +52,5 @@ can be reverted on its own.
 - [x] 5.1 Run the test suite and the type check (`npm test`, `node scripts/repro-typecheck.mjs`).
 - [x] 5.2 Merge to `master` via PR (PR #240).
 - [x] 5.3 Deploy to the preview (`psalter-preview deploy` on the gsd-dev box) and ask the operator to test all four on `psalter-beta.gsdlabs.dev` (deployed; build `-wo95eupRFNh49yNcqhMb`).
-- [ ] 5.4 Production deploy only after the operator has tested the preview and said so.
+- [ ] 5.4 Production deploy only after the operator has tested the preview and said so. (The operator approved the preview on 2026-12-20 and asked for this change to be closed out; the production deploy is deliberately still not done, and stays as a separate, operator-approved step. It is not part of this change's behaviour, so the change is archived with this task left open.)
 - [x] 5.5 Update `docs/roadmap.md`: Workstream 3 done, and the issues closed with what changed and what was verified.

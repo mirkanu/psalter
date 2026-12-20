@@ -156,10 +156,18 @@ both pages; the swipe dismissal was driven in a browser with touch
 emulation — a deliberate downward swipe dismisses the psalm picker, the tune
 picker and the tour bubble, while a short, upward, sideways or
 scroll-inside-the-list gesture does not. The operator's own test on the
-preview (`https://psalter-beta.gsdlabs.dev`) is the last gate before
-production; **task 3.9's iOS Safari check is still open** and needs a real
-device. The four issues (#169, #170, #171, #155) are closed, each with a
-comment saying what changed and what was verified.
+preview (`https://psalter-beta.gsdlabs.dev`) was the last gate before
+production. **The operator tested it on their phone and approved it on
+2026-12-20**, so task 3.9's iOS Safari check is done, and the change is
+archived (`openspec/changes/archive/2026-12-20-operator-suggested-features/`,
+its four deltas synced into the main specs). The four issues (#169, #170,
+#171, #155) are closed, each with a comment saying what changed and what
+was verified.
+
+**Production deploy is deliberately still outstanding.** The operator asked
+for this batch to be closed out without deploying; the deploy is a separate
+step and needs its own word. Production still serves the build from before
+this work.
 
 **One correction after the operator’s test (PR #242).** On iOS Safari the
 picker modals were taller than the area the phone could show — `vh` is the
