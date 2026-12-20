@@ -444,6 +444,31 @@ Project tracking lives in **GitHub Issues and Milestones** on this repository. P
 
 **[`docs/roadmap.md`](docs/roadmap.md) is the ordered plan.** OpenSpec's unit is a single change, so it cannot sequence changes; the roadmap is the layer that does. Read it before proposing work: it records what is planned, in what order, what has been deferred (and why), and what is already delivered. Each workstream it names gets its own change under `openspec/changes/`.
 
+### A branch is closed when its work lands
+
+**Archive the change, then delete the branch.** The two are one piece of housekeeping, not
+two: an OpenSpec change that is archived but whose branch still stands is a trap for the next
+session, which cannot tell whether the branch holds work the archive does not.
+
+When a change is archived:
+
+- the branch that carried it is deleted locally **and** on the remote, once the PR is merged;
+- so is the worktree, if it held the branch — the main checkout cannot check that branch out
+  until the worktree is gone;
+- the branch name is closed the same way whether the PR was squash-merged or a true merge.
+  `git branch -d` refuses a squash-merged branch (its commits are not ancestors of `master`),
+  and the refusal is not a signal to leave it: check the content instead, and use `-D` when
+  the work is demonstrably in `master`.
+
+A branch may be kept deliberately, and the reason is written in the branch's own README.
+`archive/inline-staff-zoom` is one: a frozen snapshot of the inline-staff A+/A− zoom feature
+at its peak working state, referenced by issue #1.
+
+**The test for "is this branch's work already in master?"** is content, not ancestry. This
+repository was rebuilt from scratch, so old branches carry a different lineage from `master`
+and `git cherry` reports their commits as unmerged even when the work is present. Check the
+files.
+
 ### Nothing reaches the public without being asked for
 
 **A draft is a draft.** When asked to *draft*, *write*, *prepare* or *show* something —
