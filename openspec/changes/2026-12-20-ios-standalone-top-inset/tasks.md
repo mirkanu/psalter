@@ -27,7 +27,7 @@
       `top-14` to an offset that clears the header's full height (the plain
       56px plus the reserved top value), and verify the top bar's top edge is
       at or below the header's bottom edge
-- [ ] 2.3 Move the sing view's region height and its hide-the-chrome margin
+- [x] 2.3 Move the sing view's region height and its hide-the-chrome margin
       from `env(safe-area-inset-top)` to the reserved top value, and verify
       with `node scripts/measure-document-scroll.mjs <url> 390 844` that the
       sing view still does not scroll the document
@@ -38,14 +38,15 @@
 
 ## 3. Verification
 
-- [ ] 3.1 Add a check that emulates standalone display mode (Chromium's
-      `Emulation.setEmulatedMedia` with the `display-mode` feature) and
-      asserts that the header's padding-top is at least 47px plus the gap and
-      that the sing view's top bar is clear of the header; verify the check
-      runs and passes
-- [ ] 3.2 Run `npm test` and verify the whole suite passes, and run
+- [x] 3.1 Add a check that emulates the installed app — iOS Safari's own
+      `navigator.standalone` flag, defined before the page's scripts run, so
+      the site's inline marker script takes its real path — and asserts that
+      the header's padding-top is at least 47px plus the gap and that the
+      sing view's top bar is clear of the header; verify the check runs and
+      passes against the preview
+- [x] 3.2 Run `npm test` and verify the whole suite passes, and run
       `node scripts/repro-typecheck.mjs` and verify it reports no errors
-- [ ] 3.3 Deploy the branch to the preview and verify that
+- [x] 3.3 Deploy the branch to the preview and verify that
       `psalter-beta.gsdlabs.dev` behaves as it does today in a browser tab,
       and that the standalone check passes against the preview
 - [ ] 3.4 Hand the preview to the operator with the one thing only they can
