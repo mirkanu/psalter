@@ -96,7 +96,7 @@ export function DesktopOptimisedBanner() {
   return (
     <div
       role="status"
-      className="fixed top-14 left-1/2 -translate-x-1/2 z-40 max-w-md bg-muted border border-border rounded-lg shadow-lg px-4 py-3 flex items-center gap-3 text-sm text-muted-foreground"
+      className="fixed psalter-below-header left-1/2 -translate-x-1/2 z-40 max-w-md bg-muted border border-border rounded-lg shadow-lg px-4 py-3 flex items-center gap-3 text-sm text-muted-foreground"
     >
       <span>This website is optimised for use on phones.</span>
       <button

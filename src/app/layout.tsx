@@ -17,6 +17,7 @@ import { DesktopOptimisedBanner } from "@/components/DesktopOptimisedBanner";
 import { InstallDialogHost } from "@/components/InstallDialogHost";
 import { InstallAsAppBanner } from "@/components/InstallAsAppBanner";
 import { BuildVersionGuard } from "@/components/BuildVersionGuard";
+import { STANDALONE_MARKER_SCRIPT } from "@/lib/standalone-marker";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -89,6 +90,14 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <body className="min-h-full flex flex-col">
+        {/* The installed app ("Add to Home Screen") reserves the iOS status
+            bar band itself — the site is laid out under it on purpose
+            (viewportFit: "cover", statusBarStyle: "black-translucent"). This
+            script marks the document as standalone during HTML parsing, before
+            the header is painted, so the reserved space is right from the
+            first frame and nothing jumps afterwards. The CSS lives in
+            src/app/globals.css; see src/lib/standalone-marker.ts. */}
+        <script dangerouslySetInnerHTML={{ __html: STANDALONE_MARKER_SCRIPT }} />
         <Providers>
           {/* Phase 21 (D-07): must wrap every host that calls useTour() —
               OnboardingTour (mounted by SingingView via OnboardingTourClient)

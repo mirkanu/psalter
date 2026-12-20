@@ -34,6 +34,7 @@ The Scottish Metrical Psalter (1650) renders all 150 psalms into a fixed set of 
 
 **Notes:**
 - **CMD vs DCM:** Wikipedia uses both labels interchangeably for the doubled-CM pattern [Wiki-CM]. In CPRC speech the term "DCM" is rarely used as a label — the structural fact ("this tune is double-length, sing two stanzas to it") is what matters.
+- **The ` D` suffix states that the same tune is sung twice — it is not a different metre.** A psalm version written `66 66 D` and a tune written `66 66` are one metre (the tune, twice), so they must never be reported as a disagreement. The suffix is written on either side: `psalm_versions.meter` carries `66 66 D` (Psalm 143 Second Version) and `tunes.meter` carries `76 76 D` (three tunes). **Both sides of a meter comparison are therefore normalised before they are compared** — the trailing ` D` stripped, whitespace collapsed, case folded — by `normaliseMeter()` in `src/lib/meter-abbrev.ts`, and `isMeterMismatch()` in `src/lib/meter-mismatch.ts` compares the normalised forms. The same suffix rule strips the suffix before a tune lookup (`stripDoubleMeterSuffix()`), because the lookup matches the column as it is stored.
 - **Anacrusis** (partial-measure pickup before a tune's first full bar) is a standard hymnological concept but **does not appear in this corpus's digitised ABC** — see §2.
 - The metres above cover all distinct labels observed in our DB plus the closely-related doubled and named variants from [Wiki-Metre]'s historic taxonomy.
 

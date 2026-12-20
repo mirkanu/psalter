@@ -188,7 +188,34 @@ when the gesture is let go early, and slides off the screen before it closes
 grabber: a short centred bar, on touch devices only, clear of the ✕ in the
 corner.
 
-### Workstream 4 — Recordings
+### Workstream 4 — The two urgent bugs of 2026-12-20 — **IN PROGRESS**
+
+Two bugs raised on 2026-12-20, both `bug` + `priority:high`, both planned as
+their own OpenSpec change — they are unrelated, and one change is one
+coherent outcome.
+
+1. **#249** — `/psalms/143` raises a red "Meter mismatch" banner although the
+   psalm and the tune agree. Psalm 143 Second Version carries the doubled
+   meter `66 66 D`; its primary tune (*I Need Thee*) carries `66 66`; the
+   shared comparison in `src/lib/meter-mismatch.ts` reads the raw strings.
+   Change: `openspec/changes/2026-12-20-meter-mismatch-doubled-meter/` —
+   normalise the doubled-meter suffix on both sides of the comparison.
+2. **#247** — in the iOS "Add to Home Screen" build the site's chrome sits at
+   the very top of the phone, hard against the status bar. The site lays out
+   under the status bar on purpose (`viewportFit: cover`,
+   `statusBarStyle: black-translucent`), so it owns that band — and it
+   reserves it only as far as `env(safe-area-inset-top)` reports, while
+   three other places (the sing view's top bar, the sing view's height, the
+   loading placeholders) each express the inset their own way. Change:
+   `openspec/changes/2026-12-20-ios-standalone-top-inset/` — one reserved
+   top value, guaranteed in standalone mode, used by every dependent piece
+   of chrome.
+
+Both are claimed on their issues. Verification is on the preview
+(`psalter-beta.gsdlabs.dev`); **#247 needs the operator to add the app to
+their home screen**, which no automated check can do.
+
+### Workstream 5 — Recordings
 
 1. **#192** — play the YouTube recordings the site already holds. A
    provider-agnostic recording source (SoundCloud widget when the SoundCloud
@@ -201,7 +228,7 @@ corner.
    (`referencedBy` metadata on psalm rows, so unused tunes are visible and
    cheaply evictable).
 
-### Workstream 5 — Larger work, later
+### Workstream 6 — Larger work, later
 
 - **#22** — expand admin inline-edit to cover all tune and psalm metadata.
 - **#20** — full audit of syllable-to-note alignment across approved tunes,
@@ -243,4 +270,4 @@ decision — into a workstream, deferred, or closed.
 4. The GitHub issue is closed with what changed, what was measured, what was
    verified, and what was deliberately left out.
 
-**Last updated: 2026-12-19.**
+**Last updated: 2026-12-20.**

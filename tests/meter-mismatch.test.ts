@@ -9,8 +9,10 @@ describe('isMeterMismatch (TUNE-02)', () => {
     expect(isMeterMismatch('CM', '76 76 D')).toBe(true)
   })
 
-  it('flags the live Ps 143b / I Need Thee case', () => {
-    expect(isMeterMismatch('66 66 D', '66 66')).toBe(true)
+  it('does not flag the live Ps 143b / I Need Thee case — they agree (issue #249)', () => {
+    // Ps 143 Second Version is the doubled form "66 66 D"; I Need Thee is "66 66".
+    // The same tune is sung twice, so this is one metre, not two.
+    expect(isMeterMismatch('66 66 D', '66 66')).toBe(false)
   })
 
   it('does not flag matching meters', () => {
@@ -39,7 +41,7 @@ describe('isMeterMismatch (TUNE-02)', () => {
 })
 
 describe('TUNE-02: live primary tune links flagged by isMeterMismatch', () => {
-  it('flags exactly the two known mismatching primary links', async () => {
+  it('flags exactly the one remaining mismatching primary link', async () => {
     const rows = await db
       .select({
         psalterNumber: psalmVersions.psalterNumber,
@@ -57,9 +59,8 @@ describe('TUNE-02: live primary tune links flagged by isMeterMismatch', () => {
       .map((r) => `${r.psalterNumber} / ${r.tuneName}`)
       .sort()
 
-    expect(flagged).toEqual([
-      '119:153-160 (20) / Aurelia',
-      '143 (Second Version, Recommended) / I Need Thee',
-    ])
+    // Ps 143 Second Version / I Need Thee is no longer here: "66 66 D" and
+    // "66 66" are the same metre (issue #249).
+    expect(flagged).toEqual(['119:153-160 (20) / Aurelia'])
   })
 })

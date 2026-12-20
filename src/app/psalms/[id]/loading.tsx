@@ -4,7 +4,9 @@ export default function PsalmDetailLoading() {
   return (
     <div className="relative">
       {/* Top bar skeleton — single row (no sub-bar in 04.9.4) */}
-      <header className="sticky top-14 z-30 h-12 md:h-14 bg-background/95 backdrop-blur border-b">
+      {/* The sticky offset clears the site header's full height — the plain
+          56px plus the reserved top space (see src/app/globals.css). */}
+      <header className="sticky psalter-below-header z-30 h-12 md:h-14 bg-background/95 backdrop-blur border-b">
         <div className="flex items-center justify-between gap-2 px-2 h-full">
           <Skeleton className="h-9 w-11 rounded-md" />
           <div className="flex-1 flex justify-center items-center gap-2">
@@ -17,7 +19,7 @@ export default function PsalmDetailLoading() {
       {/* Notation body skeleton: 100dvh - SiteHeader(56) - topbar(48) = 104 */}
       <div
         className="overflow-x-hidden p-4 space-y-3"
-        style={{ height: 'calc(100dvh - 104px - env(safe-area-inset-top))', paddingBottom: 'calc(56px + env(safe-area-inset-bottom))' }}
+        style={{ height: 'calc(100dvh - 104px - var(--psalter-top-inset) - var(--psalter-top-gap))', paddingBottom: 'calc(56px + env(safe-area-inset-bottom))' }}
       >
         <Skeleton className="h-16 w-full rounded-md" />
         <Skeleton className="h-16 w-full rounded-md" />

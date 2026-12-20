@@ -508,7 +508,7 @@ export function PsalmListingGrid({ psalms, onSelect, hideExport, selectionHref }
         className={[
           hideExport
             ? "sticky top-0 z-20 bg-background pb-2 space-y-2"
-            : "sticky top-14 z-20 bg-background py-2 -mx-4 pl-4 space-y-2",
+            : "sticky psalter-below-header z-20 bg-background py-2 -mx-4 pl-4 space-y-2",
           stickyRightPad,
         ].filter(Boolean).join(' ')}
       >

@@ -13,9 +13,11 @@ describe('stickyChromeOffsets', () => {
   })
 
   it('follows a taller site header — the notched-phone case (#166)', () => {
-    // The site header adds `env(safe-area-inset-top)` on top of its own 56px,
-    // so on a notched iPhone it is 56 + 47 = 103px tall. A hardcoded 56 for
-    // the filter bar would have put it underneath the header.
+    // The site header adds the reserved top space (the device's safe-area
+    // inset, and in the installed app a guaranteed status-bar band plus a
+    // gap) on top of its own 56px, so on a notched iPhone it is 56 + 47 =
+    // 103px tall. A hardcoded 56 for the filter bar would have put it
+    // underneath the header.
     const o = stickyChromeOffsets({ siteHeaderHeight: 103, filterBarHeight: 84 })
     expect(o.filterBarTop).toBe(103)
     expect(o.headerRowTop).toBe(187)
