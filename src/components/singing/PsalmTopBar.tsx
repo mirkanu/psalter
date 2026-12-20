@@ -108,7 +108,7 @@ export function PsalmTopBar({
       // hardcoded 56px left this bar pinned under the header in standalone.
       // See src/app/globals.css for the reserved value.
       className={cn(
-        'sticky psalter-below-header z-30 psalter-frost border-b',
+        'sticky psalter-below-header z-30 bg-background border-b',
         'transition-[transform,opacity] duration-200 ease-out motion-reduce:transition-none',
         hidden ? '-translate-y-[calc(100%_+_3.5rem)] opacity-0 pointer-events-none' : 'translate-y-0 opacity-100',
       )}

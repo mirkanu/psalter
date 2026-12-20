@@ -71,6 +71,12 @@
       chip shows the running build id on the preview and is absent on the
       canonical host
 
+- [x] 4.5 Remove the frost from the surfaces at the top of the viewport —
+      the site header and the sing view's top bar — because iOS samples the
+      backdrop at the scroll boundary and renders a soft smear of the page's
+      top edge there; verify both surfaces are opaque and the sing view's
+      top bar still sits directly below the header
+
 ## 5. Verification
 
 - [x] 5.1 Update `scripts/check-standalone-top-inset.mjs` for the new

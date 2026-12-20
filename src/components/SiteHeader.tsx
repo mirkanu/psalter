@@ -153,26 +153,13 @@ export function SiteHeader() {
           // inset, and in the installed app a guaranteed status-bar band plus
           // a gap (see src/app/globals.css). One value, shared with every
           // piece of chrome that stacks below this header.
-          'sticky top-0 z-50 psalter-frost border-b border-border psalter-top-chrome',
+          'sticky top-0 z-50 bg-background border-b border-border psalter-top-chrome',
           'transition-[transform,opacity] duration-200 ease-out motion-reduce:transition-none',
           chromeHidden ? '-translate-y-full opacity-0 pointer-events-none' : 'translate-y-0 opacity-100',
         )}
       >
 
-        {/* The band at the top, when the device reports one: iOS does not
-            always hand the status bar band to the OS (a home-screen app
-            added before the status bar style changed keeps the old
-            arrangement). The band is painted SOLID — the frost behind it
-            would show the blurred page through the header's own
-            translucency, which is the "shaded strip" the operator saw.
-            Where iOS owns the band the inset is 0 and this element has no
-            height at all. */}
-        <div
-          aria-hidden
-          className="absolute inset-x-0 top-0 z-0 bg-background"
-          style={{ height: 'var(--psalter-top-inset)' }}
-        />
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-14">
             <Link href="/" className="flex items-center gap-1.5 hover:opacity-80 transition-opacity active:bg-muted active:translate-y-px transition-all duration-75">
               <Image
