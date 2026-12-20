@@ -63,22 +63,26 @@ grabber and close button are never hidden by the clock.
 
 ### Requirement: A frosted surface does not blur its own content
 
-Where a surface carries a frosted layer — the site header, the sing view's
-top bar, the sing view's bottom bar, the recording bar — the blur SHALL be
-applied to a layer behind the surface's content, and NOT to the surface that
-holds the content. On iOS, a blur applied to the content's own surface also
-softens that content.
+Where a surface carries a frosted layer — the sing view's bottom bar, the
+recording bar — the blur SHALL be applied to a layer behind the surface's
+content, and NOT to the surface that holds the content. On iOS, a blur
+applied to the content's own surface also softens that content.
+
+No surface at the TOP of the viewport SHALL be frosted. iOS samples the
+backdrop at the scroll boundary, and a frosted surface there renders a soft
+smear of the page's top edge.
 
 #### Scenario: The site header in the installed app
 
 - **WHEN** a visitor looks at the site header on an iPhone
 - **THEN** the logo and the icons in the header are crisp
-- **AND** the content scrolling under the header is still blurred
+- **AND** the top of the header shows no soft smear of the page's edge
 
 #### Scenario: The sing view's chrome in the installed app
 
 - **WHEN** a visitor looks at the sing view's top bar and bottom bar on an iPhone
 - **THEN** their text and controls are crisp
+- **AND** the top of the sing view's top bar shows no soft smear of the page's edge
 
 ### Requirement: A browser tab is not changed
 

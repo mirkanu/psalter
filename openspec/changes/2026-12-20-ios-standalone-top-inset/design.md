@@ -125,7 +125,21 @@ utilities. It must therefore NOT set `position` — doing that silently
 overrode `sticky` on the sing view's top bar (it stopped sticking, and the
 notation region moved up under it). Each surface carries its own position.
 
-**Decision 5 — where the device reports a band, the band is painted solid.**
+**Decision 5 — nothing at the top of the viewport is frosted.**
+
+The operator's observation settled it: pulling the page down a little made
+the softness at the very top disappear. That is the scroll boundary moving
+— iOS samples the backdrop at the boundary, and a frosted surface there
+renders a soft smear of the page's top edge. The site header and the sing
+view's top bar are therefore plain, opaque surfaces; the frost stays on the
+surfaces further down (the sing view's bottom bar, the recording bar), where
+there is no boundary to smear.
+
+*Alternative considered:* keep the frost and leave a band of the page's own
+background below the header. Rejected — the smear is a property of the
+backdrop sampling, not of the band's height.
+
+**Decision 6 — where the device reports a band, the band is painted solid.**
 
 The frost on the header covers the whole header, including the padding area
 at the top. Where iOS does not hand the band to the OS (a home-screen app
@@ -134,7 +148,7 @@ area shows the blurred page through the header's own translucency — the
 "shaded strip". The band is therefore painted solid, above the frost; where
 iOS owns the band the inset is 0 and the element has no height at all.
 
-**Decision 6 — the header carries the build id off the canonical host.**
+**Decision 7 — the header carries the build id off the canonical host.**
 
 An iOS home-screen app caches its web app, so the app on a phone can be
 weeks behind the preview while the preview serves something new, and the
@@ -143,7 +157,7 @@ id — the Next.js BUILD_ID, already on `<html data-build-id>` — is shown in
 the header on anything that is not `psalter.cprc.co.uk`, so one glance
 answers "which build is this?".
 
-**Decision 7 — the standalone check has one implementation.**
+**Decision 8 — the standalone check has one implementation.**
 
 `src/lib/device.ts`'s `isStandaloneDisplayMode()` is the only check;
 `SiteHeader` uses it, as it did before.
