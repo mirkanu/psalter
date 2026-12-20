@@ -118,7 +118,7 @@ export function GlassBottomBar({
       data-tour-target="bottom-bar"
       data-scroll-hidden={hidden ? '' : undefined}
       className={cn(
-        'fixed bottom-0 inset-x-0 z-40 bg-background/70 backdrop-blur-md border-t border-border/50 pb-[max(env(safe-area-inset-bottom)-12px,0px)]',
+        'fixed bottom-0 inset-x-0 z-40 psalter-frost [--psalter-frost-blur:12px] [--psalter-frost-tint:70%] border-t border-border/50 pb-[max(env(safe-area-inset-bottom)-12px,0px)]',
         'transition-[transform,opacity] duration-200 ease-out motion-reduce:transition-none',
         hidden ? 'translate-y-full opacity-0 pointer-events-none' : 'translate-y-0 opacity-100',
       )}

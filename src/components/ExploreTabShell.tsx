@@ -103,7 +103,7 @@ function ExploreTabInner(props: ExploreTabShellProps) {
           translucent background reads through it exactly as the single
           element did before (the variant's own `bg-muted` would otherwise
           paint an opaque bar). */}
-      <div className="sticky top-[64px] z-10 bg-background/95 backdrop-blur-sm">
+      <div className="sticky top-[64px] z-10 psalter-frost [--psalter-frost-blur:4px]">
         <HorizontalScrollCue scrollRef={exploreTabsRef}>
           <TabsList
             ref={exploreTabsRef}
