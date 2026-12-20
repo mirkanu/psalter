@@ -196,6 +196,42 @@ html, body {
   --psalter-top-inset: env(safe-area-inset-top, 0px);
 }
 
+/* A frosted surface.
+   --
+   The blur is on a pseudo-element, never on the surface itself. On iOS,
+   `backdrop-filter` on an element also softens that element's OWN content:
+   the site header's logo came out blurred while the page below it stayed
+   crisp (issue #247). The frosted layer belongs behind the content, so it
+   is put on ::before and the content is left untouched.
+
+   The composite is the same as it was: the blurred page behind, with the
+   surface's own colour over it at `--psalter-frost-tint` opacity.
+
+     --psalter-frost-blur  the blur radius
+     --psalter-frost-tint  how opaque the surface's own colour is */
+.psalter-frost {
+  /* No `position` here on purpose: this rule is unlayered, so it would beat
+     Tailwind's `sticky`/`fixed` utilities (an unlayered rule wins over a
+     layered one) and the surface would stop sticking. The surface itself
+     must already be positioned — `sticky`, `fixed`, or `relative`. */
+  isolation: isolate;
+  background-color: transparent;
+}
+
+.psalter-frost::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  backdrop-filter: blur(var(--psalter-frost-blur, 8px));
+  -webkit-backdrop-filter: blur(var(--psalter-frost-blur, 8px));
+  background-color: color-mix(
+    in oklab,
+    var(--background) var(--psalter-frost-tint, 95%),
+    transparent
+  );
+}
+
 /* The site header's top padding: the reserved space, and nothing else. */
 .psalter-top-chrome {
   padding-top: var(--psalter-top-inset);

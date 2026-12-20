@@ -6,7 +6,7 @@ export default function PsalmDetailLoading() {
       {/* Top bar skeleton — single row (no sub-bar in 04.9.4) */}
       {/* The sticky offset clears the site header's full height — the plain
           56px plus the reserved top space (see src/app/globals.css). */}
-      <header className="sticky psalter-below-header z-30 h-12 md:h-14 bg-background/95 backdrop-blur border-b">
+      <header className="sticky psalter-below-header z-30 h-12 md:h-14 psalter-frost border-b">
         <div className="flex items-center justify-between gap-2 px-2 h-full">
           <Skeleton className="h-9 w-11 rounded-md" />
           <div className="flex-1 flex justify-center items-center gap-2">

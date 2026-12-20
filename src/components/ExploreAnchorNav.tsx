@@ -31,7 +31,7 @@ export function ExploreAnchorNav() {
   }, [])
 
   return (
-    <nav className="sticky top-[64px] z-10 bg-background/95 backdrop-blur-sm border-b border-border h-10 overflow-x-auto flex whitespace-nowrap">
+    <nav className="sticky top-[64px] z-10 psalter-frost [--psalter-frost-blur:4px] border-b border-border h-10 overflow-x-auto flex whitespace-nowrap">
       {SECTIONS.map(({ id, label }) => (
         <a
           key={id}

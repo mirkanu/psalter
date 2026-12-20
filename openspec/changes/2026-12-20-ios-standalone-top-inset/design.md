@@ -105,7 +105,27 @@ out edge to edge — a home-screen app added *before* this change keeps the
 old status bar style until it is removed and re-added — and for any browser
 that reports an inset.
 
-**Decision 4 — the standalone check has one implementation.**
+**Decision 4 — the frost goes on a pseudo-element, not on the surface that
+holds the content.**
+
+On iOS, `backdrop-filter` on an element also softens that element's own
+content: the site header's logo and icons came out blurred while the page
+below them stayed crisp (the operator's report). The frosted layer is now a
+`::before` behind the content — the blur belongs to the layer behind, not to
+the content's own surface.
+
+The composite is unchanged: the blurred page behind, with the surface's own
+colour over it at the same opacity (`--psalter-frost-tint`).
+
+*Alternative considered:* drop the frost altogether (an opaque bar). Rejected
+— the frosted look is worth keeping, and the pseudo-element keeps it.
+
+*Careful:* the class is unlayered CSS, so it beats Tailwind's layered
+utilities. It must therefore NOT set `position` — doing that silently
+overrode `sticky` on the sing view's top bar (it stopped sticking, and the
+notation region moved up under it). Each surface carries its own position.
+
+**Decision 5 — the standalone check has one implementation.**
 
 `src/lib/device.ts`'s `isStandaloneDisplayMode()` is the only check;
 `SiteHeader` uses it, as it did before.

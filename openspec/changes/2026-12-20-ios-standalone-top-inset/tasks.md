@@ -47,22 +47,35 @@
       a modal's grabber and close button are never under the clock, and
       verify both modals open with their header controls visible
 
-## 4. Verification
+## 4. The frost
 
-- [x] 4.1 Update `scripts/check-standalone-top-inset.mjs` for the new
+- [x] 4.1 Move the frost onto a pseudo-element behind the content
+      (`.psalter-frost` in `src/app/globals.css`), and apply it to the site
+      header, the sing view's top bar, the sing view's bottom bar, the
+      recording bar and the explore page's sticky bars; verify the header is
+      still frosted over the content scrolling under it and that its own
+      content is no longer inside a backdrop-filtered element
+- [x] 4.2 Make sure the class does not set `position` — an unlayered rule
+      beats Tailwind's `sticky`/`fixed` utilities, and the sing view's top bar
+      stopped sticking until it was fixed; verify the top bar's computed
+      position is `sticky` and it sits directly below the site header
+
+## 5. Verification
+
+- [x] 5.1 Update `scripts/check-standalone-top-inset.mjs` for the new
       arrangement — the site must reserve no band, and the chrome below the
       header must stack correctly — and verify the check passes against the
       preview
-- [x] 4.2 Run the suite (`npx vitest run src/` and `npx vitest run tests/`
+- [x] 5.2 Run the suite (`npx vitest run src/` and `npx vitest run tests/`
       against the psalter database) and verify no new failures against
       `master`, and run `npx tsc --noEmit` and verify it reports no errors
-- [x] 4.3 Deploy the branch to the preview and verify that
+- [x] 5.3 Deploy the branch to the preview and verify that
       `psalter-beta.gsdlabs.dev` behaves as it does today in a browser tab
-- [x] 4.4 Hand the preview to the operator with the one thing only they can
+- [x] 5.4 Hand the preview to the operator with the one thing only they can
       do: remove the home-screen app, add it again, and confirm that the
       header has no shaded strip at the top, that the menu's first entry is
       visible, and that a modal's grabber and close button are visible
-- [x] 4.5 Post the outcome on issue #247 — what changed, what was verified,
+- [x] 5.5 Post the outcome on issue #247 — what changed, what was verified,
       and the one open question (the band colour) — and close the issue when
       the change lands in production
 

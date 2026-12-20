@@ -404,13 +404,13 @@ export function PlayMiniBar({
         'z-40 flex items-center gap-1',
         barHeight,
         isFixed && 'fixed',
-        isFixed && 'inset-x-0 bottom-[44px] px-1.5 border-t border-border/40 bg-background/90 backdrop-blur-sm',
+        isFixed && 'inset-x-0 bottom-[44px] px-1.5 border-t border-border/40 psalter-frost [--psalter-frost-blur:4px] [--psalter-frost-tint:90%]',
         isFixed && 'md:ml-auto md:max-w-md md:w-auto md:bottom-[56px] md:right-4 md:rounded-lg md:border md:border-border/40 md:shadow-lg md:px-2',
         // Plan 04.9.14-03 (Task 2): "inline" variant is used inside SingingView,
         // where it must sit fixed directly ABOVE GlassBottomBar (h-11/h-13 +
         // safe-area padding) rather than flow inline in the document (the old
         // behavior placed it at the true bottom of the page, requiring scroll).
-        isInline && 'fixed inset-x-0 px-1.5 border-t border-border/40 bg-background/90 backdrop-blur-md',
+        isInline && 'fixed inset-x-0 px-1.5 border-t border-border/40 psalter-frost [--psalter-frost-blur:12px] [--psalter-frost-tint:90%]',
         isInline && 'bottom-[calc(2.75rem+max(env(safe-area-inset-bottom)-12px,0px))]',
         isInline && 'md:bottom-[calc(3.25rem+max(env(safe-area-inset-bottom)-12px,0px))]',
         // md:right calc aligns the card's right edge with GlassBottomBar's centered
@@ -429,7 +429,7 @@ export function PlayMiniBar({
         // surrounding flex container can shrink-wrap + center the bar to its
         // controls instead of stretching to the full column width.
         isFlow && !embedded && 'w-full',
-        isFlow && 'static rounded-lg border border-border/40 bg-background/90 backdrop-blur-sm px-2 shadow-sm',
+        isFlow && 'relative rounded-lg border border-border/40 psalter-frost [--psalter-frost-blur:4px] [--psalter-frost-tint:90%] px-2 shadow-sm',
         isFlow && 'translate-y-0 opacity-100',
         'transition-all duration-200 ease-out',
         'motion-reduce:translate-y-0 motion-reduce:!transition-opacity motion-reduce:duration-100',

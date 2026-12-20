@@ -152,7 +152,7 @@ export function SiteHeader() {
           // inset, and in the installed app a guaranteed status-bar band plus
           // a gap (see src/app/globals.css). One value, shared with every
           // piece of chrome that stacks below this header.
-          'sticky top-0 z-50 bg-background/95 backdrop-blur border-b border-border psalter-top-chrome',
+          'sticky top-0 z-50 psalter-frost border-b border-border psalter-top-chrome',
           'transition-[transform,opacity] duration-200 ease-out motion-reduce:transition-none',
           chromeHidden ? '-translate-y-full opacity-0 pointer-events-none' : 'translate-y-0 opacity-100',
         )}
