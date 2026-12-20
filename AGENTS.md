@@ -444,6 +444,31 @@ Project tracking lives in **GitHub Issues and Milestones** on this repository. P
 
 **[`docs/roadmap.md`](docs/roadmap.md) is the ordered plan.** OpenSpec's unit is a single change, so it cannot sequence changes; the roadmap is the layer that does. Read it before proposing work: it records what is planned, in what order, what has been deferred (and why), and what is already delivered. Each workstream it names gets its own change under `openspec/changes/`.
 
+### Nothing reaches the public without being asked for
+
+**A draft is a draft.** When asked to *draft*, *write*, *prepare* or *show* something —
+a changelog post, an email, a post, a page of copy — the session writes it, shows it to
+the operator, and stops. It does not publish it, post it, or send it to anyone. Publishing
+is a separate instruction, and the operator gives it separately.
+
+**Publishing to the live site needs the operator's explicit word.** This covers:
+
+- publishing a changelog post (which also emails every subscriber — the publish route
+  broadcasts, the edit route deliberately does not);
+- writing to the production database;
+- deploying to production (`bash scripts/deploy.sh` on the VPS);
+- anything else that puts something in front of the congregation.
+
+A green test suite, a successful preview deploy, an operator's approval of the *work* or of
+the *merge*, and a sign-off on the preview are each necessary and each not sufficient:
+none of them is approval to deploy or to publish. A session that believes a deploy or a
+publication is the obvious next step says so in its report and waits.
+
+This is the operator's standing instruction (2026-12-20), recorded after a session
+published a changelog post and deployed to production on its own judgement, neither of
+which had been asked for. The global rule is rule 10 of the approval contract in
+`~/infra/contracts/approval.md`.
+
 ## The gsd-dev copy
 
 This repository has a development copy on the **gsd-dev** box, at `~/projects/psalter`. It is a working copy, not a production deploy target: production stays on the Hetzner VPS, and the only deploy path is still `bash scripts/deploy.sh` there. Nothing on the dev copy deploys production.
