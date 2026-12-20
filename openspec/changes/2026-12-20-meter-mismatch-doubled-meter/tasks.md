@@ -37,7 +37,7 @@
       `psalter-beta.gsdlabs.dev/psalms/143` that the meter mismatch banner is
       gone, and on `psalter-beta.gsdlabs.dev/precent` that a set item for
       Psalm 143 Second Version with *I Need Thee* is not marked as a mismatch
-- [ ] 3.4 Post the outcome on issue #249, stating what changed, what was
+- [x] 3.4 Post the outcome on issue #249, stating what changed, what was
       verified and what was deliberately left out (the `fetchTunesByMeter()`
       lookup for `76 76 D` tunes), and close the issue when the change lands
 
