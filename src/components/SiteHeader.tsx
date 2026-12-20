@@ -15,7 +15,6 @@ import { useChromeHidden } from '@/lib/chrome-hidden-store'
 import { openInstallDialog } from '@/lib/install-dialog-store'
 import { authClient } from '@/lib/auth-client'
 import { DeployStatus } from '@/components/DeployStatus'
-import { BuildIdChip } from '@/components/BuildIdChip'
 import { isPhoneDevice, isStandaloneDisplayMode } from '@/lib/device'
 import Image from 'next/image'
 
@@ -175,10 +174,6 @@ export function SiteHeader() {
               <span className="text-[10px] font-semibold bg-primary/10 text-primary px-1.5 py-0.5 rounded-full border border-primary/20 leading-none tracking-wide">
                 v2
               </span>
-              {/* Which build is this page running? Shown off the canonical
-                  host only — an iOS home-screen app caches its web app, so
-                  the app on a phone can be weeks behind the preview. */}
-              <BuildIdChip />
             </Link>
 
             {/* Desktop nav — hidden on mobile */}

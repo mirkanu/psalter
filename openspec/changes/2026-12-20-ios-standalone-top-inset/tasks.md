@@ -70,6 +70,10 @@
       behind the preview and the symptom has no visible cause; verify the
       chip shows the running build id on the preview and is absent on the
       canonical host
+- [x] 4.7 Remove the build id chip once the cause was found and the fix
+      confirmed — the footer already carries the build for a logged-in
+      admin, on production too; verify the chip is gone from the header and
+      that the admin footer indicator is untouched
 
 - [x] 4.5 Remove the frost from the surfaces at the top of the viewport —
       the site header and the sing view's top bar — because iOS samples the
