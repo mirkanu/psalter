@@ -211,16 +211,25 @@ coherent outcome.
    top value, guaranteed in standalone mode, used by every dependent piece
    of chrome.
 
-Both are claimed on their issues, both are merged (PR #250) and both are on
-the preview (`psalter-beta.gsdlabs.dev`). Verified there: `/psalms/143` shows
-no meter mismatch banner, while a genuine disagreement still warns
-(`/psalms/119-153-160`, CM against *Aurelia*'s `76 76 D`); in the emulated
-installed app the site header reserves 55px at the top (a 47px status bar
-plus an 8px gap) and the sing view's top bar clears the header, while a
-browser tab reserves nothing extra and the sing view still does not scroll
-the document. **#247 still needs the operator to add the app to their home
-screen**, which no automated check can do, and **the production deploy is
-still outstanding** — it is a separate step and needs the operator's word.
+Both are claimed on their issues, both are merged and both are on the preview
+(`psalter-beta.gsdlabs.dev`). Verified there: `/psalms/143` shows no meter
+mismatch banner, while a genuine disagreement still warns
+(`/psalms/119-153-160`, CM against *Aurelia*'s `76 76 D`); the sing view still
+does not scroll the document.
+
+**#247 took two passes.** The first reserved the status-bar band inside the
+site (a guaranteed 47px plus an 8px gap, marked before the first paint). The
+operator tested it on their phone: it cleared the clock, but the band was
+still painted by the site — "the website top menu is now only 10% or so
+shaded" — and the drawer and the modals were still drawn under the clock.
+**iOS owns that band**: `statusBarStyle` is now `'default'` (opaque), so iOS
+draws the status bar and starts the web view below it. The site paints
+nothing there, and every overlay starts below it too. The site reserves
+nothing of its own; what remains is one shared value (`--psalter-top-inset`)
+read by the chrome that stacks below the header, and the overlays carry the
+inset themselves as insurance. The operator's own device is still the last
+check, and **the production deploy is still outstanding** — a separate step,
+and it needs the operator's word.
 
 ### Workstream 5 — Recordings
 
