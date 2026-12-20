@@ -7,6 +7,7 @@ import { TuneTable, type TuneRow } from '@/components/TuneTable'
 import { TieredTuneRowList, type TieredRowTune } from '@/components/tune-picker/TieredTuneRowList'
 import type { AlternateTune, PsalmVersionTuneTiers } from '@/db/queries/tunes'
 import { useSwipeToDismiss } from '@/hooks/useSwipeToDismiss'
+import { SwipeDismissGrabber } from '@/components/SwipeDismissGrabber'
 
 /**
  * Shared tune-picker modal (TPAGE-01, Phase 16-01).
@@ -119,6 +120,9 @@ export function TunePickerDialog({
             </p>
           )}
           <DialogHeader>
+            {/* Issue #171: the grabber — the platform's "you can drag this
+                away" mark. Touch devices only. */}
+            <SwipeDismissGrabber />
             <DialogTitle className="text-xl font-semibold">Select Tune</DialogTitle>
           </DialogHeader>
           <div className="overflow-y-auto flex-1 min-h-0">
@@ -207,6 +211,9 @@ function StudyTabMode({
           </p>
         )}
         <DialogHeader>
+          {/* Issue #171: the grabber — the platform's "you can drag this
+              away" mark. Touch devices only. */}
+          <SwipeDismissGrabber />
           <DialogTitle>Select a Tune</DialogTitle>
         </DialogHeader>
         <div className="relative">

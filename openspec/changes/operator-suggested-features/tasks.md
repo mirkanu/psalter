@@ -34,6 +34,8 @@ can be reverted on its own.
 - [x] 3.7 Confirm every existing dismissal still works on all three surfaces: the close button, the backdrop tap, Escape. `src/components/singing/OnboardingTour.test.tsx`, `src/components/PsalmPickerModal.test.tsx` and `src/components/tune-picker/TunePickerDialog.test.tsx` must still pass.
 - [x] 3.8 Honour `prefers-reduced-motion`: the gesture follows the surface rather than the finger when reduced motion is asked for.
 - [ ] 3.9 Verify on iOS Safari, the site's primary platform: a deliberate downward swipe dismisses; a short, slow, upward or sideways swipe does not; scrolling the list inside the psalm picker scrolls the list.
+- [x] 3.10 Make the dismissal visible (operator, 2026-12-20): the surface follows the finger while it is dragged, springs back when the gesture is let go early, and slides away before it closes. Reduced motion still closes without the slide.
+- [x] 3.11 Mark the surfaces that can be swiped away (operator, 2026-12-20): the platform's grabber — a short centred bar — on touch devices only, above the title and clear of the ✕ in the corner.
 
 ## 4. Score image placeholder (#155)
 

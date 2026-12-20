@@ -13,6 +13,7 @@ import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { PsalmListingGrid, type PsalmRow } from '@/components/PsalmListingGrid'
 import { useSwipeToDismiss } from '@/hooks/useSwipeToDismiss'
+import { SwipeDismissGrabber } from '@/components/SwipeDismissGrabber'
 
 interface PsalmPickerModalProps {
   open: boolean
@@ -147,6 +148,10 @@ export function PsalmPickerModal({
         initialFocus={() => (typeof window !== 'undefined' && window.innerWidth < 768 ? false : true)}
       >
         <DialogHeader>
+          {/* Issue #171: the grabber — the platform's "you can drag this
+              away" mark. Touch devices only; the close button in the corner
+              stays the explicit way out. */}
+          <SwipeDismissGrabber />
           <DialogTitle className="text-xl font-semibold">{title ?? 'Select Psalm'}</DialogTitle>
         </DialogHeader>
         {body}

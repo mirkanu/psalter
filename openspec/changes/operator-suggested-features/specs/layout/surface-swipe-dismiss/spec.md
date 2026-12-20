@@ -82,8 +82,34 @@ The swipe dismissal SHALL apply only on touch devices, and SHALL NOT prevent the
 - **WHEN** a visitor scrolls the page
 - **THEN** the page scrolls as it does without the gesture
 
-### Requirement: The gesture does not break the surface's accessibility
+### Requirement: The dismissal is visible, and the surface says it can be swiped away
 
+A surface that can be dismissed by a swipe SHALL show the platform's grabber — the small centred handle that marks a sheet as draggable — on the devices where the swipe works, and the dismissal SHALL be visible: the surface follows the finger while it is dragged, returns to where it was if the gesture is not completed, and moves away before it closes.
+
+#### Scenario: A surface that can be swiped away
+
+- **WHEN** a visitor is on a touch device and a surface that can be swiped away is open
+- **THEN** the surface shows a grabber
+- **AND** the surface's close control stays where it was
+
+#### Scenario: A surface with no touch
+
+- **WHEN** a visitor is on a device with no touch
+- **THEN** the grabber is not shown
+- **AND** the surface's close control is unaffected
+
+#### Scenario: A drag that is let go early
+
+- **WHEN** a visitor drags a surface downwards and lets go before the gesture is complete
+- **THEN** the surface returns to where it was
+- **AND** the surface stays open
+
+#### Scenario: A completed swipe
+
+- **WHEN** a visitor completes a downward swipe on a surface
+- **THEN** the surface moves away before it closes
+
+### Requirement: The gesture does not break the surface's accessibility
 Adding a swipe dismissal SHALL NOT reduce a surface's accessibility: focus SHALL still be trapped and restored as before, and the surface SHALL still be dismissible without a gesture.
 
 #### Scenario: Focus is restored on dismissal

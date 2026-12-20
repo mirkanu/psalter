@@ -471,8 +471,17 @@ html, body {
 
 /* Issue #171 — swipe-to-dismiss follow.
    `useSwipeToDismiss` writes the drag distance to `--swipe-dy` while the
-   finger pulls the surface down. margin-top (rather than transform) keeps the
-   surface's own entrance animation — which uses transform — untouched. */
+   finger pulls the surface down, and the surface reads it here. `transform`
+   composes with the `translate` property the centring uses, so the surface
+   keeps its place and only moves down by the drag.
+
+   While the finger is down there is no transition — the surface tracks the
+   finger exactly. `.swipe-spring` puts the transition on for the release,
+   so a drag that is let go early slides back, and a committed swipe slides
+   the surface off the screen before it closes. */
 .swipe-follow {
-  margin-top: var(--swipe-dy, 0px);
+  transform: translateY(var(--swipe-dy, 0px));
+}
+.swipe-spring {
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
 }
