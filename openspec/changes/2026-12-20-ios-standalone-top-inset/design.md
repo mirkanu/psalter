@@ -139,7 +139,37 @@ there is no boundary to smear.
 background below the header. Rejected — the smear is a property of the
 backdrop sampling, not of the band's height.
 
-**Decision 6 — where the device reports a band, the band is painted solid.**
+**Decision 6 — a fixed edge strip stops iOS 26's blur.**
+
+The behaviour was found by searching, not by guessing: **iOS 26 and later
+draw a progressive blur over the top of an installed web app** — about 40pt
+past the status bar, at rest — and no meta tag turns it off. WebKit bug
+325807 describes the status-bar area being covered in standalone and
+fullscreen display modes "regardless of the
+`apple-mobile-web-app-status-bar-style` value or its absence". The same
+behaviour was hit and fixed in gravesisme/planestro#558 in November 2026,
+confirmed on an iPhone; its commit message records the mechanism: *"WebKit
+leaves it out, filling the status bar with a colour instead, when the box it
+finds 4px under the middle of the top edge is position fixed or sticky,
+nearly as wide as the page and has a background."*
+
+The strip is that box: `position: fixed`, `inset: 0 0 auto`, full width,
+`height: max(env(safe-area-inset-top, 0px), 11px)` — more than 10px deep, as
+WebKit's sampling requires — with `background: var(--background)` and
+`background-clip: text`, so it paints nothing (there is no text to clip it
+to) and takes no taps (`pointer-events: none`). It is shown only in an
+installed app, and only on iOS (`@supports (-webkit-touch-callout: none)`).
+
+*Alternative considered:* make the site header itself the qualifying box (it
+is sticky, full width and has a background). It did not stop the blur —
+which is why the strip sits above the header in the hit-test order: the
+sampling never looks beneath the element it hits.
+
+Sources: WebKit bug 325807; gravesisme/planestro#558 and its fix
+(#574); Joe Bell's "Status bar & theme colour" reference for WebKit's
+`LocalFrameView::fixedContainerEdges` sampling rules.
+
+**Decision 7 — where the device reports a band, the band is painted solid.**
 
 The frost on the header covers the whole header, including the padding area
 at the top. Where iOS does not hand the band to the OS (a home-screen app
@@ -148,7 +178,7 @@ area shows the blurred page through the header's own translucency — the
 "shaded strip". The band is therefore painted solid, above the frost; where
 iOS owns the band the inset is 0 and the element has no height at all.
 
-**Decision 7 — the header carries the build id off the canonical host.**
+**Decision 8 — the header carries the build id off the canonical host.**
 
 An iOS home-screen app caches its web app, so the app on a phone can be
 weeks behind the preview while the preview serves something new, and the
@@ -157,7 +187,7 @@ id — the Next.js BUILD_ID, already on `<html data-build-id>` — is shown in
 the header on anything that is not `psalter.cprc.co.uk`, so one glance
 answers "which build is this?".
 
-**Decision 8 — the standalone check has one implementation.**
+**Decision 9 — the standalone check has one implementation.**
 
 `src/lib/device.ts`'s `isStandaloneDisplayMode()` is the only check;
 `SiteHeader` uses it, as it did before.

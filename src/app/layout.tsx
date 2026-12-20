@@ -104,6 +104,13 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <body className="min-h-full flex flex-col">
+        {/* iOS 26 and later blur the top of an installed web app — about
+            40pt past the status bar, at rest — and no meta tag turns it off.
+            This fixed, full-width strip with a background (clipped to text,
+            so it paints nothing) is the box WebKit looks for, and its
+            presence stops the blur. See src/app/globals.css for the full
+            explanation and the sources. */}
+        <div className="psalter-edge-strip" aria-hidden />
         <Providers>
           {/* Phase 21 (D-07): must wrap every host that calls useTour() —
               OnboardingTour (mounted by SingingView via OnboardingTourClient)
