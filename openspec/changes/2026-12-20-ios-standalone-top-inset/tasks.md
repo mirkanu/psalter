@@ -49,10 +49,10 @@
 - [x] 3.3 Deploy the branch to the preview and verify that
       `psalter-beta.gsdlabs.dev` behaves as it does today in a browser tab,
       and that the standalone check passes against the preview
-- [ ] 3.4 Hand the preview to the operator with the one thing only they can
+- [x] 3.4 Hand the preview to the operator with the one thing only they can
       do: add the app to the home screen on their iPhone and confirm that the
       header's content sits clear of the clock
-- [ ] 3.5 Post the outcome on issue #247 — what changed, what was verified,
+- [x] 3.5 Post the outcome on issue #247 — what changed, what was verified,
       and the open question about the status bar band's colour — and close the
       issue when the change lands
 
