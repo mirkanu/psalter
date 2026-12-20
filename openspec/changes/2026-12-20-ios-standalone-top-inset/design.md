@@ -178,14 +178,17 @@ area shows the blurred page through the header's own translucency — the
 "shaded strip". The band is therefore painted solid, above the frost; where
 iOS owns the band the inset is 0 and the element has no height at all.
 
-**Decision 8 — the header carries the build id off the canonical host.**
+**Decision 8 — the build id was shown in the header while this was being
+diagnosed, and removed once it was not needed.**
 
 An iOS home-screen app caches its web app, so the app on a phone can be
 weeks behind the preview while the preview serves something new, and the
-symptom ("the top of the page looks wrong") has no visible cause. The build
-id — the Next.js BUILD_ID, already on `<html data-build-id>` — is shown in
-the header on anything that is not `psalter.cprc.co.uk`, so one glance
-answers "which build is this?".
+symptom ("the top of the page looks wrong") has no visible cause. A build id
+chip in the header — the Next.js BUILD_ID, already on `<html
+data-build-id>` — made that visible at a glance while the cause was being
+found. The operator's ruling, once it was fixed: the chip comes out, since
+the footer already carries the build for a logged-in admin, on production
+too.
 
 **Decision 9 — the standalone check has one implementation.**
 
