@@ -188,7 +188,7 @@ when the gesture is let go early, and slides off the screen before it closes
 grabber: a short centred bar, on touch devices only, clear of the ✕ in the
 corner.
 
-### Workstream 4 — The two urgent bugs of 2026-12-20 — **ON THE PREVIEW**
+### Workstream 4 — The two urgent bugs of 2026-12-20 — **DONE 2026-12-20**
 
 Two bugs raised on 2026-12-20, both `bug` + `priority:high`, both planned as
 their own OpenSpec change — they are unrelated, and one change is one
@@ -211,25 +211,39 @@ coherent outcome.
    top value, guaranteed in standalone mode, used by every dependent piece
    of chrome.
 
-Both are claimed on their issues, both are merged and both are on the preview
-(`psalter-beta.gsdlabs.dev`). Verified there: `/psalms/143` shows no meter
-mismatch banner, while a genuine disagreement still warns
+Both are claimed on their issues, both are merged, both were tested on the
+preview by the operator, and both are **deployed to production** (build
+`azUMAyziXlXkx0S8vkc4j`). Verified on production: `/psalms/143` shows no
+meter mismatch banner, while a genuine disagreement still warns
 (`/psalms/119-153-160`, CM against *Aurelia*'s `76 76 D`); the sing view still
 does not scroll the document.
 
-**#247 took two passes.** The first reserved the status-bar band inside the
-site (a guaranteed 47px plus an 8px gap, marked before the first paint). The
-operator tested it on their phone: it cleared the clock, but the band was
-still painted by the site — "the website top menu is now only 10% or so
-shaded" — and the drawer and the modals were still drawn under the clock.
-**iOS owns that band**: `statusBarStyle` is now `'default'` (opaque), so iOS
-draws the status bar and starts the web view below it. The site paints
-nothing there, and every overlay starts below it too. The site reserves
-nothing of its own; what remains is one shared value (`--psalter-top-inset`)
-read by the chrome that stacks below the header, and the overlays carry the
-inset themselves as insurance. The operator's own device is still the last
-check, and **the production deploy is still outstanding** — a separate step,
-and it needs the operator's word.
+**#247 took four passes, and the cause was not ours.** The first reserved the
+status-bar band inside the site (a guaranteed 47px plus an 8px gap, marked
+before the first paint). The operator tested it on their phone: it cleared
+the clock, but the band was still painted by the site — "the website top
+menu is now only 10% or so shaded" — and the drawer and the modals were still
+drawn under the clock. The second handed the band to iOS (`statusBarStyle:
+'default'`, so iOS draws the status bar and starts the web view below it).
+The third removed the frost from the surfaces at the top of the viewport,
+because the operator's observation — pulling the page down a little made the
+softness disappear — pointed at the scroll boundary. **The fourth found the
+real cause by searching rather than guessing:** *iOS 26 and later draw a
+progressive blur over the top of an installed web app*, about 40pt past the
+status bar, at rest, and **no meta tag turns it off** (WebKit bug 325807;
+the same bug in gravesisme/planestro#558, fixed and confirmed on an iPhone in
+November 2026). WebKit leaves the blur out when the box it finds 4px under
+the middle of the top edge is fixed or sticky, nearly as wide as the page,
+and has a background — so the site now carries a fixed, full-width strip at
+the top edge with a background clipped to text (it paints nothing, and takes
+no taps), shown only in an installed app on iOS.
+
+What the site keeps: the opaque status bar, the site painting nothing in the
+band, one shared value (`--psalter-top-inset`) read by the chrome that
+stacks below the header, and the overlays carrying the inset themselves.
+iOS caches the status bar style when the app is added to the home screen,
+so the operator had to remove the app and add it again — worth remembering
+for any future change to the status bar.
 
 ### Workstream 5 — Recordings
 
