@@ -84,6 +84,22 @@ smear of the page's top edge.
 - **THEN** their text and controls are crisp
 - **AND** the top of the sing view's top bar shows no soft smear of the page's edge
 
+### Requirement: The installed app is not blurred at its top edge
+
+Where the site is running as an installed app on an iOS 26 or later device,
+the top of the page SHALL NOT be blurred by the platform. iOS draws a
+progressive blur over the top of an installed app — about 40pt past the
+status bar, at rest — and no status bar style turns it off. The site SHALL
+carry a fixed, full-width strip with a background at the top edge, which is
+the box the platform looks for; the strip SHALL paint nothing and SHALL NOT
+take any taps.
+
+#### Scenario: The installed app is opened on an iOS 26 device
+
+- **WHEN** a visitor opens the site from the iOS home screen on an iOS 26 device
+- **THEN** the top of the page, including the site header, is crisp
+- **AND** the strip that stops the blur takes no taps
+
 ### Requirement: A browser tab is not changed
 
 Where the site is running in a normal browser tab, the space reserved at the

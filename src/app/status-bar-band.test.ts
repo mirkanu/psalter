@@ -32,6 +32,32 @@ function stripComments(text: string): string {
   return text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '')
 }
 
+describe('the iOS 26 edge strip', () => {
+  // iOS 26 and later draw a progressive blur over the top of an installed
+  // web app — about 40pt past the status bar, at rest — and no meta tag
+  // turns it off. WebKit leaves the blur out when the box it finds 4px
+  // under the middle of the top edge is fixed or sticky, nearly full
+  // width, and has a background. The strip is that box.
+  it('is a fixed, full-width box with a background', () => {
+    expect(globalsCss).toContain('.psalter-edge-strip')
+    expect(globalsCss).toMatch(/\.psalter-edge-strip\s*\{[^}]*position:\s*fixed/)
+    expect(globalsCss).toMatch(/inset:\s*0 0 auto/)
+    expect(globalsCss).toMatch(/height:\s*max\(env\(safe-area-inset-top,\s*0px\),\s*11px\)/)
+    expect(globalsCss).toMatch(/background:\s*var\(--background\)/)
+    expect(globalsCss).toMatch(/background-clip:\s*text/)
+    expect(globalsCss).toMatch(/pointer-events:\s*none/)
+  })
+
+  it('is shown only in an installed app, and only on iOS', () => {
+    expect(globalsCss).toMatch(/@supports \(-webkit-touch-callout:\s*none\)/)
+    expect(globalsCss).toMatch(/@media \(display-mode: standalone\), \(display-mode: fullscreen\)/)
+  })
+
+  it('is in the document', () => {
+    expect(layout).toContain('psalter-edge-strip')
+  })
+})
+
 describe('the iOS status bar band', () => {
   it('is owned by iOS, not by the site', () => {
     expect(stripComments(layout)).toMatch(/statusBarStyle:\s*'default'/)
@@ -40,7 +66,9 @@ describe('the iOS status bar band', () => {
 
   it('is not reserved as empty space by the site', () => {
     // No guaranteed band: the site's header must not carry an empty strip.
-    expect(globalsCss).not.toMatch(/max\(env\(safe-area-inset-top/)
+    // (The edge strip's own height uses the inset, but it reserves nothing —
+    // it paints nothing.)
+    expect(globalsCss).not.toMatch(/--psalter-top-inset:\s*max\(/)
     expect(globalsCss).not.toContain('data-standalone')
   })
 

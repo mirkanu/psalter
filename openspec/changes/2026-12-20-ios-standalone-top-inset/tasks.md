@@ -77,6 +77,12 @@
       top edge there; verify both surfaces are opaque and the sing view's
       top bar still sits directly below the header
 
+- [x] 4.6 Stop iOS 26's blur at the top of an installed app with a fixed,
+      full-width edge strip that has a background (clipped to text, so it
+      paints nothing) — the box WebKit's edge sampling looks for; verify the
+      strip is in the document, is shown only in an installed app on iOS, and
+      takes no taps
+
 ## 5. Verification
 
 - [x] 5.1 Update `scripts/check-standalone-top-inset.mjs` for the new

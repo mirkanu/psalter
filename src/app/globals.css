@@ -196,6 +196,42 @@ html, body {
   --psalter-top-inset: env(safe-area-inset-top, 0px);
 }
 
+/* iOS 26 and later draw a progressive blur over the top of an installed
+   web app — about 40pt past the status bar, at rest — and no meta tag turns
+   it off. (WebKit bug 325807; the same behaviour was hit and fixed in
+   gravesisme/planestro#558, confirmed on an iPhone in November 2026.)
+
+   WebKit leaves the blur out when the box it finds 4px under the middle of
+   the top edge is `position: fixed` or `sticky`, spans at least 90% of the
+   viewport's width, and has a background. This strip is that box: fixed to
+   the top edge, full width, with a background — but its background is
+   clipped to text it does not have, so it paints nothing and takes no taps.
+
+   It is shown only in an installed app on iOS: `display-mode: standalone`
+   or `fullscreen`, and the `-webkit-touch-callout` support query, which
+   only Safari implements. */
+.psalter-edge-strip {
+  display: none;
+}
+
+@supports (-webkit-touch-callout: none) {
+  @media (display-mode: standalone), (display-mode: fullscreen) {
+    .psalter-edge-strip {
+      display: block;
+      position: fixed;
+      inset: 0 0 auto;
+      /* Above the site header (z-50) so the sampling finds this strip and
+         not the header below it. Invisible and untappable either way. */
+      z-index: 60;
+      height: max(env(safe-area-inset-top, 0px), 11px);
+      background: var(--background);
+      -webkit-background-clip: text;
+      background-clip: text;
+      pointer-events: none;
+    }
+  }
+}
+
 /* A frosted surface.
    --
    The blur is on a pseudo-element, never on the surface itself. On iOS,
