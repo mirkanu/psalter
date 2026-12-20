@@ -73,6 +73,15 @@ A Scottish Psalter for the congregation and precentors of CPRC: read the Psalms 
 
 **Deploying to production** is deliberately not documented here — the live site is hosted on a Hetzner VPS behind a Cloudflare Tunnel and is deployed by a maintainer script (`scripts/deploy.sh`). See [`AGENTS.md`](AGENTS.md) for the full operational guide, [`docs/roadmap.md`](docs/roadmap.md) for the ordered plan, and [`docs/research/`](docs/research/) for the canonical notes on Scottish Psalter notation.
 
+## Licence
+
+This is not an open-source project. The code is published under the
+[CPRC Psalter Source-Available Licence v1.0](LICENSE): you may read it, fork
+it on GitHub, and send changes back as a pull request. You may not deploy,
+host or publish any version of it — modified or not — without the copyright
+holder's written permission. Deployment is deliberately not documented here;
+the live site is run by its maintainer, not by its users.
+
 ## Where to look
 
 | Document | What it holds |
