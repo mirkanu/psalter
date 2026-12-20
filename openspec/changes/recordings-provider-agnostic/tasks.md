@@ -1,0 +1,44 @@
+# Tasks
+
+Every task here implements **#192** (play the YouTube recordings the site already
+holds, provider-agnostically, and work on a phone). The design is in `design.md`; the
+behaviour is in `specs/`.
+
+## 1. The provider-agnostic resolution (#192)
+
+- [ ] 1.1 Create `src/lib/recording-providers.ts` with a provider type and a function that resolves a tune's recordings into an ordered list of `{ provider, url, embedUrl }` — SoundCloud first, YouTube second — reusing `resolveRecordingUrl()` for the SoundCloud side and `toEmbedUrl()` for the YouTube side; verify with unit tests in `src/lib/recording-providers.test.ts` covering: a tune with both, a tune with SoundCloud only, a tune with YouTube only, a tune with neither, and a YouTube address that is not a YouTube link (excluded).
+- [ ] 1.2 Add the repository record of addresses that do not identify a recording of their tune — a third map beside `RECORDING_URL_REPLACEMENTS` and `UNUSABLE_RECORDING_URLS` in `src/lib/recording-health.ts`, holding the thirteen non-YouTube rows in the `youtube_url` column — and make the resolution exclude every address in it; verify with a unit test that a recorded address is never returned as a recording.
+- [ ] 1.3 Change `src/lib/audio-sources.ts` so the recording source's availability is "a recording exists on some provider" rather than "the tune has a SoundCloud URL"; verify with `src/lib/audio-sources.test.ts` extended so a tune whose only recording is a YouTube one offers the recording source, and `npm test` passes.
+
+## 2. The failsafe on every provider (#192)
+
+- [ ] 2.1 Add a YouTube recording check to `src/lib/recording-check.ts` (or a sibling module) using the YouTube oEmbed endpoint, mirroring `checkSoundcloudUrl()`, and a title check that mirrors `soundcloudTitleMatches()` — a YouTube title that names a different piece SHALL NOT be treated as a recording of the tune; verify with unit tests for a resolving address, a 404 address, and an address whose title names another piece.
+- [ ] 2.2 Add a `provider` column to the `recording_health` table in the on-demand DDL in `src/lib/recording-health-schema.ts`, and update `scripts/recording-health-table.sql` to match; verify by running the DDL against the development database and confirming the column exists and the module still never throws.
+- [ ] 2.3 Teach `src/lib/recording-health-service.ts` to store and read the provider of a recording, and to answer for a recording on any provider from the same 12-hour record; verify with the service's unit tests.
+- [ ] 2.4 Extend `src/app/api/recordings/health/route.ts` to accept a YouTube address, to find the tune that holds it by matching `tunes.youtube_url` as well as `tunes.soundcloud_url`, and to refuse an address the site does not offer; verify with `src/app/api/recordings/health/route.test.ts` extended for a YouTube address, an unknown address and a rate-limited request.
+
+## 3. The recording panel (#192)
+
+- [ ] 3.1 Build the recording panel — a fixed, full-viewport overlay holding the recording at its own aspect ratio, with the tune's name, the lyrics-mismatch disclaimer, and dismissal by a tap outside the recording, the Escape key and the existing swipe hook (`src/hooks/useSwipeToDismiss.ts`); verify with a component test that it opens, that the recording is within the viewport at 390 px, and that all three dismissals close it.
+- [ ] 3.2 Make the panel an overlay only: opening and closing it SHALL NOT change the sing view's height, its scroll region, or the visitor's place in the psalm; verify with `scripts/measure-document-scroll.mjs` against the preview at 390×844 (the sing view's document scroll distance stays at its current 2 px) and with `node scripts/probe-view-switch-position.mjs` unchanged.
+- [ ] 3.3 Check the panel on a phone in a real browser at 390 / 768 / 1440, with the recording panel open and closed; verify with screenshots that the embed is not clipped, the close control is reachable, and the sing view's chrome is not covered.
+
+## 4. The player and the pages (#192)
+
+- [ ] 4.1 Add the YouTube recording player beside `src/components/recording/RecordingEmbed.tsx`, sharing the failsafe's contract — mounted only when the recording is played, never on page load, and shown only after the health answer has arrived; verify with a component test that a player is not mounted while the answer is awaited and that a dead recording shows the plain notice.
+- [ ] 4.2 Extend `src/components/singing/PlayMiniBar.tsx` so the recording slot offers the YouTube recording through the panel and keeps its two profiles (44 px piano, 80 px recording) unchanged; verify with `tests/components/PlayMiniBar.test.tsx` and `src/components/singing/PlayMiniBarClient.test.tsx` — a tune with no recording still renders nothing.
+- [ ] 4.3 Pass the tune's YouTube recording where the pages pass the SoundCloud one — `src/app/psalms/[id]/page.tsx`, `src/app/precent/[id]/sing/[pos]/page.tsx`, `src/app/tunes/[slug]/page.tsx` and `src/components/singing/LegacyAudioEmbed.tsx` — so the player decides which provider plays; verify with the type check (`node scripts/repro-typecheck.mjs`) and by playing a tune on the preview.
+- [ ] 4.4 Remove `src/components/TuneAudioPlayer.tsx`, the dead component that could play a YouTube URL and was rendered nowhere; verify by grepping for `TuneAudioPlayer` across `src/` and `tests/` and confirming no reference remains, and that `npm test` passes.
+
+## 5. The recording columns' hygiene (#192)
+
+- [ ] 5.1 Extend `scripts/check-tune-recordings.ts` so the check reports every recording address held in a column it does not belong in, and every address on the second provider that no longer resolves or resolves to another piece; verify by running `npm run check:recordings` and confirming the thirteen known rows are reported and no others are.
+- [ ] 5.2 Teach `scripts/repair-tune-recordings.ts` to clear a `youtube_url` that is a duplicate of the tune's own SoundCloud address or that names another tune, reporting first and writing only with `--apply`; verify by running it without `--apply` (writes nothing) and then with `--apply` against the development database, confirming the six addresses are cleared and the seven unreviewed ones are left alone.
+- [ ] 5.3 Re-run `npm run check:recordings` after the repair and confirm the remaining `youtube_url` rows are the seven unreviewed ones, each reported as unreviewed rather than as broken.
+
+## 6. Verification and the gate (#192)
+
+- [ ] 6.1 Run the full test suite (`npm test`) and the in-process type check (`node scripts/repro-typecheck.mjs`); verify both report no new failure against `master` — the 24 DB- and request-scope-dependent failures `master` reports are the known baseline.
+- [ ] 6.2 Deploy the preview (`psalter-preview deploy`) and check in a browser that a tune with both recordings plays the SoundCloud one, that the recording panel opens for the YouTube one, that the sing view keeps its place and does not scroll the document, and that the audio-source switch still teaches itself once per surface; verify with `node scripts/probe-view-switch-position.mjs` and `node scripts/measure-document-scroll.mjs` against `psalter-beta.gsdlabs.dev`.
+- [ ] 6.3 Check the recording on a real phone on the preview — the panel is a phone surface — and confirm the embed plays, the panel dismisses by swipe, and the sing view's chrome and bottom bar are not covered; verify with the operator's own test, which is the gate before production.
+- [ ] 6.4 Record the outcome on issue #192 — what changed, what was measured, what was verified, and what was deliberately left out (the third provider for the `hymnary.org` addresses, and the church's own hosting under #201) — and close the issue when the work lands.
