@@ -429,7 +429,7 @@ export function PlayMiniBar({
         // surrounding flex container can shrink-wrap + center the bar to its
         // controls instead of stretching to the full column width.
         isFlow && !embedded && 'w-full',
-        isFlow && 'static rounded-lg border border-border/40 psalter-frost [--psalter-frost-blur:4px] [--psalter-frost-tint:90%] px-2 shadow-sm',
+        isFlow && 'relative rounded-lg border border-border/40 psalter-frost [--psalter-frost-blur:4px] [--psalter-frost-tint:90%] px-2 shadow-sm',
         isFlow && 'translate-y-0 opacity-100',
         'transition-all duration-200 ease-out',
         'motion-reduce:translate-y-0 motion-reduce:!transition-opacity motion-reduce:duration-100',

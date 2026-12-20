@@ -210,7 +210,10 @@ html, body {
      --psalter-frost-blur  the blur radius
      --psalter-frost-tint  how opaque the surface's own colour is */
 .psalter-frost {
-  position: relative;
+  /* No `position` here on purpose: this rule is unlayered, so it would beat
+     Tailwind's `sticky`/`fixed` utilities (an unlayered rule wins over a
+     layered one) and the surface would stop sticking. The surface itself
+     must already be positioned — `sticky`, `fixed`, or `relative`. */
   isolation: isolate;
   background-color: transparent;
 }
