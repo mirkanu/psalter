@@ -102,8 +102,13 @@ export function PsalmTopBar({
       data-singing-topbar
       data-tour-target="top-bar"
       data-scroll-hidden={hidden ? '' : undefined}
+      // The sticky offset must clear the site header's FULL height — the
+      // plain 56px plus the reserved top space (the device's safe-area inset,
+      // and in the installed app a guaranteed status-bar band plus a gap). A
+      // hardcoded 56px left this bar pinned under the header in standalone.
+      // See src/app/globals.css for the reserved value.
       className={cn(
-        'sticky top-14 z-30 bg-background/95 backdrop-blur border-b',
+        'sticky psalter-below-header z-30 bg-background/95 backdrop-blur border-b',
         'transition-[transform,opacity] duration-200 ease-out motion-reduce:transition-none',
         hidden ? '-translate-y-[calc(100%_+_3.5rem)] opacity-0 pointer-events-none' : 'translate-y-0 opacity-100',
       )}

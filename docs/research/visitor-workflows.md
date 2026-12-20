@@ -197,7 +197,7 @@ behaviour is, what it costs, and what would reopen the question.
 **What iOS Safari actually does.** It collapses the bottom URL bar when the **document**
 scrolls. It does not collapse it when content scrolls inside a fixed-height region. The sing
 view is the second kind of page: an app-like surface whose region is
-`h-[calc(100dvh - 104px - env(safe-area-inset-top))]` with `overflow-hidden`
+`h-[calc(100dvh - 104px - var(--psalter-top-inset) - var(--psalter-top-gap))]` with `overflow-hidden`
 (`src/components/singing/SingingView.tsx`), with the notation scrolling inside it.
 
 **Measured**, on the preview at 390×844, with `node scripts/measure-document-scroll.mjs`:
@@ -207,6 +207,15 @@ view is the second kind of page: an app-like surface whose region is
 | `/psalms/1` — the sing view | **2 px** | the notation region (`flex-1 min-h-0 overflow-y-auto overscroll-y-none`), 121 px of overflow |
 | `/psalms` — the listing | 1,505 px | the document |
 | `/tunes` | 10,045 px | the document |
+
+**The reserved top space (2026-12-20, issue #247).** The site's own reserved space at the top of
+the screen is one CSS value — `--psalter-top-inset` (the device's safe-area inset) plus
+`--psalter-top-gap` (extra breathing room, 0 outside the iOS installed app). It is declared in
+`src/app/globals.css`, and the sing view's height arithmetic above subtracts it. In the iOS
+installed app ("Add to Home Screen") the band is guaranteed to be at least a status bar's height,
+because the site is laid out under the status bar on purpose (`viewportFit: cover`,
+`statusBarStyle: black-translucent`) and owns that band itself. The measurement above was taken
+in a browser tab, where the reserved space is 0 and the arithmetic is the old one exactly.
 
 The sing view's document can move two pixels. That is not a scroll gesture, and the URL bar
 does not respond to it. On `/psalms` and `/tunes` the reader scrolls the document, and the bar

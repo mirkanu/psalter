@@ -23,6 +23,27 @@ export function stripDoubleMeterSuffix(meter: string | null | undefined): string
   return meter.replace(/\s+D$/i, '')
 }
 
+/**
+ * The comparison form of a meter: the doubled suffix removed, whitespace
+ * collapsed, case folded. Two meters that name the same metre have the same
+ * normalised form.
+ *
+ * The suffix rule is stripDoubleMeterSuffix()'s, unchanged — this only adds
+ * the tidying around it, so the two written forms of one metre ("66 66 D"
+ * and "66 66") compare equal. The suffix states that the tune is sung twice;
+ * it is not a different metre. See
+ * docs/research/scottish-psalter-structure.md §1a.
+ *
+ * null in, null out: a missing meter has no normalised form, and a missing
+ * meter is never a disagreement.
+ */
+export function normaliseMeter(meter: string | null | undefined): string | null {
+  const stripped = stripDoubleMeterSuffix(meter)
+  if (stripped === null) return null
+  const normalised = stripped.trim().replace(/\s+/g, ' ').toUpperCase()
+  return normalised || null
+}
+
 // Longer codes first: 'DCM' must win before 'CM', 'SMD' before 'SM', etc.
 const LETTER_CODES = ['CMD', 'DCM', 'LMD', 'SMD', 'CM', 'LM', 'SM'] as const
 

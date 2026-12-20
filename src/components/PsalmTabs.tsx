@@ -580,7 +580,7 @@ export function PsalmTabs({ psalm, primaryTune, activeVersionId, recommendedVers
           {/* The sticky block wraps the strip, so the strip, its fade and its
               "swipe for more" hint all stay put together while the strip is
               stuck. */}
-          <div className="sticky top-14 z-10 bg-background">
+          <div className="sticky psalter-below-header z-10 bg-background">
             <HorizontalScrollCue scrollRef={mobileTabsRef}>
               <div
                 ref={mobileTabsRef}

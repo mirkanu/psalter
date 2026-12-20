@@ -121,11 +121,17 @@ export default async function PsalmPage({ params }: PageProps) {
   const primaryTuneRow = isPlaceholderTune ? null : rawTune
 
   // stripDoubleMeterSuffix: a psalm version's meter can carry a trailing " D" (e.g. "66 66 D" for
-  // a doubled/DCM-style version), but tunes.meter never does — a doubled psalm is sung to two
-  // repetitions of the same non-doubled tune. Without stripping, fetchTunesByMeter finds zero
-  // matches for any Double-meter psalm (confirmed live: Psalm 143 Second Version showed "0 tunes"
-  // in the Sing view's tune picker before this fix — /precent's picker already stripped this
+  // a doubled/DCM-style version), but a tune's meter may or may not (confirmed live: Psalm 143
+  // Second Version is "66 66 D" and its primary tune I Need Thee is "66 66", while three tunes
+  // carry "76 76 D"). The suffix states that the same tune is sung twice — it is not a different
+  // metre — so it is stripped before the tune lookup. Without stripping, fetchTunesByMeter finds
+  // zero matches for any Double-meter psalm (confirmed live: Psalm 143 Second Version showed "0
+  // tunes" in the Sing view's tune picker before this fix — /precent's picker already stripped this
   // inline in SetDetail.tsx's handleTuneClick).
+  //
+  // The same rule decides whether the pair is a mismatch: isMeterMismatch() compares the two
+  // normalised forms, so this pairing is not reported as a disagreement (issue #249). The lookup
+  // keeps the raw case ("LM (long meter, 88 88)") because that is how the column stores it.
   const primaryMeter = stripDoubleMeterSuffix(activeVersion?.meter ?? rawTune?.meter ?? null)
   const rawAlternateTunes = primaryMeter ? await fetchTunesByMeter(primaryMeter) : []
   // Phase 16 R3: enrich to full TuneRow shape so TunePickerDialog (Mode A, the

@@ -15,7 +15,7 @@ import { useChromeHidden } from '@/lib/chrome-hidden-store'
 import { openInstallDialog } from '@/lib/install-dialog-store'
 import { authClient } from '@/lib/auth-client'
 import { DeployStatus } from '@/components/DeployStatus'
-import { isPhoneDevice } from '@/lib/device'
+import { isPhoneDevice, isStandaloneDisplayMode } from '@/lib/device'
 import Image from 'next/image'
 
 const navLinks = [
@@ -44,13 +44,10 @@ function useIsPhone() {
 function useIsStandalone() {
   const [isStandalone, setIsStandalone] = useState(false)
   useEffect(() => {
-    const standalone =
-      (typeof window !== 'undefined' &&
-        (window.matchMedia?.('(display-mode: standalone)').matches ||
-          // @ts-expect-error navigator.standalone is iOS-Safari-only
-          window.navigator?.standalone === true)) ||
-      false
-    setIsStandalone(standalone)
+    // One implementation of "is this the installed app": src/lib/device.ts.
+    // The same question is answered for the document by the inline marker
+    // script (src/lib/standalone-marker.ts).
+    setIsStandalone(isStandaloneDisplayMode())
   }, [])
   return isStandalone
 }
@@ -151,7 +148,11 @@ export function SiteHeader() {
         data-site-header
         data-scroll-hidden={chromeHidden ? '' : undefined}
         className={cn(
-          'sticky top-0 z-50 bg-background/95 backdrop-blur border-b border-border pt-[env(safe-area-inset-top)]',
+          // The top padding is the reserved space — the device's safe-area
+          // inset, and in the installed app a guaranteed status-bar band plus
+          // a gap (see src/app/globals.css). One value, shared with every
+          // piece of chrome that stacks below this header.
+          'sticky top-0 z-50 bg-background/95 backdrop-blur border-b border-border psalter-top-chrome',
           'transition-[transform,opacity] duration-200 ease-out motion-reduce:transition-none',
           chromeHidden ? '-translate-y-full opacity-0 pointer-events-none' : 'translate-y-0 opacity-100',
         )}

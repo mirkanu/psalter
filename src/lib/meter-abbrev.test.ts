@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { abbreviateMeter, groupMeterTag, stripDoubleMeterSuffix } from './meter-abbrev'
+import { abbreviateMeter, groupMeterTag, normaliseMeter, stripDoubleMeterSuffix } from './meter-abbrev'
 
 describe('abbreviateMeter', () => {
   const cases: [string | null | undefined, string | null][] = [
@@ -74,5 +74,29 @@ describe('stripDoubleMeterSuffix', () => {
     expect(stripDoubleMeterSuffix(null)).toBeNull()
     expect(stripDoubleMeterSuffix(undefined)).toBeNull()
     expect(stripDoubleMeterSuffix('')).toBeNull()
+  })
+})
+
+describe('normaliseMeter', () => {
+  it('treats the doubled form and the plain form of one metre as equal', () => {
+    // Ps 143 Second Version ("66 66 D") and I Need Thee ("66 66") — issue #249
+    expect(normaliseMeter('66 66 D')).toBe(normaliseMeter('66 66'))
+    expect(normaliseMeter('76 76')).toBe(normaliseMeter('76 76 D'))
+  })
+  it('folds case and surrounding whitespace', () => {
+    expect(normaliseMeter('  cm ')).toBe('CM')
+    expect(normaliseMeter('cm')).toBe(normaliseMeter('CM'))
+  })
+  it('collapses inner whitespace', () => {
+    expect(normaliseMeter('66  66')).toBe('66 66')
+  })
+  it('keeps genuinely different metres apart', () => {
+    expect(normaliseMeter('87 87')).not.toBe(normaliseMeter('66 66 88'))
+  })
+  it('has no normalised form for a missing meter', () => {
+    expect(normaliseMeter(null)).toBeNull()
+    expect(normaliseMeter(undefined)).toBeNull()
+    expect(normaliseMeter('')).toBeNull()
+    expect(normaliseMeter('   ')).toBeNull()
   })
 })
