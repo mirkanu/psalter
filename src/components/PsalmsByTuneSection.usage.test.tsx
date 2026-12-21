@@ -61,3 +61,44 @@ describe('the tune page — the usage figures', () => {
     expect(screen.queryByText(/no recorded service has sung this tune/i)).toBeNull()
   })
 })
+
+describe('the tune page — the psalm lists', () => {
+  function renderLists(overrides: Partial<React.ComponentProps<typeof PsalmsByTuneSection>> = {}) {
+    return render(
+      <PsalmsByTuneSection
+        recommendedPsalms={[
+          { id: 10, bibleTitle: 'The Lord is my Shepherd', firstLine: 'The Lord is my Shepherd', slug: '10' },
+        ]}
+        otherPsalms={[
+          { id: 23, bibleTitle: 'A Psalm', firstLine: 'A psalm line', slug: '23' },
+        ]}
+        psalmsForMeter={[]}
+        allPsalmRows={[]}
+        tuneId={100}
+        meter="CM"
+        {...overrides}
+      />,
+    )
+  }
+
+  it('names the backup psalms "Also used with"', () => {
+    renderLists()
+    expect(screen.getByText('Also used with')).toBeTruthy()
+    expect(screen.queryByText('Other psalms using this tune')).toBeNull()
+  })
+
+  it('lists the psalm versions the tune was historically sung to', () => {
+    renderLists({
+      historicalPsalms: [
+        { id: 45, bibleTitle: 'A Psalm', firstLine: 'A psalm line', slug: '45' },
+      ],
+    })
+    expect(screen.getByText('Also historically used with')).toBeTruthy()
+    expect(screen.getByLabelText('Psalm 45')).toBeTruthy()
+  })
+
+  it('shows no historical list when the tune has none', () => {
+    renderLists()
+    expect(screen.queryByText('Also historically used with')).toBeNull()
+  })
+})

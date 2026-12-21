@@ -19,6 +19,12 @@ interface PsalmEntry {
 interface PsalmsByTuneSectionProps {
   recommendedPsalms: PsalmEntry[]
   otherPsalms: PsalmEntry[]
+  /**
+   * The psalm versions this tune was historically sung to — a different
+   * relation from the recommended and backup links above, and the two are
+   * never mixed.
+   */
+  historicalPsalms?: PsalmEntry[]
   psalmsForMeter: { id: number; bibleTitle: string | null; firstLine: string | null; lyricsImportedRaw: string | null }[]
   allPsalmRows: PsalmRow[]
   tuneId: number
@@ -55,6 +61,7 @@ function PsalmCard({ psalm }: { psalm: PsalmEntry }) {
 export function PsalmsByTuneSection({
   recommendedPsalms,
   otherPsalms,
+  historicalPsalms = [],
   psalmsForMeter,
   allPsalmRows,
   tuneId,
@@ -98,7 +105,7 @@ export function PsalmsByTuneSection({
           {otherPsalms.length > 0 && (
             <>
               <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground mb-3">
-                Other psalms using this tune
+                Also used with
               </h3>
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
                 {otherPsalms.map((psalm) => (
@@ -144,6 +151,22 @@ export function PsalmsByTuneSection({
             </Button>
           )}
         </>
+      )}
+
+      {/* Issue #96 follow-up: the psalm versions this tune was historically
+          sung to. A different relation from the links above — these come
+          from the congregation's own historical usage rollup. */}
+      {historicalPsalms.length > 0 && (
+        <div className="mt-8">
+          <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground mb-3">
+            Also historically used with
+          </h3>
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
+            {historicalPsalms.map((psalm) => (
+              <PsalmCard key={`${psalm.id}-${psalm.displayLabel ?? ''}`} psalm={psalm} />
+            ))}
+          </div>
+        </div>
       )}
 
       <PsalmPickerModal

@@ -25,6 +25,12 @@ export const TUNE_FIT_FEEDBACK_RATE_WINDOW_MS = 60_000
  * whether a tune fits a psalm. The reports are validated against the psalms
  * and tunes the site holds, and the endpoint is rate-limited, so the store
  * cannot be filled by a script.
+ *
+ * Every report that is recorded is ALSO emailed to the operator — the one
+ * address the site's other operator mail uses (`PSALTER_FEEDBACK_TO_ADDRESS`,
+ * `manuelkuhs@gmail.com` by default), and to nobody else — so that a report
+ * is acted on rather than filed. The email goes out after the report is
+ * stored, and a mail failure never loses the report.
  */
 export async function POST(req: Request) {
   const ip = getClientIp(req)

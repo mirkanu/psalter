@@ -2,7 +2,7 @@ export const dynamic = 'force-static'
 export const revalidate = false
 import { notFound, permanentRedirect } from "next/navigation"
 import type { Metadata } from "next"
-import { fetchTuneDetail, fetchTuneBySlug, fetchTuneSlugs, fetchTuneMelismaStatus } from "@/db/queries/tunes"
+import { fetchTuneDetail, fetchTuneBySlug, fetchTuneSlugs, fetchTuneMelismaStatus, fetchHistoricalPsalmVersionsForTune } from "@/db/queries/tunes"
 import { fetchTuneUsage, usageForTune } from "@/db/queries/tune-usage"
 import { fetchPsalmsByMeter, fetchPsalmListRows } from "@/db/queries/psalms"
 import { deriveVersionSlug, stripStar } from "@/lib/psalm-slugs"
@@ -110,6 +110,28 @@ export default async function TunePage({ params }: PageProps) {
 
   const recommendedPsalms = versionEntries.filter((e) => e.isPrimary)
   const otherPsalms = versionEntries.filter((e) => !e.isPrimary)
+
+  // Issue #96 follow-up: the psalm versions this tune was historically sung
+  // to — a different relation from the one above (these are the
+  // `psalm_version_historical_tunes` rollup, not the recommended or backup
+  // links), and the two are never mixed.
+  const historicalRows = await fetchHistoricalPsalmVersionsForTune(tune.id)
+  const historicalPsalms = historicalRows.map((row) => {
+    const pn = row.psalterNumber ?? ''
+    const isMultiVersion = !!(
+      isFirstVersionLabel(pn) ||
+      isSecondVersionLabel(pn) ||
+      /\d+:\d+/.test(pn)
+    )
+    const rawLabel = deriveVersionSlug(row.psalmId, row.psalterNumber, isMultiVersion)
+    return {
+      id: row.psalmId,
+      bibleTitle: row.bibleTitle,
+      firstLine: row.firstLine,
+      slug: stripStar(rawLabel),
+      displayLabel: rawLabel,
+    }
+  })
 
   // Derive staff and solfège JPEG pages from filesystem (DB columns are NULL for all tunes)
   const { staffPages, solfegePages } = deriveTuneJpgPages(tune.name)
@@ -295,6 +317,7 @@ export default async function TunePage({ params }: PageProps) {
         <PsalmsByTuneSection
           recommendedPsalms={recommendedPsalms}
           otherPsalms={otherPsalms}
+          historicalPsalms={historicalPsalms}
           psalmsForMeter={psalmsForMeter}
           allPsalmRows={allPsalmRows}
           tuneId={tune.id}
