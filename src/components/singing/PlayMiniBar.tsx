@@ -11,8 +11,23 @@ import {
   shouldShowTour,
   tourKeyFor,
 } from '@/lib/audio-sources'
-import { recordingSourceFor, resolveRecordingSources } from '@/lib/recording-providers'
+import { recordingSourceFor, resolveRecordingSources, fallbackVideoSize } from '@/lib/recording-providers'
 import { RecordingSourcePlayer } from '@/components/recording/RecordingSourcePlayer'
+import { currentPagePath, useRecordingHealth } from '@/hooks/useRecordingHealth'
+
+/**
+ * The height of the bar's recording slot, in pixels.
+ *
+ * The SoundCloud widget is this tall; the YouTube fallback is taller,
+ * because a video embed smaller than 248x140 is not a player at all.
+ */
+const RECORDING_SLOT_HEIGHT = 56
+
+/**
+ * The height of the line the lyrics disclaimer takes under the recording,
+ * in pixels (`text-xs` is a 16 pixel line).
+ */
+const DISCLAIMER_ROW_HEIGHT = 16
 
 /**
  * The session-scoped key that keeps the "that source isn't available here"
@@ -300,7 +315,39 @@ export function PlayMiniBar({
   const showScToggle = resolution.canSwitch && !hideSourceToggle
   const showDisclaimer = recordingAvailable && audioSource === 'soundcloud'
   const isScMode = audioSource === 'soundcloud'
+
+  // 2026-12-21 (catalog/recording-providers): the bar's recording slot is
+  // 56 pixels tall, and a video embed that small is NOT a player — the
+  // provider renders a poster with the video element positioned off-screen,
+  // so the embed looks like a recording and does nothing when it is tapped
+  // (measured 2026-12-21: the smallest playable embed is 248x140). So when
+  // the SoundCloud recording cannot play and the tune holds a recording on
+  // the other provider, the bar grows to hold that recording at a size it
+  // can actually play.
+  //
+  // The health question is asked HERE as well as in the recording player, so
+  // that the bar can resize and the fallback can mount in the same breath.
+  // The answer is cached per address, so it is one request.
+  const recordingHealth = useRecordingHealth(
+    soundcloudSource?.url ?? null,
+    currentPagePath(),
+  )
+  const soundcloudDead = !!soundcloudSource && recordingHealth.state === 'dead'
+  const youtubeSource = recordingSourceFor(recordingSources, 'youtube')
+  const videoFallback = isScMode && soundcloudDead && youtubeSource !== null
+  const fallbackSize = fallbackVideoSize(RECORDING_SLOT_HEIGHT)
   const barHeight = isScMode ? 'h-[80px]' : 'h-[44px]'
+  /**
+   * The bar's height while the fallback is playing.
+   *
+   * The fallback is a video, and the provider's smallest working player is
+   * 144 pixels tall, so the bar is taller than its recording profile: the
+   * video, and the line the lyrics disclaimer takes under it.
+   *
+   * It is an inline style rather than a class, because a class built from a
+   * number is not a class the stylesheet can contain.
+   */
+  const fallbackBarHeight = fallbackSize.height + DISCLAIMER_ROW_HEIGHT
   /**
    * A forced source (Legacy view's embedded player) is only honoured when the
    * rule still offers it. When it does not — an unapproved tune — the bar
@@ -444,7 +491,12 @@ export function PlayMiniBar({
         'motion-reduce:translate-y-0 motion-reduce:!transition-opacity motion-reduce:duration-100',
         visible ? 'translate-y-0 opacity-100' : 'translate-y-full opacity-0',
       )}
-      style={hidden ? { display: 'none' } : undefined}
+      style={{
+        ...(hidden ? { display: 'none' } : {}),
+        // The fallback is a video, and the bar grows to hold it. The height
+        // is an inline style because it is a number, not a class.
+        ...(videoFallback ? { height: `${fallbackBarHeight}px` } : {}),
+      }}
     >
       {/* B(d): Collapse button is left-most. 2026-08-16: omitted entirely in
           'flow' mode — the bar lives in document flow, so there's no
@@ -547,7 +599,11 @@ export function PlayMiniBar({
         </div>
       )}
 
-      <div className="flex-1 min-w-0 overflow-x-auto">
+      {/* The recording slot. A column, so that the recording and the
+          lyrics disclaimer stack at a height the bar can be sized to:
+          a video fallback is taller than the SoundCloud widget, and the
+          bar's height has to know by how much. */}
+      <div className="flex-1 min-w-0 overflow-x-auto flex flex-col items-start">
         {audioSource === 'midi' && digitalAvailable ? (
           <AbcAudioControls
             abc={abc}
@@ -574,7 +630,8 @@ export function PlayMiniBar({
             <RecordingSourcePlayer
               sources={recordingSources}
               tuneName={tuneName ?? null}
-              height={56}
+              height={RECORDING_SLOT_HEIGHT}
+              recordingDead={soundcloudDead}
               className="rounded-md border border-border shrink-0"
               disclaimer={
                 showDisclaimer ? (

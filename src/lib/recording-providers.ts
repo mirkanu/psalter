@@ -144,3 +144,36 @@ export function recordingSourceFor(
 ): RecordingSource | null {
   return sources.find((s) => s.provider === provider) ?? null
 }
+
+/**
+ * The smallest size at which the second provider's player is a player at all.
+ *
+ * Measured on the preview (2026-12-21), by loading the embed at a range of
+ * sizes and reading the provider's own player classes: below 248×140 the
+ * embed is **not a player**. It renders a poster with a "watch on YouTube"
+ * cue card, and its video element is positioned off-screen
+ * (`top: -<height>`), so the embed looks exactly like a recording and does
+ * nothing at all when it is tapped. At 248×140 and above it renders a
+ * player that plays.
+ *
+ * 140 is 16:9 of 248, so the aspect ratio and the threshold agree: a 16:9
+ * embed of 144 pixels tall (256 wide) is the smallest that plays.
+ *
+ * This is why a fallback cannot simply take the height of the slot it
+ * replaces: the sing view's mini bar is 56 pixels tall, and a 56-pixel
+ * embed is a poster, not a recording.
+ */
+export const MIN_PLAYABLE_VIDEO_HEIGHT = 144
+export const MIN_PLAYABLE_VIDEO_WIDTH = 256
+
+/**
+ * The size a video fallback is played at in a slot of the given height.
+ *
+ * The slot's own height when the slot is roomier than the smallest playable
+ * player, and the smallest playable player otherwise. A slot that is too
+ * small for a player therefore grows to hold one.
+ */
+export function fallbackVideoSize(slotHeight: number): { width: number; height: number } {
+  const height = Math.max(slotHeight, MIN_PLAYABLE_VIDEO_HEIGHT)
+  return { height, width: Math.round((height * 16) / 9) }
+}

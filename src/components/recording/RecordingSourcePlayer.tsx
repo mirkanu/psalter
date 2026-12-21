@@ -15,16 +15,20 @@
  * one audio source, however it is hosted.
  *
  * The fallback is played **inline, in the very slot the SoundCloud recording
- * occupies** — the same position in the page, the same height, the same
- * surrounding chrome. There is no panel and no modal: an overlay that covers
- * the lyrics is a recording that is not really offered, and the sing view
- * exists so that the visitor can read the words and sing. The fallback's
- * width follows the video's own 16:9 aspect, so the slot never grows and the
- * video is never distorted.
+ * occupies** — the same position in the page, the same surrounding chrome,
+ * and the lyrics still on the page. There is no panel and no modal: an
+ * overlay that covers the lyrics is a recording that is not really offered.
+ *
+ * The fallback's size is the provider's own minimum: a video embed smaller
+ * than 248×140 is not a player at all (see `fallbackVideoSize`), so a slot
+ * that is too small for one grows to hold it. The sing view's mini bar, for
+ * instance, is 56 pixels tall in recording mode, and a 56-pixel embed is a
+ * poster that does nothing when it is tapped.
  */
 
-import type { ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
+  fallbackVideoSize,
   recordingSourceFor,
   type RecordingSource,
 } from '@/lib/recording-providers'
@@ -47,17 +51,34 @@ export interface RecordingSourcePlayerProps {
   dataAttributes?: Record<string, string>
   /** Whether the inline player starts by itself. */
   autoPlay?: boolean
+  /**
+   * Whether the recording that would play here is known to be dead.
+   *
+   * A surface that has to resize its slot when the fallback takes over
+   * (the sing view's mini bar) asks the health question itself, so that it
+   * can resize and mount the fallback in the same breath. This prop carries
+   * that answer down; without it the player asks the question itself.
+   */
+  recordingDead?: boolean
 }
 
 /**
- * The width of a 16:9 video at a given height.
+ * How long the fallback waits before it is mounted.
  *
- * The fallback takes the slot's height, so this is what keeps the video in
- * the same box the SoundCloud recording occupied.
+ * A slot that grows to hold the fallback grows with a transition, and the
+ * fallback is taller than the slot it replaces. Mounting it before the
+ * growth has settled would have it hanging out of a bar that has not yet
+ * reached its full height.
  */
-export function videoWidthForHeight(height: number): number {
-  return Math.round((height * 16) / 9)
-}
+const FALLBACK_MOUNT_DELAY_MS = 260
+
+/**
+ * The margin the mount timer waits beyond the delay itself.
+ *
+ * A timer may fire a millisecond or two early, and the readiness is
+ * measured against the clock rather than against the timer.
+ */
+const FALLBACK_MOUNT_MARGIN_MS = 25
 
 /**
  * The data attributes for the fallback's iframe.
@@ -84,6 +105,7 @@ export function RecordingSourcePlayer({
   disclaimer,
   dataAttributes,
   autoPlay = false,
+  recordingDead,
 }: RecordingSourcePlayerProps) {
   const soundcloud = recordingSourceFor(sources, 'soundcloud')
   const youtube = recordingSourceFor(sources, 'youtube')
@@ -91,7 +113,34 @@ export function RecordingSourcePlayer({
   // The SoundCloud recording's health. The answer is cached per address, so
   // asking here and asking inside `RecordingEmbed` is one request.
   const health = useRecordingHealth(soundcloud?.url ?? null, currentPagePath())
-  const soundcloudDead = soundcloud !== null && health.state === 'dead'
+  const soundcloudDead =
+    recordingDead ?? (soundcloud !== null && health.state === 'dead')
+
+  // The fallback is mounted only once the slot has finished growing to
+  // hold it. The moment the fallback takes over is remembered, rather than
+  // a boolean, so that the frame in which it takes over does not mount the
+  // player and then take it away again.
+  const fallbackActive = soundcloudDead && youtube !== null
+  const fallbackSinceRef = useRef<number | null>(null)
+  const [now, setNow] = useState(0)
+  useEffect(() => {
+    if (!fallbackActive) {
+      fallbackSinceRef.current = null
+      return
+    }
+    const since = Date.now()
+    fallbackSinceRef.current = since
+    setNow(since)
+    const timer = setTimeout(
+      () => setNow(Date.now()),
+      FALLBACK_MOUNT_DELAY_MS + FALLBACK_MOUNT_MARGIN_MS,
+    )
+    return () => clearTimeout(timer)
+  }, [fallbackActive])
+  const fallbackReady =
+    !fallbackActive ||
+    (fallbackSinceRef.current !== null &&
+      now - fallbackSinceRef.current >= FALLBACK_MOUNT_DELAY_MS)
 
   if (!soundcloud && !youtube) return null
 
@@ -118,14 +167,29 @@ export function RecordingSourcePlayer({
   // very slot the SoundCloud recording would have occupied.
   if (!youtube) return null
 
+  // Until the slot has grown, the slot keeps its own size and says so.
+  if (!fallbackReady) {
+    return (
+      <span
+        data-recording-fallback-waiting
+        style={{ height: `${height}px` }}
+        className="flex items-center text-xs italic text-muted-foreground"
+      >
+        Loading recording...
+      </span>
+    )
+  }
+
+  const size = fallbackVideoSize(height)
+
   return (
     <YouTubeRecordingEmbed
       url={youtube.url}
       embedUrl={youtube.embedUrl ?? ''}
       tuneName={tuneName ?? null}
       title={`YouTube: ${tuneName ?? 'recording'}`}
-      height={height}
-      width={videoWidthForHeight(height)}
+      height={size.height}
+      width={size.width}
       className={className}
       footer={disclaimer}
       dataAttributes={fallbackDataAttributes(dataAttributes)}

@@ -3,9 +3,11 @@
 // recording occupies.
 //
 // The rules:
-//   - the fallback takes the slot's height, and its width follows the
-//     video's own 16:9 aspect, so the slot never grows and the video is
-//     never distorted;
+//   - the fallback never plays smaller than the provider's smallest real
+//     player (248x140), because below that the embed is a poster with the
+//     video positioned off-screen — it looks like a recording and does
+//     nothing when it is tapped;
+//   - a slot too small for that grows to hold it;
 //   - nothing is opened over the page: no panel, no modal, no dialog — an
 //     overlay that covers the lyrics is a recording that is not really
 //     offered;
@@ -13,12 +15,12 @@
 //     play.
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import { render, cleanup, waitFor } from '@testing-library/react'
-import {
-  RecordingSourcePlayer,
-  videoWidthForHeight,
-} from '@/components/recording/RecordingSourcePlayer'
+import { RecordingSourcePlayer } from '@/components/recording/RecordingSourcePlayer'
 import { resetRecordingHealthCache } from '@/hooks/useRecordingHealth'
-import { resolveRecordingSources } from '@/lib/recording-providers'
+import {
+  fallbackVideoSize,
+  resolveRecordingSources,
+} from '@/lib/recording-providers'
 
 const SOUNDCLOUD = 'https://soundcloud.com/scottishpsalmody/psalm-85-ebenezer-sing-psalms'
 const YOUTUBE = 'https://youtu.be/48H1SaT4Q8s?si=6md7Zpqzx4O_AlRr'
@@ -57,7 +59,7 @@ const SOURCES = resolveRecordingSources({
 })
 
 describe('the fallback recording, inline', () => {
-  it('takes the slot\'s height and the video\'s own aspect ratio', async () => {
+  it('never plays smaller than the smallest size the provider really plays', async () => {
     stubHealth('dead')
     // The three slots the site plays a recording in.
     for (const height of [56, 166, 96]) {
@@ -69,8 +71,13 @@ describe('the fallback recording, inline', () => {
         { timeout: 3000 },
       )
       const iframe = container.querySelector('iframe[data-provider="youtube"]') as HTMLIFrameElement
-      expect(iframe.style.height).toBe(`${height}px`)
-      expect(iframe.style.width).toBe(`${videoWidthForHeight(height)}px`)
+      const size = fallbackVideoSize(height)
+      expect(iframe.style.height).toBe(`${size.height}px`)
+      expect(iframe.style.width).toBe(`${size.width}px`)
+      // 16:9, and never below the provider's minimum.
+      expect(size.height).toBeGreaterThanOrEqual(144)
+      expect(size.width).toBeGreaterThanOrEqual(256)
+      expect(Math.round((size.width / size.height) * 100)).toBe(Math.round((16 / 9) * 100))
       unmount()
     }
   })
