@@ -20,9 +20,13 @@
  *     the tune.
  *   - While the answer is awaited the player is mounted but not visible, so
  *     the third party's error message never flashes on its way out.
+ *
+ * The player is played **in a slot**: it is given the height of the slot it
+ * occupies and a width that follows the video's own 16:9 aspect, so the slot
+ * never grows to accommodate it and the video is never distorted.
  */
 
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { currentPagePath, useRecordingHealth } from '@/hooks/useRecordingHealth'
 import { RECORDING_UNAVAILABLE_TEXT } from './RecordingEmbed'
 
@@ -37,9 +41,13 @@ export interface YouTubeRecordingEmbedProps {
   title?: string
   /** The iframe's classes. */
   className?: string
+  /** The player's height in pixels — the height of the slot it occupies. */
+  height?: number
+  /** The player's width in pixels. */
+  width?: number
   /** Rendered beside the player, and not shown when the recording is dead. */
   footer?: ReactNode
-  /** Extra attributes for the iframe (e.g. `data-legacy-soundcloud`). */
+  /** Extra attributes for the iframe (e.g. `data-legacy-youtube`). */
   dataAttributes?: Record<string, string>
   /** Rendered while the answer is awaited. */
   loading?: ReactNode
@@ -51,11 +59,24 @@ export function YouTubeRecordingEmbed({
   tuneName,
   title,
   className = '',
+  height,
+  width,
   footer,
   dataAttributes,
   loading,
 }: YouTubeRecordingEmbedProps) {
   const health = useRecordingHealth(url, currentPagePath())
+
+  /**
+   * The box the player occupies.
+   *
+   * The height is the slot's own height, and the width follows the video's
+   * 16:9 aspect, so the slot never grows and the video is never distorted.
+   */
+  const box: CSSProperties = {
+    width: width ? `${width}px` : '100%',
+    height: height ? `${height}px` : '100%',
+  }
 
   if (health.state === 'dead') {
     return (
@@ -79,7 +100,8 @@ export function YouTubeRecordingEmbed({
     return (
       <div
         data-recording-checking
-        className={`flex h-full w-full items-center justify-center ${className}`.trim()}
+        style={box}
+        className={`flex items-center justify-center ${className}`.trim()}
       >
         {loading ?? (
           <span className="text-xs italic text-muted-foreground">Loading recording...</span>
@@ -96,7 +118,8 @@ export function YouTubeRecordingEmbed({
         data-provider="youtube"
         title={title ?? `YouTube recording: ${tuneName || 'tune'}`}
         src={embedUrl}
-        className={`h-full w-full ${className}`.trim()}
+        style={box}
+        className={className}
         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
         allowFullScreen
         referrerPolicy="strict-origin-when-cross-origin"

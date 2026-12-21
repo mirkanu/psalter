@@ -1041,7 +1041,7 @@ export function SingingView({
   // 2026-12-21 (catalog/recording-providers): the recording is resolved from
   // EVERY recording the tune holds — the SoundCloud one and the YouTube one
   // — so the recording survives the loss of one provider. The YouTube
-  // recording is the fallback, and it is played in a panel.
+  // recording is the fallback, and it plays in the mini bar's own slot.
   const recordingSources = resolveRecordingSources({
     soundcloudUrl: activeTune?.soundcloudUrl,
     youtubeUrl: activeTune?.youtubeUrl,

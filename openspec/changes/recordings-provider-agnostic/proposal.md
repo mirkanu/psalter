@@ -32,11 +32,15 @@ have one**, which is exactly what is needed when the first one dies.
   detail of "the recording", the way the site's existing health, repair and audit
   machinery already treats the recording as one thing.
 - **A YouTube recording is played through an embed that fits a phone** (#192). The
-  sing view's mini bar is 80 px tall in recording mode; a 16:9 embed does not fit that
-  profile, and on a 390 px phone a 16:9 embed is 219 px tall. The mini bar therefore
-  keeps its shape and offers the recording in a **recording panel** — a full-screen
-  surface holding the 16:9 embed, opened from the bar, dismissed by a tap, a swipe or
-  Escape. The same panel serves the tune page.
+  fallback is played **inline, in the very slot the SoundCloud embed occupies** — the
+  same position, the same height, the same disclaimer — on every surface that plays a
+  recording: the sing view's mini bar, the legacy view's always-on embed, the tune
+  row's inline player and the tune page. The fallback's width follows from the video's
+  16:9 aspect and the slot's height, so the slot never grows: in the sing view's 80 px
+  bar the fallback is 56 px tall and 100 px wide, and in the legacy view's 166 px slot
+  it is 166 px tall and 295 px wide. There is no panel and no modal — a recording that
+  can only be heard behind an overlay that covers the lyrics is a recording that is not
+  really offered.
 - **The failsafe becomes provider-agnostic** (#192). The check that asks whether a
   recording can still play, the recorded health, the plain notice that replaces a
   recording which cannot play, and the once-per-recording email to the congregation
@@ -45,9 +49,11 @@ have one**, which is exactly what is needed when the first one dies.
 - **A `youtube_url` that is not a recording of a tune is never offered** (#192). The
   thirteen non-YouTube rows are recorded in the repository, in the same place and the
   same way that unusable SoundCloud recordings are recorded today, and they are
-  excluded from the fallback. Six of them — five duplicates of the tune's own
+  excluded from the fallback. Five of them — four duplicates of the tune's own
   SoundCloud recording and one link to a different tune — are cleared from the column
-  by the existing repair script, which reports first and writes only when asked.
+  by the existing repair script, which reports first and writes only when asked. The
+  other eight are not known to be bad and are not known to be recordings either; they
+  are left in place and reported.
 - **The dead `TuneAudioPlayer` component is removed** (#192). It is the only
   component that could play a YouTube URL and no page renders it; the provider-agnostic
   player replaces it, and leaving it would be a second, untested recording path.
@@ -67,8 +73,9 @@ view's choice of source.
   plays it — a provider-agnostic resolution over the recordings a tune holds, the
   fallback from one provider to another, and the record of addresses that are not
   recordings of a tune.
-- `layout/recording-panel`: the presentation of a recording that does not fit the
-  sing view's mini bar — the full-screen surface that holds a 16:9 embed on a phone.
+- `layout/recording-inline`: the presentation of a recording on the second provider —
+  the fallback is played in the slot the SoundCloud recording occupies, at that slot's
+  height and the video's own aspect ratio.
 
 ### Modified Capabilities
 
@@ -88,7 +95,7 @@ view's choice of source.
 - A provider-agnostic recording resolution (a new module beside
   `src/lib/recording-health.ts`), producing the ordered list of a tune's playable
   recordings with the provider each one is on.
-- A YouTube recording player, and a recording panel component for the 16:9 embed.
+- A YouTube recording player, playable inline in a recording slot.
 - A YouTube health check (the YouTube oEmbed endpoint, mirroring the SoundCloud
   oEmbed check in `src/lib/soundcloud-urls.ts`), and a `provider` column on the
   `recording_health` table — created on demand, as `recording_health` itself is
@@ -100,7 +107,7 @@ view's choice of source.
 **Changed code**
 
 - `src/components/singing/PlayMiniBar.tsx` — the recording slot gains the YouTube
-  path and the panel; the 80 px profile and the 44 px piano profile are unchanged.
+  path; the 80 px profile and the 44 px piano profile are unchanged.
 - `src/components/recording/RecordingEmbed.tsx` — stays the SoundCloud player; a
   sibling is added for YouTube, sharing the failsafe's contract.
 - `src/lib/audio-sources.ts` — the recording source's availability is now
@@ -114,10 +121,10 @@ view's choice of source.
 - `src/components/TuneAudioPlayer.tsx` — removed.
 
 **Specs affected**: `catalog/recording-providers` (new),
-`layout/recording-panel` (new), `catalog/recording-health`,
+`layout/recording-inline` (new), `catalog/recording-health`,
 `catalog/recording-failsafe`, `singing/audio-sources`.
 
 **Gate**: merge to `master` through a PR, deploy to the preview
 (`psalter-preview deploy`), the operator tests it on `psalter-beta.gsdlabs.dev` — on
-a phone, because the recording panel is a phone surface — and only then a production
+a phone, because the sing view is a phone surface — and only then a production
 deploy.
