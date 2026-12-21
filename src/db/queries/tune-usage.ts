@@ -142,12 +142,17 @@ export function buildTuneUsage(counts: TuneUsageCounts): Map<number, TuneUsage> 
 }
 
 /**
- * The usage of every tune the site knows about, uncached.
+ * The usage of every tune, as a plain list.
  *
- * Exported so that a script can read the figures outside a request — the
- * cached wrapper below needs a request context, and a script has none.
+ * A list, not a Map: the cached wrapper below serialises what it returns,
+ * and a Map does not survive that. The Map is built from this list, in
+ * memory, by `fetchTuneUsage`.
  */
-export async function fetchTuneUsageUncached(): Promise<Map<number, TuneUsage>> {
+export function tuneUsageRows(usage: Map<number, TuneUsage>): TuneUsage[] {
+  return [...usage.values()]
+}
+
+async function fetchTuneUsageRowsImpl(): Promise<TuneUsage[]> {
   const [serviceRows, setRows, linkRows, historicalRows] = await Promise.all([
     db
       .select({
@@ -190,34 +195,57 @@ export async function fetchTuneUsageUncached(): Promise<Map<number, TuneUsage>> 
 
   const historicalByTune = new Map(historicalRows.map((r) => [r.tuneId, Number(r.count)]))
 
-  return buildTuneUsage({
-    serviceCounts: serviceRows.flatMap((r) =>
-      r.tuneId == null ? [] : [{ tuneId: r.tuneId, count: Number(r.count) }],
-    ),
-    setCounts: setRows.flatMap((r) =>
-      r.tuneId == null ? [] : [{ tuneId: r.tuneId, count: Number(r.count) }],
-    ),
-    linkCounts: linkRows.map((r) => ({
-      tuneId: r.tuneId,
-      links: Number(r.links),
-      recommended: Number(r.recommended),
-      backup: Number(r.backup),
-      historical: historicalByTune.get(r.tuneId) ?? 0,
-    })),
-  })
+  return tuneUsageRows(
+    buildTuneUsage({
+      serviceCounts: serviceRows.flatMap((r) =>
+        r.tuneId == null ? [] : [{ tuneId: r.tuneId, count: Number(r.count) }],
+      ),
+      setCounts: setRows.flatMap((r) =>
+        r.tuneId == null ? [] : [{ tuneId: r.tuneId, count: Number(r.count) }],
+      ),
+      linkCounts: linkRows.map((r) => ({
+        tuneId: r.tuneId,
+        links: Number(r.links),
+        recommended: Number(r.recommended),
+        backup: Number(r.backup),
+        historical: historicalByTune.get(r.tuneId) ?? 0,
+      })),
+    }),
+  )
 }
+
+/**
+ * The usage of every tune, cached.
+ *
+ * The cache holds a plain list — the cached wrapper serialises what it
+ * returns, and a Map does not survive that — and the Map the callers use is
+ * built from it in memory.
+ */
+export const fetchTuneUsageRows = unstable_cache(
+  fetchTuneUsageRowsImpl,
+  ['tunes:fetchTuneUsage'],
+  { tags: [PRECENT_CACHE_TAG], revalidate: 86400 },
+) as unknown as () => Promise<TuneUsage[]>
 
 /**
  * The usage of every tune the site knows about.
  *
- * Cached with the precent tag, like every other read the public pages use,
- * so the figures are those of the moment the page was built.
+ * Read at build time, inside the same cached read the public pages use, so
+ * the figures are those of the moment the page was built.
  */
-export const fetchTuneUsage = unstable_cache(
-  fetchTuneUsageUncached,
-  ['tunes:fetchTuneUsage'],
-  { tags: [PRECENT_CACHE_TAG], revalidate: 86400 },
-) as unknown as () => Promise<Map<number, TuneUsage>>
+export async function fetchTuneUsage(): Promise<Map<number, TuneUsage>> {
+  const rows = await fetchTuneUsageRows()
+  return new Map(rows.map((row) => [row.tuneId, row]))
+}
+
+/**
+ * The usage of every tune, uncached — for a script, which has no request
+ * context to cache in.
+ */
+export async function fetchTuneUsageUncached(): Promise<Map<number, TuneUsage>> {
+  const rows = await fetchTuneUsageRowsImpl()
+  return new Map(rows.map((row) => [row.tuneId, row]))
+}
 
 /** The usage of one tune, or a zeroed figure for a tune nothing references. */
 export function usageForTune(
@@ -304,7 +332,6 @@ export async function fetchUnreferencedTunesUncached(): Promise<UnreferencedTune
   ])
   return findUnreferencedTunes(allTunes, usage)
 }
-
 /** The tunes that nothing references, with the counts that say so. */
 export async function fetchUnreferencedTunes(): Promise<UnreferencedTune[]> {
   const [allTunes, usage] = await Promise.all([fetchAllTuneNames(), fetchTuneUsage()])
