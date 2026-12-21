@@ -2,9 +2,14 @@
 import { useMemo, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { AbcAudioControls } from '@/components/singing/AbcAudioControls'
-import { RecordingEmbed, buildEmbedSrc } from '@/components/recording/RecordingEmbed'
+import { buildEmbedSrc } from '@/components/recording/RecordingEmbed'
+import { RecordingSourcePlayer } from '@/components/recording/RecordingSourcePlayer'
 import type { TuneRow } from '@/components/TuneTable'
 import { resolveRecordingUrl } from '@/lib/recording-health'
+import {
+  resolveRecordingSources,
+  type RecordingSource,
+} from '@/lib/recording-providers'
 import { resolveAudioSources, type AudioSourceResolution } from '@/lib/audio-sources'
 
 /**
@@ -34,6 +39,8 @@ type MediaTune = {
   staffPages?: string[]
   solfegePages?: string[]
   soundcloudUrl?: string | null
+  /** The tune's YouTube recording, if it holds one — the fallback recording. */
+  youtubeUrl?: string | null
   /**
    * The tune's latest explicit melisma decision; null or undefined when it
    * has no decision row. Only `approved` counts — the site's rule is
@@ -64,6 +71,22 @@ export function tuneRecordingUrl(tune: Pick<MediaTune, 'soundcloudUrl'>): string
 }
 
 /**
+ * The recordings this row may play.
+ *
+ * 2026-12-21 (catalog/recording-providers): the recording is resolved from
+ * every provider the tune holds one on, so a row whose SoundCloud recording
+ * has gone can still play the tune's other recording.
+ */
+export function tuneRecordingSources(
+  tune: Pick<MediaTune, 'soundcloudUrl' | 'youtubeUrl'>,
+): RecordingSource[] {
+  return resolveRecordingSources({
+    soundcloudUrl: tune.soundcloudUrl,
+    youtubeUrl: tune.youtubeUrl,
+  })
+}
+
+/**
  * The audio sources this row may offer — the site's rule, not the row's own.
  *
  * `resolveAudioSources` is the one place that rule lives: the digital
@@ -75,7 +98,7 @@ export function tuneAudioSources(tune: MediaTune): AudioSourceResolution {
   return resolveAudioSources({
     hasAbc: hasTuneAbc(tune),
     melismaStatus: tune.melismaStatus,
-    hasRecording: !!tuneRecordingUrl(tune),
+    hasRecording: tuneRecordingSources(tune).length > 0,
   })
 }
 
@@ -98,7 +121,7 @@ export function TuneRowInlinePlayer({ tune }: { tune: TuneRow }) {
   const resolution = useMemo(() => tuneAudioSources(tune), [tune])
   const [tab, setTab] = useState<PlayerTab>(() => initialPlayerTab(tune))
   const abc = tune.abcSatb?.trim() || tune.abcNotation?.trim() || ''
-  const recordingUrl = tuneRecordingUrl(tune)
+  const recordingSources = useMemo(() => tuneRecordingSources(tune), [tune])
 
   const showRecording = resolution.sources.includes('recording')
   const showAbc = resolution.sources.includes('digital')
@@ -126,18 +149,20 @@ export function TuneRowInlinePlayer({ tune }: { tune: TuneRow }) {
       )}
 
       {activeTab === 'recording' && (
-        recordingUrl ? (
+        recordingSources.length > 0 ? (
           // 2026-12-16 (catalog/recording-failsafe): a recording that cannot
           // play is replaced by a plain notice instead of SoundCloud's error
           // frame. The player starts by itself here, so it is not mounted
           // until the answer is in.
-          <RecordingEmbed
-            url={recordingUrl}
+          // 2026-12-21 (catalog/recording-providers): the recording is
+          // resolved from every provider, so a row whose SoundCloud recording
+          // has gone plays the tune's other recording instead of nothing.
+          <RecordingSourcePlayer
+            sources={recordingSources}
             tuneName={tuneName}
-            title={`SoundCloud: ${tuneName}`}
             height={96}
-            autoPlay
             className="rounded-md border border-border"
+            autoPlay
           />
         ) : (
           <p className="text-sm text-muted-foreground">No recording available yet.</p>

@@ -17,6 +17,10 @@ import { Badge } from "@/components/ui/badge"
 import { TuneMiniBarSection } from "@/components/TuneMiniBarSection"
 import { resolveAudioSources } from "@/lib/audio-sources"
 import { resolveRecordingUrl } from "@/lib/recording-health"
+import {
+  recordingSourceFor,
+  resolveRecordingSources,
+} from "@/lib/recording-providers"
 import { PsalmsByTuneSection } from "@/components/PsalmsByTuneSection"
 import { TunePageTabs } from "../_components/TunePageTabs"
 import Breadcrumbs from "@/components/Breadcrumbs"
@@ -132,10 +136,20 @@ export default async function TunePage({ params }: PageProps) {
   // live recording of the same tune where one exists, and offered as nothing
   // where none does.
   const resolvedSoundcloudUrl = resolveRecordingUrl(tune.soundcloudUrl).url
+  // 2026-12-21 (catalog/recording-providers): the recording is resolved from
+  // every recording the tune holds, so the tune page offers the same
+  // fallback the sing view does — the YouTube recording when the SoundCloud
+  // one cannot play.
+  const recordingSources = resolveRecordingSources({
+    soundcloudUrl: tune.soundcloudUrl,
+    youtubeUrl: tune.youtubeUrl,
+  })
+  const resolvedYoutubeUrl =
+    recordingSourceFor(recordingSources, 'youtube')?.url ?? null
   const audioSources = resolveAudioSources({
     hasAbc: !!bestAbc && bestAbc.trim().length > 0,
     melismaStatus: latestMelismaStatus,
-    hasRecording: !!resolvedSoundcloudUrl,
+    hasRecording: recordingSources.length > 0,
   })
 
   const firstLinkedPsalmVersion = tune.psalmVersionTunes?.[0]?.psalmVersion ?? null
@@ -240,6 +254,7 @@ export default async function TunePage({ params }: PageProps) {
           <TuneMiniBarSection
             abc={bestAbc}
             soundcloudUrl={resolvedSoundcloudUrl}
+            youtubeUrl={resolvedYoutubeUrl}
             tuneName={tune.name ?? `Tune ${tune.id}`}
             variant="flow"
             melismaStatus={latestMelismaStatus}

@@ -578,6 +578,8 @@ export const feedbackSubmissions = pgTable('feedback_submissions', {
  *   - `tune`         the tune's name, so the alert can name it
  *   - `status`       'ok' (it plays) or 'dead' (it does not)
  *   - `title`        the title it resolved to, for the alert
+ *   - `provider`     which provider the recording is on ('soundcloud' or
+ *                    'youtube'), so the alert can name it
  *   - `lastCheckedAt` when it was last checked
  *   - `notifiedAt`   when the congregation was told. This is what makes the
  *                    alert happen ONCE: a restart, a deploy, or a hundred
@@ -588,6 +590,8 @@ export const recordingHealth = pgTable('recording_health', {
   tune: text('tune'),
   status: text('status').notNull(),
   title: text('title'),
+  /** Which provider the recording is hosted on: 'soundcloud' or 'youtube'. */
+  provider: text('provider'),
   lastCheckedAt: timestamp('last_checked_at').defaultNow().notNull(),
   notifiedAt: timestamp('notified_at'),
 })

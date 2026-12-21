@@ -25,7 +25,8 @@ import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { useSwipeGesture } from '@/hooks/useSwipeGesture'
 import { isPhoneDevice } from '@/lib/device'
 import { resolveRecordingUrl } from '@/lib/recording-health'
-import { RecordingEmbed } from '@/components/recording/RecordingEmbed'
+import { RecordingSourcePlayer } from '@/components/recording/RecordingSourcePlayer'
+import { resolveRecordingSources } from '@/lib/recording-providers'
 import AbcPlayer from '@/components/AbcPlayer'
 import { FullscreenOverlay } from './FullscreenOverlay'
 import { StanzaList } from './StanzaList'
@@ -530,6 +531,11 @@ export function NotationRenderer({
   // where none does, so the legacy embed never opens a player that says the
   // URL is invalid.
   const resolvedSoundcloudUrl = resolveRecordingUrl(soundcloudUrl).url
+  // 2026-12-21 (catalog/recording-providers): the recording is resolved from
+  // every provider the tune holds one on, so the legacy view offers the same
+  // fallback the sing view's bar does — the YouTube recording when the
+  // SoundCloud one cannot play.
+  const recordingSources = resolveRecordingSources({ soundcloudUrl, youtubeUrl })
   // chromeless mode permanently disables the FS overlay; the singing view IS the fullscreen.
   const allowFullscreen = !chromeless
   // ── Derived: phrases & cycles ──────────────────────────────────────────────
@@ -2816,14 +2822,16 @@ export function NotationRenderer({
     viewArea = (
       <div className="flex flex-col gap-3 w-full" data-legacy-view>
         <div data-legacy-embeds className="space-y-2 my-2">
-          {resolvedSoundcloudUrl ? (
+          {recordingSources.length > 0 ? (
             // 2026-12-16 (catalog/recording-failsafe): the same failsafe as
             // the sing view's bar — a recording that cannot play is replaced
             // by a plain notice instead of SoundCloud's error frame.
-            <RecordingEmbed
-              url={resolvedSoundcloudUrl}
+            // 2026-12-21 (catalog/recording-providers): the recording is
+            // resolved from every provider, so the legacy view falls back to
+            // the tune's other recording rather than to a notice.
+            <RecordingSourcePlayer
+              sources={recordingSources}
               tuneName={tuneName || null}
-              title={`SoundCloud recording: ${tuneName || 'tune'}`}
               height={166}
               className="rounded-md border border-border"
               dataAttributes={{ 'data-legacy-soundcloud': '' }}

@@ -279,6 +279,202 @@ const RECORDINGS_FOUND_BY_SEARCH: Record<string, FoundRecording> = {
 }
 
 /**
+ * An address held in a recording column that is not a recording of its tune.
+ *
+ * The `youtube_url` column holds 108 addresses. Ninety-five of them are
+ * YouTube links; the other thirteen are not YouTube links at all: five
+ * `hymnary.org` media addresses, a `hymnal.net` hymn page, a photograph, a
+ * hymnology record page, four SoundCloud addresses that are the tune's own
+ * recording, and one SoundCloud address that names a different tune.
+ *
+ * The YouTube links are checked too, and the audit found more: one video
+ * that no longer resolves, and two that resolve to a recording of another
+ * piece.
+ *
+ * None of them is offered as a recording, and each is recorded here so that
+ * the reason is written down rather than re-discovered. What happens to the
+ * row is the disposition:
+ *
+ *   - `clear`   — it carries no information about the tune.
+ *   - `dead`    — the recording does not exist any more.
+ *   - `misfiled` — it is a recording, but of another piece.
+ *   - `unreviewed` — it has not been judged. It is left in place and
+ *     reported, because an address nobody has looked at is not an address
+ *     nobody may discard.
+ */
+export interface NonRecordingAddress {
+  /** The address as the site holds it. */
+  url: string
+  /** The tune the address was held for. */
+  tune: string
+  /** Why the address is not a recording of that tune. */
+  reason: string
+  /** What to do with it. */
+  disposition: 'clear' | 'dead' | 'misfiled' | 'unreviewed'
+}
+
+/**
+ * The record of addresses that are not recordings of their tune.
+ *
+ * Keyed by the address's canonical form, so that an address is recognised
+ * however it is written — the key is computed, not typed, because an
+ * address with capitals in it (a photo link) would otherwise be recorded
+ * under a key nothing could look up.
+ */
+const NON_RECORDING_ADDRESSES: Record<string, NonRecordingAddress> = {}
+
+function recordNonRecordingAddress(
+  url: string,
+  tune: string,
+  reason: string,
+  disposition: NonRecordingAddress['disposition'],
+): void {
+  NON_RECORDING_ADDRESSES[canonicalRecordingUrl(url)] = {
+    url,
+    tune,
+    reason,
+    disposition,
+  }
+}
+
+// The same address as the tune's own SoundCloud recording, in the wrong
+// column. Nothing is lost by clearing it.
+recordNonRecordingAddress(
+  'https://soundcloud.com/connorq/psalm-89-tune-bishopthorpe',
+  'Bishopthorpe',
+  "The tune's own SoundCloud recording, held in the YouTube column.",
+  'clear',
+)
+recordNonRecordingAddress(
+  'https://soundcloud.com/connorq/psalm-15-tune-grafenberg-smv',
+  'Gräfenberg',
+  "The tune's own SoundCloud recording, held in the YouTube column.",
+  'clear',
+)
+recordNonRecordingAddress(
+  'https://soundcloud.com/connorq/psalm-34-tune-perfect-way-1',
+  'Perfect Way',
+  "The tune's own SoundCloud recording, held in the YouTube column.",
+  'clear',
+)
+recordNonRecordingAddress(
+  'https://soundcloud.com/connorq/psalm-4-v8-tune-wallace-smv',
+  'Wallace',
+  "The tune's own SoundCloud recording, held in the YouTube column.",
+  'clear',
+)
+// A SoundCloud recording of a different tune entirely.
+recordNonRecordingAddress(
+  'https://soundcloud.com/connorq/psalm-1-tune-arlington',
+  'Artaxerxes (EPC tune)',
+  'A recording of Arlington, not of this tune.',
+  'clear',
+)
+
+// Unreviewed: plausible addresses that identify no recording the site can
+// play, and that have not been judged by a human. They are reported and
+// left alone.
+recordNonRecordingAddress(
+  'https://hymnary.org/media/fetch/179495',
+  'Crimond',
+  'A hymnary.org media address, not a YouTube recording. Not judged.',
+  'unreviewed',
+)
+recordNonRecordingAddress(
+  'https://hymnary.org/media/fetch/183014',
+  'Culross',
+  'A hymnary.org media address, not a YouTube recording. Not judged.',
+  'unreviewed',
+)
+recordNonRecordingAddress(
+  'https://hymnary.org/media/fetch/179668',
+  'French',
+  'A hymnary.org media address, not a YouTube recording. Not judged.',
+  'unreviewed',
+)
+recordNonRecordingAddress(
+  'https://hymnary.org/media/fetch/180190',
+  'Glasgow',
+  'A hymnary.org media address, not a YouTube recording. Not judged.',
+  'unreviewed',
+)
+recordNonRecordingAddress(
+  'https://hymnary.org/media/fetch/108763',
+  'Howard',
+  'A hymnary.org media address, not a YouTube recording. Not judged.',
+  'unreviewed',
+)
+recordNonRecordingAddress(
+  'https://www.hymnal.net/en/hymn/h/371',
+  'I Need Thee',
+  'A page on a hymnary, not a recording. Not judged.',
+  'unreviewed',
+)
+recordNonRecordingAddress(
+  'https://photos.app.goo.gl/7X7qE7CKnvXDt1EL6',
+  'Israel',
+  'A photograph, not a recording.',
+  'unreviewed',
+)
+recordNonRecordingAddress(
+  'https://www.brethrenarchive.org/hymnology/recordings/hymn-tunes/rutherford/',
+  'Rutherford',
+  'A record page on a hymnology archive, not a recording. Not judged.',
+  'unreviewed',
+)
+
+// Found by the audit on 2026-12-21, when the YouTube recordings were
+// checked against YouTube's oEmbed endpoint for the first time.
+recordNonRecordingAddress(
+  'https://www.youtube.com/watch?v=-aBRcdD8noo',
+  'Belgrave',
+  'The video no longer resolves — it has been deleted or made private.',
+  'dead',
+)
+recordNonRecordingAddress(
+  'https://www.youtube.com/watch?v=z1WRt1Ag5gI',
+  'Cleansing Fountain',
+  'A recording of another hymn ("There Is A Fountain Filled With Blood").',
+  'misfiled',
+)
+recordNonRecordingAddress(
+  'https://www.youtube.com/watch?v=nWfZ-8s71-k',
+  'Shepherd',
+  'A recording of another hymn, to another tune ("Dominus Regit Me").',
+  'misfiled',
+)
+// The title rule does not know that a tune can have two names, and that the
+// title names one of them. Both of these play, so both are offered.
+recordNonRecordingAddress(
+  'https://youtu.be/UPm1IXF5YFE',
+  'Azmon/Denfield',
+  'The title names "Denfield", which is the tune\'s other name — the title rule does not know that.',
+  'unreviewed',
+)
+recordNonRecordingAddress(
+  'https://youtu.be/LB2efUp33B0',
+  'Thanksgiving',
+  'The title names no tune. Not judged.',
+  'unreviewed',
+)
+
+/**
+ * Is this address one the repository records as NOT a recording of a tune?
+ *
+ * The lookup is on the address's canonical form, so a re-shared link is
+ * recognised as the same address.
+ *
+ * An address that has not been judged (`unreviewed`) is NOT excluded: it may
+ * well be a recording, and it is left alone.
+ */
+export function isRecordedUnusableAddress(url: string | null | undefined): boolean {
+  if (!url || !url.trim()) return false
+  const entry = NON_RECORDING_ADDRESSES[canonicalRecordingUrl(url)]
+  if (!entry) return false
+  return entry.disposition !== 'unreviewed'
+}
+
+/**
  * Resolve a stored recording URL into the URL to offer.
  *
  * This is the ONE place the rule lives. A caller that turns a stored URL
@@ -325,6 +521,12 @@ export function recordedRecordingEntries(): {
   replacements: { deadUrl: string; liveUrl: string; tune: string; note: string }[]
   unusable: { url: string; tune: string; reason: string }[]
   found: { tune: string; url: string; note: string }[]
+  notRecordings: {
+    url: string
+    tune: string
+    reason: string
+    disposition: 'clear' | 'dead' | 'misfiled' | 'unreviewed'
+  }[]
 } {
   return {
     replacements: Object.entries(RECORDING_URL_REPLACEMENTS).map(([deadUrl, r]) => ({
@@ -342,6 +544,12 @@ export function recordedRecordingEntries(): {
       tune,
       url: f.url,
       note: f.note,
+    })),
+    notRecordings: Object.entries(NON_RECORDING_ADDRESSES).map(([, n]) => ({
+      url: n.url,
+      tune: n.tune,
+      reason: n.reason,
+      disposition: n.disposition,
     })),
   }
 }

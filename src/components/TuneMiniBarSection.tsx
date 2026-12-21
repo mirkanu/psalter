@@ -14,6 +14,8 @@ interface Props {
    */
   abc: string | null
   soundcloudUrl?: string | null
+  /** The tune's YouTube recording, if it holds one — the fallback recording. */
+  youtubeUrl?: string | null
   tuneName: string
   /**
    * 'fixed' (default) = floating viewport-bottom bar; 'inline' = fixed above
@@ -47,6 +49,7 @@ interface Props {
 export function TuneMiniBarSection({
   abc,
   soundcloudUrl,
+  youtubeUrl,
   tuneName,
   variant = 'fixed',
   melismaStatus = null,
@@ -72,6 +75,7 @@ export function TuneMiniBarSection({
         isPlaying={isPlaying}
         onPlayingChange={handlePlayingChange}
         soundcloudUrl={soundcloudUrl}
+        youtubeUrl={youtubeUrl}
         tuneName={tuneName}
         variant={variant}
         melismaStatus={melismaStatus}

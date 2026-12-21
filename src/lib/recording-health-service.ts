@@ -13,17 +13,21 @@
  *     record knows. That keeps the endpoint from being a way to make the
  *     site fetch arbitrary addresses, and keeps the congregation from being
  *     emailed about recordings that are not theirs.
- *   - A recording is checked against SoundCloud only when the site's record
- *     of it is missing or stale. A record younger than the TTL is the
- *     answer.
+ *   - A recording is checked against the provider that holds it, and only
+ *     when the site's record of it is missing or stale. A record younger
+ *     than the TTL is the answer.
  *   - The congregation is told ONCE per recording. The claim is taken from
  *     the row itself, so two visitors arriving together produce one email.
  */
 
-import { and, eq, isNotNull, isNull } from 'drizzle-orm'
+import { and, eq, isNotNull, isNull, or } from 'drizzle-orm'
 import { recordingHealth, tunes } from '@/db/schema'
 import { canonicalRecordingUrl, recordedRecordingEntries } from '@/lib/recording-health'
-import { checkRecording } from '@/lib/recording-check'
+import { checkRecording, checkYoutubeRecording } from '@/lib/recording-check'
+import {
+  canonicalRecordingKey,
+  type RecordingProvider,
+} from '@/lib/recording-providers'
 
 /** How long a check is trusted before it is made again. */
 export const RECORDING_HEALTH_TTL_MS = 12 * 60 * 60 * 1000
@@ -33,6 +37,8 @@ export interface RecordingHealthRow {
   tune: string | null
   status: string
   title: string | null
+  /** Which provider the recording is on: 'soundcloud' or 'youtube'. */
+  provider: string | null
   lastCheckedAt: Date
   notifiedAt: Date | null
 }
@@ -47,6 +53,7 @@ export interface RecordingHealthStore {
     tune: string | null
     status: 'ok' | 'dead'
     title: string | null
+    provider: RecordingProvider | null
     lastCheckedAt: Date
   }): Promise<void>
   /**
@@ -64,7 +71,10 @@ export interface RecordingHealthStore {
 export interface TuneRecordingRow {
   id: number
   name: string | null
+  /** The tune's SoundCloud recording. */
   url: string | null
+  /** The tune's YouTube recording. */
+  youtubeUrl: string | null
 }
 
 /** Builds a store over the site's database. */
@@ -109,6 +119,7 @@ export function createRecordingHealthStore(db: {
           tune: row.tune,
           status: row.status,
           title: row.title,
+          provider: row.provider,
           lastCheckedAt: row.lastCheckedAt,
           notifiedAt: null,
         })
@@ -118,6 +129,7 @@ export function createRecordingHealthStore(db: {
             tune: row.tune,
             status: row.status,
             title: row.title,
+            provider: row.provider,
             lastCheckedAt: row.lastCheckedAt,
           },
         })
@@ -148,10 +160,24 @@ export async function loadTuneRecordings(db: {
   }
 }): Promise<TuneRecordingRow[]> {
   const rows = await db
-    .select({ id: tunes.id, name: tunes.name, url: tunes.soundcloudUrl })
+    .select({
+      id: tunes.id,
+      name: tunes.name,
+      url: tunes.soundcloudUrl,
+      youtubeUrl: tunes.youtubeUrl,
+    })
     .from(tunes)
-    .where(isNotNull(tunes.soundcloudUrl))
+    .where(
+      or(isNotNull(tunes.soundcloudUrl), isNotNull(tunes.youtubeUrl)),
+    )
   return rows as unknown as TuneRecordingRow[]
+}
+
+/** Which tune is this recording, and which provider is it on? */
+export interface FoundTuneRecording {
+  id: number | null
+  name: string | null
+  provider: RecordingProvider
 }
 
 /**
@@ -159,24 +185,38 @@ export async function loadTuneRecordings(db: {
  *
  * The site's tune table first, then the repository's record of what a tune
  * should offer (a replacement for a link the table still holds).
+ *
+ * The provider decides which column is compared: a YouTube recording is
+ * matched against the tune's YouTube address, and a SoundCloud recording
+ * against its SoundCloud one. A recording's identity is its canonical key —
+ * the SoundCloud address without its share token, the YouTube video id —
+ * because two addresses for the same track differ only by the token.
  */
 export function findTuneForUrl(
   rows: TuneRecordingRow[],
   canonicalUrl: string,
-): { id: number | null; name: string | null } | null {
+  provider: RecordingProvider = 'soundcloud',
+): FoundTuneRecording | null {
   for (const row of rows) {
-    if (!row.url) continue
-    if (canonicalRecordingUrl(row.url) === canonicalUrl) {
-      return { id: row.id, name: row.name }
+    const address = provider === 'youtube' ? row.youtubeUrl : row.url
+    if (!address) continue
+    if (canonicalRecordingKey(provider, address) === canonicalUrl) {
+      return { id: row.id, name: row.name, provider }
     }
   }
 
-  const recorded = recordedRecordingEntries()
-  for (const r of recorded.replacements) {
-    if (canonicalRecordingUrl(r.liveUrl) === canonicalUrl) return { id: null, name: r.tune }
-  }
-  for (const u of recorded.unusable) {
-    if (canonicalRecordingUrl(u.url) === canonicalUrl) return { id: null, name: u.tune }
+  if (provider === 'soundcloud') {
+    const recorded = recordedRecordingEntries()
+    for (const r of recorded.replacements) {
+      if (canonicalRecordingUrl(r.liveUrl) === canonicalUrl) {
+        return { id: null, name: r.tune, provider }
+      }
+    }
+    for (const u of recorded.unusable) {
+      if (canonicalRecordingUrl(u.url) === canonicalUrl) {
+        return { id: null, name: u.tune, provider }
+      }
+    }
   }
 
   return null
@@ -184,21 +224,29 @@ export function findTuneForUrl(
 
 export type HealthOutcome =
   /** The recording can play. */
-  | { kind: 'ok'; title: string | null; tune: string | null }
+  | { kind: 'ok'; title: string | null; tune: string | null; provider: RecordingProvider }
   /** The recording cannot play. */
-  | { kind: 'dead'; title: string | null; tune: string | null; claimed: boolean }
+  | {
+      kind: 'dead'
+      title: string | null
+      tune: string | null
+      claimed: boolean
+      provider: RecordingProvider
+    }
 
 /**
  * Checks one recording and writes down what it found.
  *
  * `tuneRows` are the tune table's recorded URLs; `store` is the site's
- * record of what it has already checked.
+ * record of what it has already checked. The provider the recording is on
+ * decides which service is asked, and is written down with the result, so
+ * that the alert can name it.
  */
 export async function checkAndRecord(
   store: RecordingHealthStore,
   canonicalUrl: string,
   rawUrl: string,
-  tune: { id: number | null; name: string | null },
+  tune: { id: number | null; name: string | null; provider: RecordingProvider },
   now: Date = new Date(),
 ): Promise<HealthOutcome> {
   const row = await store.get(canonicalUrl)
@@ -208,16 +256,19 @@ export async function checkAndRecord(
 
   if (fresh && row) {
     if (row.status === 'ok') {
-      return { kind: 'ok', title: row.title, tune: row.tune }
+      return { kind: 'ok', title: row.title, tune: row.tune, provider: tune.provider }
     }
     // The record says it is dead. The notification is claimed here too, so
     // a visit after a mail outage (which released the claim) can still
     // report it.
     const claimed = await store.claimNotification(canonicalUrl, now)
-    return { kind: 'dead', title: row.title, tune: row.tune, claimed }
+    return { kind: 'dead', title: row.title, tune: row.tune, claimed, provider: tune.provider }
   }
 
-  const check = await checkRecording(tune.name ?? '', rawUrl)
+  const check =
+    tune.provider === 'youtube'
+      ? await checkYoutubeRecording(tune.name ?? '', rawUrl)
+      : await checkRecording(tune.name ?? '', rawUrl)
   const status: 'ok' | 'dead' = check.ok ? 'ok' : 'dead'
 
   await store.put({
@@ -225,13 +276,14 @@ export async function checkAndRecord(
     tune: tune.name,
     status,
     title: check.title,
+    provider: tune.provider,
     lastCheckedAt: now,
   })
 
   if (status === 'dead') {
     const claimed = await store.claimNotification(canonicalUrl, now)
-    return { kind: 'dead', title: check.title, tune: tune.name, claimed }
+    return { kind: 'dead', title: check.title, tune: tune.name, claimed, provider: tune.provider }
   }
 
-  return { kind: 'ok', title: check.title, tune: tune.name }
+  return { kind: 'ok', title: check.title, tune: tune.name, provider: tune.provider }
 }
