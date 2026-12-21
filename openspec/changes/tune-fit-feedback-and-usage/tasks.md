@@ -12,7 +12,7 @@ visible). The design is in `design.md`; the behaviour is in `specs/`.
 ## 2. The endpoint (#138)
 
 - [ ] 2.1 Add `POST /api/tune-fit-feedback`: unauthenticated, rate-limited with `src/lib/rate-limit.ts`, validating that the psalm and the tune are ones the site holds and that the psalm version, when given, belongs to that psalm; verify with `src/app/api/tune-fit-feedback/route.test.ts` covering a valid report, a report naming an unknown psalm, a report naming an unknown tune, a report naming a version that does not belong to the psalm, and a rate-limited request.
-- [ ] 2.2 Record the report and email the operator, through the site's shared mail primitive (`src/lib/email.ts`), naming the psalm, the tune and the note; verify with a unit test on the mail body that it names the psalm and the tune, and that the address comes from the same environment variable the other operator mail uses.
+- [ ] 2.2 Record the report and email the operator, through the site's shared mail primitive (`src/lib/email.ts`), naming the psalm, the tune and the note; verify with a unit test on the mail body that it names the psalm and the tune, and that the message goes to exactly one address — the feedback address (`PSALTER_FEEDBACK_TO_ADDRESS`, `manuelkuhs@gmail.com` by default) — and to no other recipient.
 
 ## 3. The capture surfaces (#138)
 

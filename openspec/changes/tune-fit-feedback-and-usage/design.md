@@ -191,6 +191,26 @@ usage signal; the precenting set's row gains a control. Nothing else moves, and
 nothing about the sing view changes — the psalm page is a static route and the new
 control is a client component that posts to an endpoint.
 
+### D9 — A report goes to one address, and to nobody else
+
+The email about a report goes to exactly one address: the site's feedback address,
+`manuelkuhs@gmail.com` by default and overridable by the single environment variable
+`PSALTER_FEEDBACK_TO_ADDRESS`. It is never a list, and a report is never copied to
+anyone else — not to the person who reported it, not to a precentor, not to a
+mailing list. The mailing list in the site is the changelog subscriber list, which is
+for publishing release notes, and publishing is the operator's word alone.
+
+**Alternative considered:** the feedback address and the recording-alert address as
+two recipients. Rejected: they are the same person, and a second address is a second
+thing to configure for no gain. The new module reads the feedback address, because a
+tune-fit report is feedback.
+
+**Alternative considered:** replying to the reporter by email when they leave one.
+Rejected for now: it would make the report a correspondence, and the reply would
+have to be moderated before it went anywhere near a stranger's inbox. The report is
+read in the admin area, and the answer to it is a decision about the recommended tune,
+not a reply.
+
 ## Risks / Trade-offs
 
 - **[The reports are anonymous and unverified.]** A report is a stranger's assertion
