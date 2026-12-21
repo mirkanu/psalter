@@ -39,7 +39,7 @@ operator has tested on the preview, production is left alone.
 | **#26** — Airtable exit verification | **Verified in runtime; needs a subscription decision** | No Airtable API call remains in `src/` — only in one-off backfill scripts (`migrate-airtable.ts` and friends). The Airtable subscription is still a cost line; cancelling it is the operator's call |
 | **#33** — REQUIREMENTS.md traceability rows | **Stale, close** | It refers to the GSD `requirements.mark-complete` tooling and `REQUIREMENTS.md`, which no longer exist. Planning is OpenSpec now |
 | **#41** — re-wire OCR solfège with a Vercel-stored key | **Stale, close** | Superseded by **#42**, which is itself deferred (needs a fresh Anthropic key — a cost decision). The Vercel/Neon framing no longer matches the VPS/Postgres deployment |
-| **#192** — the site never plays the YouTube recordings it holds | **Implemented, awaiting the operator's phone test** — `openspec/changes/recordings-provider-agnostic/` | Verified 2026-12-19: `TuneAudioPlayer` (the only YouTube-capable player) is rendered nowhere, and `YouTubeEmbed` is used only by `/dev/notation-compare`. 108 of 172 tunes hold a `youtube_url` that is never played — 95 of them YouTube links that resolve, 13 addresses that are not YouTube links at all. No tune holds a YouTube recording *without* a SoundCloud one, so the win is resilience: the recording survives the loss of one provider. Implemented and merged; the preview is deployed and the operator's phone test is the gate before production |
+| **#192** — the site never plays the YouTube recordings it holds | **Implemented and archived** — `openspec/changes/archive/2026-12-21-recordings-provider-agnostic/` | Verified 2026-12-19: `TuneAudioPlayer` (the only YouTube-capable player) is rendered nowhere, and `YouTubeEmbed` is used only by `/dev/notation-compare`. 108 of 172 tunes hold a `youtube_url` that is never played — 95 of them YouTube links that resolve, 13 addresses that are not YouTube links at all. No tune holds a YouTube recording *without* a SoundCloud one, so the win is resilience: the recording survives the loss of one provider. Implemented, merged and archived (2026-12-21); the preview is deployed and the operator's phone test is the gate before production |
 | **#42** — OCR re-enable | **Deferred** | Needs a fresh psalter-scoped Anthropic key: a spend decision, not a build decision |
 | **#60** — bot protection | **Open question, not planned** | Answer it deliberately, with the zone's own posture in mind (`cprc.co.uk` runs `security_level = medium` with `browser_check`, which already challenges non-browser clients) |
 
@@ -248,7 +248,7 @@ for any future change to the status bar.
 ### Workstream 5 — Recordings
 
 *Planned as two OpenSpec changes, both open:*
-`openspec/changes/recordings-provider-agnostic/` (issue **#192**) and
+`openspec/changes/archive/2026-12-21-recordings-provider-agnostic/` (issue **#192**, delivered and archived) and
 `openspec/changes/tune-fit-feedback-and-usage/` (issues **#138** and **#96**).
 The dependency map between them is in
 [`openspec/changes/README.md`](../openspec/changes/README.md). They are independent
@@ -260,7 +260,7 @@ of each other; **#192 first**, because it is the larger user-visible win.
    as well as a wiring one: the sing view's mini bar is 80 px tall in
    recording mode and a 16:9 embed does not fit that profile — it has to
    work on a phone.
-   *Change: `openspec/changes/recordings-provider-agnostic/`. The 16:9 embed is
+   *Change: `openspec/changes/archive/2026-12-21-recordings-provider-agnostic/`. The 16:9 embed is
    played **inline, in the very slot the SoundCloud embed occupies** — the same
    position, the video's own aspect ratio — rather than in a panel, because a
    panel covers the lyrics the visitor is there to sing. It is never played

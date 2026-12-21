@@ -12,7 +12,7 @@ items it covers, and its tasks carry those identifiers.
 
 | Change | Covers | Depends on |
 |---|---|---|
-| [`recordings-provider-agnostic`](recordings-provider-agnostic/) | #192 — play the YouTube recordings the site already holds, provider-agnostically, and on a phone | nothing |
+| [`recordings-provider-agnostic`](archive/2026-12-21-recordings-provider-agnostic/) | #192 — play the YouTube recordings the site already holds, provider-agnostically, and on a phone — **delivered and archived** (2026-12-21) | nothing |
 | [`tune-fit-feedback-and-usage`](tune-fit-feedback-and-usage/) | #138 — capture "this tune does not fit this psalm" feedback; #96 — surface tune usage so unused tunes are visible | nothing |
 
 **The map.** The two changes are independent: neither's work needs the other's. They
@@ -23,7 +23,8 @@ tune* — and each can be reviewed, verified and reverted on its own.
 **The order of preference.** `recordings-provider-agnostic` first. It is the larger
 user-visible win and it touches the surface every visitor uses; the fit-feedback
 change is an instrument the operator needs, and its value grows as it collects
-reports.
+reports. It is now done — implemented, merged, previewed and archived on 2026-12-21 —
+so `tune-fit-feedback-and-usage` is the only change in flight.
 
 **Inside the second change.** #138 is implemented before #96, because the reports are
 the new information and the usage figures are what makes them actionable — a report

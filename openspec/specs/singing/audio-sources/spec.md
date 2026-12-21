@@ -16,7 +16,9 @@ notation **and** that notation is approved. Approval is explicit: a status of
 `approved`, and nothing else — `null`, `not_approved` and any unknown value
 all mean no.
 
-A tune SHALL offer a recording audio source only when it has a recording URL.
+A tune SHALL offer a recording audio source only when it has a recording on some
+provider. Which provider holds it SHALL NOT change what the visitor is offered:
+the recording is one audio source, and the provider is how it is hosted.
 
 #### Scenario: A tune with approved digital notation and a recording
 
@@ -41,6 +43,12 @@ A tune SHALL offer a recording audio source only when it has a recording URL.
 
 - **WHEN** a visitor opens a tune with no recording and no approved digital notation
 - **THEN** no audio control is offered
+
+#### Scenario: A tune whose only recording is on a second provider
+
+- **WHEN** a visitor opens a tune whose recording is on a second provider
+- **THEN** the recording is offered
+- **AND** it is the same audio source it would be on any other provider
 
 ### Requirement: A source switch is offered only when there is more than one source
 
