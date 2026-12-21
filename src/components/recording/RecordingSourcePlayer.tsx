@@ -14,13 +14,16 @@
  * The provider is never offered to the visitor as a choice. A recording is
  * one audio source, however it is hosted.
  *
- * A YouTube recording is a 16:9 embed, which does not fit the sing view's
- * 80-pixel mini bar, so it is played in a `RecordingPanel` — a full-viewport
- * surface that changes nothing about the sing view.
+ * The fallback is played **inline, in the very slot the SoundCloud recording
+ * occupies** — the same position in the page, the same height, the same
+ * surrounding chrome. There is no panel and no modal: an overlay that covers
+ * the lyrics is a recording that is not really offered, and the sing view
+ * exists so that the visitor can read the words and sing. The fallback's
+ * width follows the video's own 16:9 aspect, so the slot never grows and the
+ * video is never distorted.
  */
 
-import { useState, type ReactNode } from 'react'
-import { Play } from 'lucide-react'
+import type { ReactNode } from 'react'
 import {
   recordingSourceFor,
   type RecordingSource,
@@ -28,7 +31,6 @@ import {
 import { currentPagePath, useRecordingHealth } from '@/hooks/useRecordingHealth'
 import { RecordingEmbed } from './RecordingEmbed'
 import { YouTubeRecordingEmbed } from './YouTubeRecordingEmbed'
-import { RecordingPanel } from './RecordingPanel'
 
 export interface RecordingSourcePlayerProps {
   /** The recordings the tune holds, in the order they are offered. */
@@ -47,6 +49,33 @@ export interface RecordingSourcePlayerProps {
   autoPlay?: boolean
 }
 
+/**
+ * The width of a 16:9 video at a given height.
+ *
+ * The fallback takes the slot's height, so this is what keeps the video in
+ * the same box the SoundCloud recording occupied.
+ */
+export function videoWidthForHeight(height: number): number {
+  return Math.round((height * 16) / 9)
+}
+
+/**
+ * The data attributes for the fallback's iframe.
+ *
+ * A surface marks the SoundCloud recording's iframe with its provider's name
+ * (`data-legacy-soundcloud`); the fallback is the other provider, so the
+ * attribute follows the recording that is actually played.
+ */
+function fallbackDataAttributes(
+  dataAttributes: Record<string, string> | undefined,
+): Record<string, string> {
+  const out: Record<string, string> = {}
+  for (const [key, value] of Object.entries(dataAttributes ?? {})) {
+    out[key.replace(/soundcloud/gi, 'youtube')] = value
+  }
+  return out
+}
+
 export function RecordingSourcePlayer({
   sources,
   tuneName,
@@ -56,8 +85,6 @@ export function RecordingSourcePlayer({
   dataAttributes,
   autoPlay = false,
 }: RecordingSourcePlayerProps) {
-  const [panelOpen, setPanelOpen] = useState(false)
-
   const soundcloud = recordingSourceFor(sources, 'soundcloud')
   const youtube = recordingSourceFor(sources, 'youtube')
 
@@ -68,8 +95,11 @@ export function RecordingSourcePlayer({
 
   if (!soundcloud && !youtube) return null
 
-  // The SoundCloud recording plays in place, unless it cannot play.
-  if (soundcloud && !soundcloudDead) {
+  // The SoundCloud recording plays in place, unless it cannot play and the
+  // tune holds a recording on the other provider. When it cannot play and
+  // there is no fallback, it is still rendered — the plain notice that
+  // replaces a dead recording is the right answer there.
+  if (soundcloud && !(soundcloudDead && youtube)) {
     return (
       <RecordingEmbed
         url={soundcloud.url}
@@ -84,44 +114,21 @@ export function RecordingSourcePlayer({
     )
   }
 
-  // The YouTube recording is what is left. It does not fit the bar, so it
-  // is offered in a panel.
+  // The fallback: the tune's recording on the other provider, played in the
+  // very slot the SoundCloud recording would have occupied.
   if (!youtube) return null
 
   return (
-    <>
-      <button
-        type="button"
-        onClick={() => setPanelOpen(true)}
-        data-recording-panel-trigger
-        className="flex items-center gap-2 rounded-md border border-border px-2 py-1 text-sm text-muted-foreground hover:text-foreground active:scale-[0.98] transition-all duration-75"
-      >
-        <Play className="h-4 w-4 fill-current" />
-        <span>Play recording</span>
-      </button>
-      {disclaimer ? (
-        <span
-          data-audio-disclaimer
-          aria-live="polite"
-          className="ml-2 text-xs italic text-muted-foreground truncate max-w-[200px] shrink-0"
-        >
-          {disclaimer}
-        </span>
-      ) : null}
-      <RecordingPanel
-        open={panelOpen}
-        onClose={() => setPanelOpen(false)}
-        title={`Recording: ${tuneName ?? 'tune'}`}
-        footer={disclaimer}
-      >
-        <YouTubeRecordingEmbed
-          url={youtube.url}
-          embedUrl={youtube.embedUrl ?? ''}
-          tuneName={tuneName ?? null}
-          title={`YouTube: ${tuneName ?? 'recording'}`}
-          dataAttributes={dataAttributes}
-        />
-      </RecordingPanel>
-    </>
+    <YouTubeRecordingEmbed
+      url={youtube.url}
+      embedUrl={youtube.embedUrl ?? ''}
+      tuneName={tuneName ?? null}
+      title={`YouTube: ${tuneName ?? 'recording'}`}
+      height={height}
+      width={videoWidthForHeight(height)}
+      className={className}
+      footer={disclaimer}
+      dataAttributes={fallbackDataAttributes(dataAttributes)}
+    />
   )
 }

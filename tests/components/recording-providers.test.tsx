@@ -4,18 +4,19 @@
 // The behaviour contracts:
 //   1. The SoundCloud recording plays in place, while it plays.
 //   2. When the SoundCloud recording cannot play, the tune's YouTube
-//      recording is offered instead — in a panel, because a 16:9 embed does
-//      not fit the mini bar.
+//      recording is played **in the same slot** — the same position, the same
+//      height, and no panel or modal anywhere.
 //   3. A tune whose only recording is a YouTube one offers that recording.
 //   4. The provider is never offered as a choice: there is one recording
 //      source, and no switch for it.
 import { describe, it, expect, afterEach, vi } from 'vitest'
-import { render, cleanup, waitFor, fireEvent } from '@testing-library/react'
+import { render, cleanup, waitFor } from '@testing-library/react'
 import { PlayMiniBar } from '@/components/singing/PlayMiniBar'
 import { resetRecordingHealthCache } from '@/hooks/useRecordingHealth'
 
 const SOUNDCLOUD = 'https://soundcloud.com/scottishpsalmody/psalm-85-ebenezer-sing-psalms'
 const YOUTUBE = 'https://youtu.be/48H1SaT4Q8s?si=6md7Zpqzx4O_AlRr'
+const YOUTUBE_EMBED = 'https://www.youtube.com/embed/48H1SaT4Q8s'
 
 /** The site's answer about one recording. */
 function stubHealth(status: 'ok' | 'dead') {
@@ -66,6 +67,13 @@ function renderBar(props: {
   )
 }
 
+/** No panel, no modal, no dialog: the recording is played in place. */
+function expectNoOverlay() {
+  expect(document.querySelector('[data-recording-panel]')).toBeNull()
+  expect(document.querySelector('[data-recording-panel-trigger]')).toBeNull()
+  expect(document.querySelector('[role="dialog"]')).toBeNull()
+}
+
 describe('PlayMiniBar — the recording it plays, whichever provider holds it', () => {
   it('plays the SoundCloud recording in place while it can play', async () => {
     stubHealth('ok')
@@ -73,73 +81,58 @@ describe('PlayMiniBar — the recording it plays, whichever provider holds it', 
     await waitFor(() => expect(container.querySelector('iframe')).not.toBeNull(), { timeout: 3000 })
     const src = decodeURIComponent(container.querySelector('iframe')!.getAttribute('src') ?? '')
     expect(src).toContain('soundcloud.com')
-    // The YouTube recording is not offered as a second source.
-    expect(container.querySelector('[data-recording-panel-trigger]')).toBeNull()
+    // The YouTube recording is not offered as a second source, and its
+    // player is not loaded at all.
+    expect(container.querySelector('[data-provider="youtube"]')).toBeNull()
+    expectNoOverlay()
   })
 
-  it('offers the YouTube recording when the SoundCloud one cannot play', async () => {
+  it('plays the YouTube recording in the same slot when the SoundCloud one cannot play', async () => {
     stubHealth('dead')
     const { container } = renderBar({ soundcloudUrl: SOUNDCLOUD, youtubeUrl: YOUTUBE })
     await waitFor(
-      () => expect(container.querySelector('[data-recording-panel-trigger]')).not.toBeNull(),
+      () => expect(container.querySelector('[data-provider="youtube"]')).not.toBeNull(),
       { timeout: 3000 },
     )
+
+    const iframe = container.querySelector('iframe[data-provider="youtube"]')!
+    expect(iframe.getAttribute('src')).toBe(YOUTUBE_EMBED)
+    // The fallback occupies the box the SoundCloud recording occupied: the
+    // mini bar's 56 px embed, with the width following the 16:9 aspect.
+    expect(iframe.style.height).toBe('56px')
+    expect(iframe.style.width).toBe('100px')
     // The broken SoundCloud player is not mounted at all.
-    expect(container.querySelector('iframe')).toBeNull()
+    expect(container.querySelector('iframe[data-legacy-soundcloud]')).toBeNull()
+    // And nothing is opened over the page.
+    expectNoOverlay()
   })
 
-  it('offers the YouTube recording for a tune whose only recording is one', async () => {
+  it('plays the YouTube recording for a tune whose only recording is one', async () => {
     stubHealth('ok')
     const { container } = renderBar({ soundcloudUrl: null, youtubeUrl: YOUTUBE })
     await waitFor(
-      () => expect(container.querySelector('[data-recording-panel-trigger]')).not.toBeNull(),
+      () => expect(container.querySelector('[data-provider="youtube"]')).not.toBeNull(),
       { timeout: 3000 },
     )
-    expect(container.querySelector('iframe')).toBeNull()
+    expect(container.querySelector('iframe')!.getAttribute('src')).toBe(YOUTUBE_EMBED)
+    expectNoOverlay()
   })
 
-  it('opens the recording in a panel, and closes it again', async () => {
+  it('shows the plain notice for a dead recording when the tune holds no other', async () => {
     stubHealth('dead')
-    const { container } = renderBar({ soundcloudUrl: SOUNDCLOUD, youtubeUrl: YOUTUBE })
+    const { container } = renderBar({ soundcloudUrl: SOUNDCLOUD, youtubeUrl: null })
     await waitFor(
-      () => expect(container.querySelector('[data-recording-panel-trigger]')).not.toBeNull(),
+      () => expect(container.querySelector('[data-recording-unavailable]')).not.toBeNull(),
       { timeout: 3000 },
     )
-
-    fireEvent.click(container.querySelector('[data-recording-panel-trigger]')!)
-    await waitFor(() => expect(document.querySelector('[data-recording-panel]')).not.toBeNull())
-
-    const embed = document.querySelector('[data-recording-panel] iframe')
-    expect(embed).not.toBeNull()
-    expect(embed!.getAttribute('src')).toBe('https://www.youtube.com/embed/48H1SaT4Q8s')
-    // The panel carries the lyrics disclaimer.
-    expect(document.querySelector('[data-recording-disclaimer]')?.textContent).toContain(
-      'Lyrics in recording may not match',
-    )
-
-    // Escape closes it.
-    fireEvent.keyDown(window, { key: 'Escape' })
-    await waitFor(() => expect(document.querySelector('[data-recording-panel]')).toBeNull())
-  })
-
-  it('closes the panel when the recording is tapped outside', async () => {
-    stubHealth('dead')
-    const { container } = renderBar({ soundcloudUrl: null, youtubeUrl: YOUTUBE })
-    await waitFor(
-      () => expect(container.querySelector('[data-recording-panel-trigger]')).not.toBeNull(),
-      { timeout: 3000 },
-    )
-    fireEvent.click(container.querySelector('[data-recording-panel-trigger]')!)
-    await waitFor(() => expect(document.querySelector('[data-recording-panel]')).not.toBeNull())
-
-    fireEvent.click(document.querySelector('[data-recording-panel]')!)
-    await waitFor(() => expect(document.querySelector('[data-recording-panel]')).toBeNull())
+    expect(container.textContent).toContain('no longer available')
+    expectNoOverlay()
   })
 
   it('offers no recording at all for a tune with none', () => {
     stubHealth('ok')
     const { container } = renderBar({ soundcloudUrl: null, youtubeUrl: null })
     expect(container.querySelector('iframe')).toBeNull()
-    expect(container.querySelector('[data-recording-panel-trigger]')).toBeNull()
+    expectNoOverlay()
   })
 })

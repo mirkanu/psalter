@@ -109,8 +109,7 @@ export function PlayMiniBar({
   // from EVERY recording the tune holds — the SoundCloud one and the YouTube
   // one — so a recording survives the loss of one provider. The YouTube
   // recording is the fallback: it plays when the SoundCloud recording
-  // cannot, and it is played in a panel, because a 16:9 embed does not fit
-  // this bar.
+  // cannot, and it plays in this bar's own slot, at the slot's height.
   const recordingSources = resolveRecordingSources({ soundcloudUrl, youtubeUrl })
   const soundcloudSource = recordingSourceFor(recordingSources, 'soundcloud')
   // Bug 3 (260717-mwv): audio-only tunes (no ABC at all) must never attempt
@@ -570,8 +569,8 @@ export function PlayMiniBar({
                 2026-12-21 (catalog/recording-providers): the source player
                 resolves the recording from every provider the tune holds a
                 recording on. The SoundCloud one plays in place; the YouTube
-                one is the fallback, and it is played in a recording panel,
-                because a 16:9 embed does not fit this bar. */}
+                one is the fallback, and it plays in this same slot, at this
+                slot's height — nothing is opened over the page. */}
             <RecordingSourcePlayer
               sources={recordingSources}
               tuneName={tuneName ?? null}

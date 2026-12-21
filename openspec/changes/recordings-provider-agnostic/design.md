@@ -111,35 +111,57 @@ list — and the YouTube check adds no second recipient. A dead recording is rep
 once, to one person; the fallback that keeps the visitor hearing the tune changes
 nothing about who is told.
 
-### D4 — The YouTube recording is played in a full-screen recording panel
+### D4 — The fallback recording is played inline, in the slot the SoundCloud recording occupies
 
-The mini bar keeps its two profiles (44 px piano, 80 px recording). When the recording
-is a YouTube one, the bar shows a play control and the tune's name; pressing it opens
-a **recording panel** — a fixed, full-viewport overlay holding the 16:9 embed at its
-own aspect ratio, centred, with the lyrics-mismatch disclaimer, dismissed by a tap
-outside the embed, the Escape key, or a swipe.
+*(Supersedes the earlier D4 of this change, which put the fallback in a full-screen
+recording panel. The operator rejected the panel on 2026-12-21: a panel covers the
+lyrics, and the sing view exists so that the visitor can read the words and sing.)*
+
+Every surface that plays a recording has exactly one recording slot: the place the
+SoundCloud embed already occupies. When the SoundCloud recording cannot play, the
+tune's YouTube recording is played **in that same slot** — same position in the
+page, same height, same disclaimer, same surrounding chrome. There is no panel, no
+modal, and no second surface.
+
+The rule in one sentence: **the fallback occupies the box the SoundCloud recording
+would have occupied.** Its width follows from the video's 16:9 aspect and the slot's
+height, so the video is never distorted and the slot never grows.
+
+| Surface | The SoundCloud embed's height | The fallback's height | The fallback's width |
+|---|---|---|---|
+| The sing view's mini bar | 56 px | 56 px | 100 px |
+| The legacy view's always-on embed | 166 px | 166 px | 295 px |
+| A tune row's inline player | 96 px | 96 px | 171 px |
+
+Nothing else moves. The mini bar keeps its two profiles (44 px piano, 80 px
+recording); the sing view's height, its scroll region and the visitor's place in the
+psalm are untouched; the sing view's document still does not scroll.
+
+The fallback is mounted only once the SoundCloud recording is *known* to be dead, so
+a page whose SoundCloud recording is alive never loads the YouTube player at all.
 
 **Alternatives considered:**
 
-- *Make the mini bar taller when the recording is a YouTube one.* Rejected: the bar's
+- *Make the mini bar taller when the fallback is a video.* Rejected: the bar's
   height is reported to the sing view, which reserves that much space at the bottom of
   the scrolling region; a 219 px bar would eat a third of the sing view on a 390 px
   phone, and the region is already `h-[calc(100dvh - 104px - …)]`. The sing view's
   fixed-height region and its document-scroll behaviour (`layout/sing-view-scroll`)
   would both be disturbed by an unrelated change, which `docs/research/visitor-workflows.md`
   §5 says explicitly not to do.
-- *A modal sheet in the middle of the screen.* Rejected in favour of a full-screen
-  overlay: on a phone, a 16:9 embed plus a title plus a close control is the whole
-  screen at 390×844, and a partially-covered screen reads as a dialog about the
-  recording rather than the recording itself.
+- *A full-screen recording panel (the earlier D4).* Rejected by the operator: it
+  covers the lyrics, so the visitor cannot sing from the page while it is open. The
+  sing view's whole purpose is the words and the staff being visible at once.
+- *A modal sheet in the middle of the screen.* Rejected for the same reason — it
+  covers the content the visitor is there to read.
 - *Open the YouTube site in a new tab.* Rejected: it leaves the site, loses the
   sing view's context, and is blocked or awkward inside the installed iOS app.
 
-The panel is an overlay: it does not change the sing view's height, its scroll region,
-or the visitor's place in the psalm, and the sing view's document still does not
-scroll. The existing swipe machinery (`src/hooks/useSwipeToDismiss.ts`, added by the
-operator-suggested-features change) is reused for the dismissal, so the panel obeys
-the same direction lock and the same `prefers-reduced-motion` rule as the modals.
+**The trade this makes.** The fallback in the sing view's mini bar is a 100×56
+player, which is smaller than a full-screen one. That is the cost of keeping the
+lyrics on screen, and it is the trade the operator chose. Where the slot is
+generous — the legacy view's 166 px embed, the tune row's 96 px player — the
+fallback is a normal-sized player.
 
 ### D5 — The addresses that are not recordings are recorded, and the empty ones cleared
 
@@ -218,15 +240,15 @@ player decides.
 - **[The recording falls back to a different performance of the same tune.]** The
   SoundCloud and YouTube recordings of a tune are usually different performers, and
   the YouTube ones are often a psalm sung to the tune rather than the tune alone.
-  → The lyrics-mismatch disclaimer travels with the recording and is shown in the
-  panel; the panel names the tune; the operator's own judgement on the preview is the
+  → The lyrics-mismatch disclaimer travels with the recording and is shown beside
+  the fallback, in the same slot; the operator's own judgement on the preview is the
   gate before production. The fallback is also *not* offered when the SoundCloud
   recording is merely "not yet checked" — only when it is known to be dead.
 - **[A YouTube embed is heavier than the SoundCloud widget.]** The YouTube player
   loads third-party JavaScript, which the SoundCloud widget also does, but a video
-  player loads more. → The embed is mounted only when the panel is opened, never on
-  page load, so the sing view's initial render is unchanged. The panel is opened on a
-  visitor's explicit action.
+  player loads more. → The fallback is mounted only once the SoundCloud recording is
+  known to be dead, so the common case — a live SoundCloud recording — never loads
+  the YouTube player, and the sing view's initial render is unchanged.
 - **[The check endpoint now accepts a YouTube address.**] The endpoint refuses
   addresses the site does not offer, and the set of addresses it will check grows.
   → The guard is unchanged: the address must match a tune the site holds a recording
@@ -235,9 +257,10 @@ player decides.
   the schema.]** → The column is added by the same on-demand DDL that creates the
   table (`src/lib/recording-health-schema.ts`), which already runs once per process
   and never throws. `scripts/recording-health-table.sql` is updated to match.
-- **[The sing view's layout moves if the bar's height changes.]** → The bar's two
-  profiles are unchanged (44 px and 80 px); the panel is an overlay and reports no
-  height. `scripts/measure-document-scroll.mjs` is re-run at 390×844 to confirm the
+- **[The sing view's layout moves if the bar's height changes.]** → The fallback
+  occupies the same box the SoundCloud recording occupied, so the bar's two
+  profiles are unchanged (44 px and 80 px) and the fallback reports no height of
+  its own. `scripts/measure-document-scroll.mjs` is re-run at 390×844 to confirm the
   sing view's document still does not scroll.
 - **[A tune whose only recording is a YouTube one has never existed.]** The measured
   95 tunes all hold a SoundCloud recording as well, so the fallback is exercised today
@@ -255,8 +278,9 @@ player decides.
    report has been read.
 3. Merge to `master` through a PR; deploy to the preview (`psalter-preview deploy`).
 4. The operator tests on `psalter-beta.gsdlabs.dev`, on a phone: a tune with a
-   SoundCloud recording plays it; the recording panel opens, fits and dismisses; the
-   sing view keeps its place and does not scroll the document.
+   SoundCloud recording plays it; a tune whose SoundCloud recording is dead plays
+   its YouTube recording in the same slot; the sing view keeps its place and does
+   not scroll the document.
 5. Only then a production deploy (`bash scripts/deploy.sh` on the VPS).
 6. Rollback: the change adds a column and a table-free code path; reverting the
    commit leaves the extra column in place, which is harmless.
