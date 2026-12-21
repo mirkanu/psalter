@@ -90,7 +90,9 @@ it.
 - `POST /api/tune-fit-feedback`: unauthenticated, rate-limited with the site's
   existing limiter (`src/lib/rate-limit.ts`), validated against the psalm and tune the
   report names, storing the pair and emailing the operator through the site's shared
-  mail primitive (`src/lib/email.ts`), the way the recording alert does.
+  mail primitive (`src/lib/email.ts`), the way the recording alert does. **The report
+  goes to one address** — the site's feedback address, `manuelkuhs@gmail.com` by
+  default — **and to nobody else.**
 - The report control on the psalm page and in the precenting set's item row.
 - An admin-only page for the reports, and an admin-only report of the tunes nothing
   references.

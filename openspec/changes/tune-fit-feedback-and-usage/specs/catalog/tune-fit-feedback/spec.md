@@ -78,6 +78,9 @@ The site SHALL email the operator the first time a report is made, naming the ps
 the tune and the note if there was one, so that a report is acted on rather than
 filed.
 
+The email SHALL go to the one address the site's operator mail uses — and to no other
+recipient, and to no list.
+
 #### Scenario: The first report about a pair
 
 - **WHEN** a report is made and no report about that pair has been made before
@@ -89,6 +92,12 @@ filed.
 - **WHEN** a second report is made about a pair that has already been reported
 - **THEN** the operator is emailed about that report too
 - **AND** the first report is not changed or lost
+
+#### Scenario: Only one recipient
+
+- **WHEN** a report is made
+- **THEN** the email has exactly one recipient
+- **AND** that recipient is the address the site's other operator mail uses
 
 ### Requirement: The reports are reviewable by pair
 

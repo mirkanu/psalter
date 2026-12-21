@@ -104,6 +104,13 @@ is never told.
 recording. The check is only ever made for a recording the site itself offers, exactly
 as today.
 
+**The alert's recipient does not change.** The alert about a recording that cannot play
+goes to exactly one address — the owner's, `manuelkuhs@gmail.com` by default and
+overridable by a single environment variable (`PSALTER_RECORDING_ALERT_TO`), never a
+list — and the YouTube check adds no second recipient. A dead recording is reported
+once, to one person; the fallback that keeps the visitor hearing the tune changes
+nothing about who is told.
+
 ### D4 — The YouTube recording is played in a full-screen recording panel
 
 The mini bar keeps its two profiles (44 px piano, 80 px recording). When the recording
