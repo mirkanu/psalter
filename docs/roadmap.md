@@ -264,9 +264,11 @@ of each other; **#192 first**, because it is the larger user-visible win.
    offered in a full-screen **recording panel** rather than by making the bar
    taller, because the bar's height is what the sing view reserves space for.
    The `youtube_url` column also holds 13 addresses that are not YouTube links;
-   they are recorded and excluded, and six of them (duplicates of the tune's own
-   SoundCloud recording, and one link to another tune) are cleared by the
-   existing repair script.*
+   they are recorded and excluded, and five of them (four duplicates of the
+   tune's own SoundCloud recording, and one link to another tune) are cleared by
+   the existing repair script.*
+   *Status: implemented and merged (PRs #266, #267), deployed to the preview,
+   awaiting the operator's phone test before production.*
 2. **#138** — capture "this tune does not fit this psalm" feedback. This is
    the input to a recommended-tune revision, and it feeds **#96**
    (`referencedBy` metadata on psalm rows, so unused tunes are visible and
