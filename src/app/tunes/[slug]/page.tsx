@@ -3,6 +3,7 @@ export const revalidate = false
 import { notFound, permanentRedirect } from "next/navigation"
 import type { Metadata } from "next"
 import { fetchTuneDetail, fetchTuneBySlug, fetchTuneSlugs, fetchTuneMelismaStatus } from "@/db/queries/tunes"
+import { fetchTuneUsage, usageForTune } from "@/db/queries/tune-usage"
 import { fetchPsalmsByMeter, fetchPsalmListRows } from "@/db/queries/psalms"
 import { deriveVersionSlug, stripStar } from "@/lib/psalm-slugs"
 import {
@@ -116,6 +117,12 @@ export default async function TunePage({ params }: PageProps) {
   // All psalms with the same meter (for "Select different Psalm" dialog)
   const psalmsForMeter = tune.meter ? await fetchPsalmsByMeter(tune.meter) : []
   const allPsalmRows = await fetchPsalmListRows()
+
+  // Issue #96: how widely this tune is used — what was really sung in
+  // recorded services, and what precentors have chosen. Read at build time,
+  // inside the same cached read the page's other figures come from, so the
+  // page stays prerendered and the figures change at the next redeploy.
+  const tuneUsage = usageForTune(await fetchTuneUsage(), tune.id)
 
   const moods = tune.tuneMoods.map((tm) => tm.mood.name).filter(Boolean) as string[]
   // Issue #15: hide notation on /tunes/[slug] for tunes that are not
@@ -292,6 +299,7 @@ export default async function TunePage({ params }: PageProps) {
           allPsalmRows={allPsalmRows}
           tuneId={tune.id}
           meter={tune.meter}
+          usage={tuneUsage}
         />
       </div>
     </div>

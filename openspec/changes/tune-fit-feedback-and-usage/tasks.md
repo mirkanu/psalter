@@ -6,37 +6,37 @@ visible). The design is in `design.md`; the behaviour is in `specs/`.
 
 ## 1. The store for the reports (#138)
 
-- [ ] 1.1 Add the `tune_fit_feedback` table to `src/db/schema.ts` — the psalm, the psalm version (nullable), the tune, the note (nullable), the source, the timestamp — and create it on demand in a new `src/lib/tune-fit-feedback-schema.ts`, following `src/lib/recording-health-schema.ts`; verify by running the DDL against the development database and confirming the table exists and that the module never throws.
-- [ ] 1.2 Add a query module that reads the reports grouped by psalm-and-tune pair, with the number of reports per pair and the notes, ordered so the pair reported most comes first; verify with unit tests covering: no reports, one report, two reports about the same pair, and two pairs with different counts.
+- [x] 1.1 Add the `tune_fit_feedback` table to `src/db/schema.ts` — the psalm, the psalm version (nullable), the tune, the note (nullable), the source, the timestamp — and create it on demand in a new `src/lib/tune-fit-feedback-schema.ts`, following `src/lib/recording-health-schema.ts`; verify by running the DDL against the development database and confirming the table exists and that the module never throws.
+- [x] 1.2 Add a query module that reads the reports grouped by psalm-and-tune pair, with the number of reports per pair and the notes, ordered so the pair reported most comes first; verify with unit tests covering: no reports, one report, two reports about the same pair, and two pairs with different counts.
 
 ## 2. The endpoint (#138)
 
-- [ ] 2.1 Add `POST /api/tune-fit-feedback`: unauthenticated, rate-limited with `src/lib/rate-limit.ts`, validating that the psalm and the tune are ones the site holds and that the psalm version, when given, belongs to that psalm; verify with `src/app/api/tune-fit-feedback/route.test.ts` covering a valid report, a report naming an unknown psalm, a report naming an unknown tune, a report naming a version that does not belong to the psalm, and a rate-limited request.
-- [ ] 2.2 Record the report and email the operator, through the site's shared mail primitive (`src/lib/email.ts`), naming the psalm, the tune and the note; verify with a unit test on the mail body that it names the psalm and the tune, and that the message goes to exactly one address — the feedback address (`PSALTER_FEEDBACK_TO_ADDRESS`, `manuelkuhs@gmail.com` by default) — and to no other recipient.
+- [x] 2.1 Add `POST /api/tune-fit-feedback`: unauthenticated, rate-limited with `src/lib/rate-limit.ts`, validating that the psalm and the tune are ones the site holds and that the psalm version, when given, belongs to that psalm; verify with `src/app/api/tune-fit-feedback/route.test.ts` covering a valid report, a report naming an unknown psalm, a report naming an unknown tune, a report naming a version that does not belong to the psalm, and a rate-limited request.
+- [x] 2.2 Record the report and email the operator, through the site's shared mail primitive (`src/lib/email.ts`), naming the psalm, the tune and the note; verify with a unit test on the mail body that it names the psalm and the tune, and that the message goes to exactly one address — the feedback address (`PSALTER_FEEDBACK_TO_ADDRESS`, `manuelkuhs@gmail.com` by default) — and to no other recipient.
 
 ## 3. The capture surfaces (#138)
 
-- [ ] 3.1 Add the report control to the psalm page, beside the recommended tune — a small link that opens a short form with an optional note, and says plainly that the report will be passed on; verify with a component test that the control is present on a psalm page and that submitting it posts the psalm, the version and the tune.
-- [ ] 3.2 Add the report control to the precenting set's item row, beside the verse range the row already edits inline; verify with a component test that the control appears on an item row and that the report it makes names the psalm and the tune of that item.
+- [x] 3.1 Add the report control to the psalm page, beside the recommended tune — a small link that opens a short form with an optional note, and says plainly that the report will be passed on; verify with a component test that the control is present on a psalm page and that submitting it posts the psalm, the version and the tune.
+- [x] 3.2 Add the report control to the precenting set's item row, beside the verse range the row already edits inline; verify with a component test that the control appears on an item row and that the report it makes names the psalm and the tune of that item.
 - [ ] 3.3 Make the control work on a phone: the form, its note field and its submit control are reachable at 390 px wide, and the keyboard does not cover the submit control; verify with a browser check at 390 / 768 / 1440 and screenshots.
 
 ## 4. Reviewing the reports (#138)
 
-- [ ] 4.1 Add an admin-only page under `src/app/admin-only/` listing each psalm-and-tune pair once, with its count, its notes and its newest report first within the pair, ordered so the pair reported most is first; verify with a component test that a pair with two reports is listed once with a count of two, and that a visitor without the administrator role is redirected to `/login` as the existing feedback page does.
-- [ ] 4.2 Link the new page from the admin area's index, beside the existing feedback page; verify by opening the index and following the link.
+- [x] 4.1 Add an admin-only page under `src/app/admin-only/` listing each psalm-and-tune pair once, with its count, its notes and its newest report first within the pair, ordered so the pair reported most is first; verify with a component test that a pair with two reports is listed once with a count of two, and that a visitor without the administrator role is redirected to `/login` as the existing feedback page does.
+- [x] 4.2 Link the new page from the admin area's index, beside the existing feedback page; verify by opening the index and following the link.
 
 ## 5. The usage figures (#96)
 
-- [ ] 5.1 Add `src/db/queries/tune-usage.ts`: for each tune, the number of recorded services that sang it, the number of precenting sets that chose it, and whether anything references it at all — recommended link, backup link, historical link or a service; verify with unit tests over a small fixture: a tune sung in two services and chosen in one set, a tune recommended for a psalm, a tune with only a historical link, and a tune with nothing.
-- [ ] 5.2 Show the figures on the tune page, beside the psalms it recommends — the number of services that sang it and the number of sets that chose it, and a plain statement that nothing has sung it when that is the case; verify with a component test for all three cases.
-- [ ] 5.3 Show the same usage signal in the tune list, so that the list and the tune page agree; verify with the existing `TuneTable` test extended for the signal, and with `npm test` passing.
-- [ ] 5.4 Keep the usage figures inside the pages' existing cached reads, so that the pages stay prerendered and no request-time database query is added; verify with `grep` that the new query is called from the build-time path only, and with the type check (`node scripts/repro-typecheck.mjs`).
+- [x] 5.1 Add `src/db/queries/tune-usage.ts`: for each tune, the number of recorded services that sang it, the number of precenting sets that chose it, and whether anything references it at all — recommended link, backup link, historical link or a service; verify with unit tests over a small fixture: a tune sung in two services and chosen in one set, a tune recommended for a psalm, a tune with only a historical link, and a tune with nothing.
+- [x] 5.2 Show the figures on the tune page, beside the psalms it recommends — the number of services that sang it and the number of sets that chose it, and a plain statement that nothing has sung it when that is the case; verify with a component test for all three cases.
+- [x] 5.3 Show the same usage signal in the tune list, so that the list and the tune page agree; verify with the existing `TuneTable` test extended for the signal, and with `npm test` passing.
+- [x] 5.4 Keep the usage figures inside the pages' existing cached reads, so that the pages stay prerendered and no request-time database query is added; verify with `grep` that the new query is called from the build-time path only, and with the type check (`node scripts/repro-typecheck.mjs`).
 
 ## 6. The report of unreferenced tunes (#96)
 
-- [ ] 6.1 Add an admin-only page listing the tunes that nothing references — no psalm link, no historical link and no service — with the counts that say so; verify with a component test that a tune recommended for a psalm is not listed, a tune with only a historical link is not listed, and a tune with nothing is listed.
-- [ ] 6.2 Check the page against the development database and record the number it reports beside the 69 tunes this plan was written against; verify that the figure is 69, or that the difference is explained in the issue comment.
-- [ ] 6.3 Make the page read-only: it SHALL offer no way to delete, retire or hide a tune; verify by reading the page and confirming there is no mutating control, and by `grep` confirming that no delete or update call is made from it.
+- [x] 6.1 Add an admin-only page listing the tunes that nothing references — no psalm link, no historical link and no service — with the counts that say so; verify with a component test that a tune recommended for a psalm is not listed, a tune with only a historical link is not listed, and a tune with nothing is listed.
+- [x] 6.2 Check the page against the development database and record the number it reports beside the 69 tunes this plan was written against; verify that the figure is 69, or that the difference is explained in the issue comment.
+- [x] 6.3 Make the page read-only: it SHALL offer no way to delete, retire or hide a tune; verify by reading the page and confirming there is no mutating control, and by `grep` confirming that no delete or update call is made from it.
 
 ## 7. Verification and the gate (#138, #96)
 

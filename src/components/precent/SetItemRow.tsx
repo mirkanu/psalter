@@ -28,6 +28,7 @@ import type { SetItemView } from '@/components/precent/SetItemsSortableList'
 import type { PsalmRow } from '@/components/PsalmListingGrid'
 import { isMeterMismatch } from '@/lib/meter-mismatch'
 import { normaliseVerseRange, VERSE_RANGE_MAX_LENGTH } from '@/lib/set-verse-range'
+import { TuneFitReportControl } from '@/components/tunes/TuneFitReportControl'
 
 interface SetItemRowProps {
   item: SetItemView
@@ -267,6 +268,21 @@ export function SetItemRow({
               </TooltipContent>
             </Tooltip>
           )}
+          {/* Issue #138: the "this tune does not fit" report, beside the tune
+              this row carries. The precentor building the set is the person
+              whose set would change, so the report is theirs to make. */}
+          {item.tune ? (
+            <span className="block mt-1">
+              <TuneFitReportControl
+                psalmId={item.psalmId}
+                psalmVersionId={item.psalmVersionId}
+                tuneId={item.tune.id}
+                tuneName={item.tune.name}
+                psalmLabel={psalmLabel}
+                source="precentor"
+              />
+            </span>
+          ) : null}
         </td>
 
         {/* Actions */}
