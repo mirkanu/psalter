@@ -6,7 +6,6 @@ import {
   shouldTierRows,
   type TuneRow,
 } from './TuneTable'
-import { describeTuneUsage, describeTuneUsageShort } from '@/lib/tune-usage-text'
 
 function makeTuneRow(overrides: Partial<TuneRow> = {}): TuneRow {
   return {
@@ -44,37 +43,11 @@ describe('MOBILE_HIDDEN_COLUMN_KEYS', () => {
     expect((MOBILE_HIDDEN_COLUMN_KEYS as readonly string[]).includes('recording')).toBe(false)
   })
 
-  it('the mobile-hidden set is exactly the six opt-in columns', () => {
-    expect([...MOBILE_HIDDEN_COLUMN_KEYS].sort()).toEqual([
-      'hymn',
-      'inPrca',
-      'mood',
-      'prca',
-      'rp',
-      'usage',
-    ])
+  it('the mobile-hidden set is exactly the five opt-in columns', () => {
+    expect([...MOBILE_HIDDEN_COLUMN_KEYS].sort()).toEqual(['hymn', 'inPrca', 'mood', 'prca', 'rp'])
   })
 })
 
-describe('the usage signal in the tune list (issue #96)', () => {
-  it('says how many services sang the tune and how many sets chose it', () => {
-    expect(describeTuneUsageShort({ serviceCount: 3, setCount: 1 })).toBe('3 sung · 1 chosen')
-  })
-
-  it('shows only the figure there is', () => {
-    expect(describeTuneUsageShort({ serviceCount: 2, setCount: 0 })).toBe('2 sung')
-    expect(describeTuneUsageShort({ serviceCount: 0, setCount: 4 })).toBe('4 chosen')
-  })
-
-  it('shows nothing for a tune nothing has used', () => {
-    expect(describeTuneUsageShort({ serviceCount: 0, setCount: 0 })).toBe('—')
-  })
-
-  it('agrees with the wording on the tune page', () => {
-    expect(describeTuneUsageShort({ serviceCount: 3, setCount: 1 })).toContain('3')
-    expect(describeTuneUsage({ serviceCount: 3, setCount: 1 })).toContain('3 recorded services')
-  })
-})
 
 describe('truncatePsalmIds', () => {
   it('keeps all ids when under the limit', () => {

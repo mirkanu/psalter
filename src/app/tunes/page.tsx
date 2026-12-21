@@ -7,7 +7,6 @@ export const revalidate = false
 import { Suspense } from "react"
 import type { Metadata } from "next"
 import { fetchAllTunes } from "@/db/queries/tunes"
-import { fetchTuneUsage, usageForTune } from "@/db/queries/tune-usage"
 import { TuneTable } from "@/components/TuneTable"
 import Breadcrumbs from "@/components/Breadcrumbs"
 
@@ -18,18 +17,6 @@ export const metadata: Metadata = {
 
 export default async function TunesPage() {
   const allTunes = await fetchAllTunes()
-
-  // Issue #96: the same usage signal the tune's own page carries — how many
-  // recorded services sang the tune, and how many precenting sets chose it.
-  // Read at build time, so the list stays prerendered.
-  const usage = await fetchTuneUsage()
-  const tunesWithUsage = allTunes.map((tune) => {
-    const figures = usageForTune(usage, tune.id)
-    return {
-      ...tune,
-      usage: { serviceCount: figures.serviceCount, setCount: figures.setCount },
-    }
-  })
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-8">
@@ -46,7 +33,7 @@ export default async function TunesPage() {
         </p>
       </div>
       <Suspense fallback={<div className="h-64 bg-muted animate-pulse rounded" />}>
-        <TuneTable tunes={tunesWithUsage} />
+        <TuneTable tunes={allTunes} />
       </Suspense>
     </div>
   )

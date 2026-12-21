@@ -15,7 +15,6 @@ import { stickyChromeOffsets } from "@/lib/sticky-chrome"
 import { resolveRecordingUrl } from "@/lib/recording-health"
 import { TuneRowInlinePlayer, hasAnyTuneMedia } from "@/components/tunes/TuneRowInlinePlayer"
 import { TieredTuneRowList } from "@/components/tune-picker/TieredTuneRowList"
-import { describeTuneUsageShort } from "@/lib/tune-usage-text"
 import type { PsalmVersionTuneTiers } from "@/db/queries/tunes"
 
 export interface TuneRow {
@@ -57,12 +56,6 @@ export interface TuneRow {
    * `src/lib/audio-sources.ts`.
    */
   melismaStatus: string | null
-  /**
-   * Issue #96: how widely the tune is used — the recorded services that sang
-   * it and the precenting sets that chose it. Absent where the page has no
-   * usage figures for the tune (the precenting picker, for instance).
-   */
-  usage?: { serviceCount: number; setCount: number } | null
 }
 
 interface TuneTableProps {
@@ -149,7 +142,7 @@ function exportCsv(allTunes: TuneRow[]) {
  * Everything else is opt-in via "Advanced Filters & Columns". Recording is deliberately ABSENT from this
  * list — before Phase 11 the mobile-init effect hid it, which was the exact opposite of TLIST-02.
  */
-export const MOBILE_HIDDEN_COLUMN_KEYS = ['mood', 'rp', 'prca', 'hymn', 'inPrca', 'usage'] as const
+export const MOBILE_HIDDEN_COLUMN_KEYS = ['mood', 'rp', 'prca', 'hymn', 'inPrca'] as const
 
 /** TLIST-02: fewer psalm numbers before truncating on narrow viewports (UI-SPEC Patterns 2). */
 export function truncatePsalmIds(ids: number[], limit: number): string {
@@ -191,10 +184,6 @@ export function TuneTable({ tunes, onSelectTune, hideExport, initialMeter, hideM
   const [colHymn, setColHymn] = useLocalStorage('tunes.col.hymn', true)
   const [colInPrca, setColInPrca] = useLocalStorage('tunes.col.inPrca', true)
   const [colRecording, setColRecording] = useLocalStorage('tunes.col.recording', true)
-  // Issue #96: the usage column — how many recorded services sang the tune
-  // and how many precenting sets chose it. Off on a phone by default (the
-  // mobile column set is already full), on by default on a wider screen.
-  const [colUsage, setColUsage] = useLocalStorage('tunes.col.usage', true)
 
   // Modal-mode column clamp: when the table is rendered inside a Dialog (onSelectTune set), the
   // 9-column desktop default overflows the max-w-5xl container and the Tune Name column gets
@@ -208,10 +197,6 @@ export function TuneTable({ tunes, onSelectTune, hideExport, initialMeter, hideM
   const showColHymn = colHymn && !onSelectTune
   const showColInPrca = colInPrca && !onSelectTune
   const showColRecording = colRecording && !onSelectTune
-  // Issue #96: the usage column is hidden in modal mode, for the same reason
-  // the reference columns are — the picker is about choosing a tune, not
-  // about how widely it is used.
-  const showColUsage = colUsage && !onSelectTune
   // 2026-08-16 (sign-off): the picker modal always calls TuneTable with
   // initialMeter locked to the active psalm's meter (hideMeterFilter is set
   // alongside it in TunePickerDialog Mode A) — every visible row already
@@ -335,10 +320,6 @@ export function TuneTable({ tunes, onSelectTune, hideExport, initialMeter, hideM
       setColPrca(false)
       setColHymn(false)
       setColInPrca(false)
-      // Issue #96: the usage column is opt-in on a phone, like the other
-      // reference columns — the default mobile set is already four columns
-      // wide.
-      setColUsage(false)
       setMobileInitDone(true)
     } else if (!alreadyInitialized) {
       setMobileInitDone(true)
@@ -506,7 +487,7 @@ export function TuneTable({ tunes, onSelectTune, hideExport, initialMeter, hideM
     1 +
     (showColMeter ? 1 : 0) + (colPsalms ? 1 : 0) + (showColMood ? 1 : 0) + (showColRp ? 1 : 0) +
     (showColPrca ? 1 : 0) + (showColHymn ? 1 : 0) + (showColInPrca ? 1 : 0) +
-    (showColRecording ? 1 : 0) + (showColUsage ? 1 : 0)
+    (showColRecording ? 1 : 0)
 
   function renderTuneRow(tune: TuneRow) {
     const psalmDisplay = truncatePsalmIds(
@@ -613,14 +594,6 @@ export function TuneTable({ tunes, onSelectTune, hideExport, initialMeter, hideM
                 <Music className="h-4 w-4" />
               </button>
             ) : null}
-          </td>
-        )}
-        {/* Issue #96: the usage of the tune — how many recorded services sang
-            it, and how many precenting sets chose it. The same signal the
-            tune's own page carries, in the same words. */}
-        {showColUsage && (
-          <td className="px-3 py-2.5 text-xs text-muted-foreground w-28 overflow-hidden whitespace-nowrap">
-            {tune.usage ? describeTuneUsageShort(tune.usage) : '—'}
           </td>
         )}
       </tr>
@@ -869,15 +842,6 @@ export function TuneTable({ tunes, onSelectTune, hideExport, initialMeter, hideM
                   />
                   <label htmlFor="col-recording" className="text-sm cursor-pointer">Recording</label>
                 </div>
-                <div className="flex items-center gap-2" title={onSelectTune ? 'Hidden in modal picker' : undefined}>
-                  <Checkbox
-                    id="col-usage"
-                    checked={colUsage && !onSelectTune}
-                    disabled={!!onSelectTune}
-                    onCheckedChange={(v) => setColUsage(!!v)}
-                  />
-                  <label htmlFor="col-usage" className="text-sm cursor-pointer">Usage</label>
-                </div>
               </div>
             </div>
           </div>
@@ -973,9 +937,6 @@ export function TuneTable({ tunes, onSelectTune, hideExport, initialMeter, hideM
                 )}
                 {showColRecording && (
                   <th className={`text-center px-2 py-2.5 font-medium text-muted-foreground w-20 ${stickyTh}`} style={stickyThStyle}>Recording</th>
-                )}
-                {showColUsage && (
-                  <th className={`text-left px-3 py-2.5 font-medium text-muted-foreground w-28 ${stickyTh}`} style={stickyThStyle}>Usage</th>
                 )}
               </tr>
             </thead>

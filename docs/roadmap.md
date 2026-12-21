@@ -289,10 +289,12 @@ of each other; **#192 first**, because it is the larger user-visible win.
    which tunes nothing references — **69 of the 172** today.*
    *Status: implemented and merged (PRs #274–#280), deployed to the preview,
    awaiting the operator's test before production. The reports are read at
-   `/admin-only/tune-fit-feedback`; the usage figures are on the tune page and
-   in the tune list; the tunes nothing references are at
-   `/admin-only/unreferenced-tunes`. The admin menu those three pages need is
-   issue **#278**.*
+   `/admin-only/tune-fit-feedback`; the tunes nothing references are at
+   `/admin-only/unreferenced-tunes`. **The usage figures on the public pages were
+   withdrawn** at the operator's word (2026-12-21) — "Used in 25 recorded
+   services" on the tune page and the Usage column in the tune list said little
+   to a visitor; the query behind them stays, because the report reads it. The
+   admin menu those three pages need is issue **#278**.*
 
 ### Workstream 6 — Larger work, later
 
