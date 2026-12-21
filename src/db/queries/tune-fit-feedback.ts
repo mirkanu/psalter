@@ -162,6 +162,8 @@ export async function fetchTuneFitFeedbackRows(): Promise<TuneFitFeedbackRow[]> 
 
   return rows.map((row) => ({
     ...row,
+    // The versification's name carries stray whitespace in the database.
+    psalmVersionLabel: row.psalmVersionLabel?.trim() || null,
     createdAt: row.createdAt instanceof Date ? row.createdAt : new Date(row.createdAt),
   }))
 }
