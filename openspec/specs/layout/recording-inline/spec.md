@@ -1,19 +1,19 @@
-# Spec Delta
+# layout/recording-inline Specification
 
 ## Purpose
 
 Covers how a recording is presented when it is held on the second provider — the
 fallback recording, played in the slot the SoundCloud recording occupies.
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: The fallback recording is played in the recording's own slot
 
 Where a tune's recording cannot play on the provider it is held on, and the same tune
 holds a recording on another provider, the site SHALL play that other recording in
-the slot the first recording occupied: the same position in the page, the same
-height, and the same surrounding chrome. The site SHALL NOT open a panel, a modal or
-any other surface to play it.
+the slot the first recording occupied: the same position in the page, and the same
+surrounding chrome. The site SHALL NOT open a panel, a modal or any other surface to
+play it.
 
 #### Scenario: The recording cannot play on its own provider
 
