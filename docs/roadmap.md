@@ -260,15 +260,19 @@ of each other; **#192 first**, because it is the larger user-visible win.
    as well as a wiring one: the sing view's mini bar is 80 px tall in
    recording mode and a 16:9 embed does not fit that profile — it has to
    work on a phone.
-   *Change: `openspec/changes/recordings-provider-agnostic/`. The 16:9 embed
-   is played **inline, in the very slot the SoundCloud embed occupies** — the
-   same position, the same height, the video's own aspect ratio — rather than
-   by making the bar taller, because the bar's height is what the sing view
-   reserves space for, and rather than in a panel, because a panel covers the
-   lyrics the visitor is there to sing. The `youtube_url` column also holds 13
-   addresses that are not YouTube links; they are recorded and excluded, and
-   five of them (four duplicates of the tune's own SoundCloud recording, and
-   one link to another tune) are cleared by the existing repair script.*
+   *Change: `openspec/changes/recordings-provider-agnostic/`. The 16:9 embed is
+   played **inline, in the very slot the SoundCloud embed occupies** — the same
+   position, the video's own aspect ratio — rather than in a panel, because a
+   panel covers the lyrics the visitor is there to sing. It is never played
+   below the provider's smallest working player (248×140, measured on the
+   preview: below that the embed is a poster with the video positioned
+   off-screen, so it looks like a recording and does nothing when it is
+   tapped), so the sing view's mini bar grows from 80 px to 160 px to hold
+   it — 80 px of the sing view's scroll region, against the whole screen the
+   panel covered. The `youtube_url` column also holds 13 addresses that are
+   not YouTube links; they are recorded and excluded, and five of them (four
+   duplicates of the tune's own SoundCloud recording, and one link to another
+   tune) are cleared by the existing repair script.*
    *Status: implemented and merged (PRs #266, #267), deployed to the preview,
    awaiting the operator's phone test before production.*
 2. **#138** — capture "this tune does not fit this psalm" feedback. This is

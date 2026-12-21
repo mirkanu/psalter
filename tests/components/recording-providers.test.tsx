@@ -97,10 +97,11 @@ describe('PlayMiniBar — the recording it plays, whichever provider holds it', 
 
     const iframe = container.querySelector('iframe[data-provider="youtube"]')!
     expect(iframe.getAttribute('src')).toBe(YOUTUBE_EMBED)
-    // The fallback occupies the box the SoundCloud recording occupied: the
-    // mini bar's 56 px embed, with the width following the 16:9 aspect.
-    expect(iframe.style.height).toBe('56px')
-    expect(iframe.style.width).toBe('100px')
+    // The fallback is never played smaller than the provider's smallest real
+    // player: below 248x140 the embed is a poster that does nothing when it
+    // is tapped. The bar grows to hold it.
+    expect(iframe.style.height).toBe('144px')
+    expect(iframe.style.width).toBe('256px')
     // The broken SoundCloud player is not mounted at all.
     expect(container.querySelector('iframe[data-legacy-soundcloud]')).toBeNull()
     // And nothing is opened over the page.

@@ -120,35 +120,54 @@ lyrics, and the sing view exists so that the visitor can read the words and sing
 Every surface that plays a recording has exactly one recording slot: the place the
 SoundCloud embed already occupies. When the SoundCloud recording cannot play, the
 tune's YouTube recording is played **in that same slot** — same position in the
-page, same height, same disclaimer, same surrounding chrome. There is no panel, no
-modal, and no second surface.
+page, same disclaimer, same surrounding chrome. There is no panel, no modal, and no
+second surface.
 
-The rule in one sentence: **the fallback occupies the box the SoundCloud recording
-would have occupied.** Its width follows from the video's 16:9 aspect and the slot's
-height, so the video is never distorted and the slot never grows.
+The rule in one sentence: **the fallback occupies the recording's own slot, at a size
+the provider's player can actually play.**
 
-| Surface | The SoundCloud embed's height | The fallback's height | The fallback's width |
+**Why the size is not the slot's height (measured 2026-12-21).** The second
+provider's embed is **not a player below 248×140**. At that size it renders a poster
+with a "watch on YouTube" cue card, and its video element is positioned off-screen
+(`top: -<height>`): the embed looks exactly like a recording and does nothing at all
+when it is tapped. At 248×140 and above it renders a player that plays. 140 is 16:9
+of 248, so the aspect ratio and the threshold agree.
+
+That was measured by loading the embed at a range of sizes on the preview and
+reading the provider's own player classes: 242×136 is a poster, 248×140 is a
+player, and the video is off-screen in every poster.
+
+So the fallback is played at **the slot's height where the slot is roomier than the
+minimum, and at the minimum otherwise** — and a slot too small for a player grows to
+hold one. The sing view's mini bar is 56 px tall in recording mode, so its slot
+grows.
+
+| Surface | The SoundCloud embed | The fallback | The slot |
 |---|---|---|---|
-| The sing view's mini bar | 56 px | 56 px | 100 px |
-| The legacy view's always-on embed | 166 px | 166 px | 295 px |
-| A tune row's inline player | 96 px | 96 px | 171 px |
+| The sing view's mini bar | 342×56 | **256×144** | grows 80 px → 144 px |
+| The legacy view's always-on embed | 342×166 | 295×166 | unchanged |
+| A tune row's inline player | 342×96 | **256×144** | grows 96 px → 144 px |
+| The tune page's bar | 342×56 | **256×144** | grows 80 px → 144 px |
 
-Nothing else moves. The mini bar keeps its two profiles (44 px piano, 80 px
-recording); the sing view's height, its scroll region and the visitor's place in the
-psalm are untouched; the sing view's document still does not scroll.
+The sing view's scroll region gives up 64 px when the fallback is playing. It still
+scrolls, the lyrics are still on the page, and the document still does not scroll:
+the bar's height is reported to the sing view by the bar's own ResizeObserver, and
+the sing view reserves exactly that much space, so the bar's top edge and the
+region's bottom edge move together.
 
 The fallback is mounted only once the SoundCloud recording is *known* to be dead, so
-a page whose SoundCloud recording is alive never loads the YouTube player at all.
+a page whose SoundCloud recording is alive never loads the YouTube player at all —
+and it is mounted a moment after the slot has grown, so that it never hangs out of a
+bar that has not yet reached its full height.
 
 **Alternatives considered:**
 
-- *Make the mini bar taller when the fallback is a video.* Rejected: the bar's
-  height is reported to the sing view, which reserves that much space at the bottom of
-  the scrolling region; a 219 px bar would eat a third of the sing view on a 390 px
-  phone, and the region is already `h-[calc(100dvh - 104px - …)]`. The sing view's
-  fixed-height region and its document-scroll behaviour (`layout/sing-view-scroll`)
-  would both be disturbed by an unrelated change, which `docs/research/visitor-workflows.md`
-  §5 says explicitly not to do.
+- *Make the mini bar taller when the fallback is a video.* Rejected **as a matter of
+  proportion**, not of principle: the bar's height is reported to the sing view,
+  which reserves that much space at the bottom of the scrolling region, and a 219 px
+  bar would eat a third of the sing view on a 390 px phone. The bar does grow here —
+  to 144 px, the smallest height at which the provider's player plays, which is
+  64 px of the sing view rather than 139.
 - *A full-screen recording panel (the earlier D4).* Rejected by the operator: it
   covers the lyrics, so the visitor cannot sing from the page while it is open. The
   sing view's whole purpose is the words and the staff being visible at once.
@@ -156,12 +175,15 @@ a page whose SoundCloud recording is alive never loads the YouTube player at all
   covers the content the visitor is there to read.
 - *Open the YouTube site in a new tab.* Rejected: it leaves the site, loses the
   sing view's context, and is blocked or awkward inside the installed iOS app.
+- *A poster with the site's own play control, in the 80 px bar, and the player only
+  when the visitor taps it.* Rejected: it defers the same cost rather than removing
+  it — the bar still has to grow to hold a player — and it adds a second state to
+  every surface's recording slot.
 
-**The trade this makes.** The fallback in the sing view's mini bar is a 100×56
-player, which is smaller than a full-screen one. That is the cost of keeping the
-lyrics on screen, and it is the trade the operator chose. Where the slot is
-generous — the legacy view's 166 px embed, the tune row's 96 px player — the
-fallback is a normal-sized player.
+**The trade this makes.** The sing view's scroll region is 64 px shorter while the
+fallback is playing. That is the cost of a recording that plays at all, and it is
+far smaller than the panel the operator rejected, which covered the lyrics
+completely.
 
 ### D5 — The addresses that are not recordings are recorded, and the empty ones cleared
 
@@ -258,10 +280,18 @@ player decides.
   table (`src/lib/recording-health-schema.ts`), which already runs once per process
   and never throws. `scripts/recording-health-table.sql` is updated to match.
 - **[The sing view's layout moves if the bar's height changes.]** → The fallback
-  occupies the same box the SoundCloud recording occupied, so the bar's two
-  profiles are unchanged (44 px and 80 px) and the fallback reports no height of
-  its own. `scripts/measure-document-scroll.mjs` is re-run at 390×844 to confirm the
-  sing view's document still does not scroll.
+  occupies the slot and the slot grows to hold it, so the bar's height does
+  change: 80 px → 144 px, which is 64 px of the sing view's scroll region,
+  and only while the fallback is playing. The bar reports its height by
+  ResizeObserver and the sing view reserves exactly that much space, so the
+  bar's top edge and the region's bottom edge move together and nothing is
+  hidden behind the bar. `scripts/measure-document-scroll.mjs` is re-run at
+  390×844 to confirm the sing view's document still does not scroll, and
+  `scripts/probe-view-switch-position.mjs` to confirm the visitor's place is
+  kept.
+- **[The fallback is a poster, not a player, when it is too small.]** → The
+  provider's minimum was measured on the preview (248×140) and the fallback is
+  never played below it. A slot too small for a player grows to hold one.
 - **[A tune whose only recording is a YouTube one has never existed.]** The measured
   95 tunes all hold a SoundCloud recording as well, so the fallback is exercised today
   only when a SoundCloud recording dies — which the audit has already seen happen

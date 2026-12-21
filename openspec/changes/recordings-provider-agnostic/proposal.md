@@ -33,14 +33,15 @@ have one**, which is exactly what is needed when the first one dies.
   machinery already treats the recording as one thing.
 - **A YouTube recording is played through an embed that fits a phone** (#192). The
   fallback is played **inline, in the very slot the SoundCloud embed occupies** — the
-  same position, the same height, the same disclaimer — on every surface that plays a
-  recording: the sing view's mini bar, the legacy view's always-on embed, the tune
-  row's inline player and the tune page. The fallback's width follows from the video's
-  16:9 aspect and the slot's height, so the slot never grows: in the sing view's 80 px
-  bar the fallback is 56 px tall and 100 px wide, and in the legacy view's 166 px slot
-  it is 166 px tall and 295 px wide. There is no panel and no modal — a recording that
-  can only be heard behind an overlay that covers the lyrics is a recording that is not
-  really offered.
+  same position, the same disclaimer — on every surface that plays a recording: the
+  sing view's mini bar, the legacy view's always-on embed, the tune row's inline
+  player and the tune page. There is no panel and no modal — a recording that can
+  only be heard behind an overlay that covers the lyrics is a recording that is not
+  really offered. The fallback is never played below the provider's smallest
+  working player (248×140, measured): a smaller embed is a poster with the video
+  positioned off-screen, so it looks like a recording and does nothing when it is
+  tapped. The sing view's mini bar therefore grows from 80 px to 144 px to hold it,
+  which costs 64 px of the sing view's scroll region and no more.
 - **The failsafe becomes provider-agnostic** (#192). The check that asks whether a
   recording can still play, the recorded health, the plain notice that replaces a
   recording which cannot play, and the once-per-recording email to the congregation

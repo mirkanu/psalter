@@ -34,35 +34,41 @@ any other surface to play it.
 
 ### Requirement: The fallback keeps the slot's shape and the video's own aspect ratio
 
-The fallback recording SHALL occupy a box of the same height as the recording it
-replaces, and its width SHALL follow from the video's own aspect ratio. The slot
-SHALL NOT grow to accommodate the video, and the video SHALL NOT be distorted.
+The fallback recording SHALL occupy a slot of the same shape as the recording it
+replaces: the video's width SHALL follow its own aspect ratio, and the video SHALL
+NOT be stretched.
+
+The fallback SHALL NOT be played at a size smaller than the provider's smallest
+working player. A video embed below that size is not a player at all — it renders a
+poster with the video positioned off-screen, so it looks like a recording and does
+nothing when it is tapped. Where the slot is smaller than that, the slot SHALL grow
+to hold a player.
 
 #### Scenario: The sing view's mini bar
 
 - **WHEN** the fallback is played in the sing view's mini bar
-- **THEN** the mini bar keeps its recording profile
-- **AND** the fallback is as tall as the recording it replaces
-- **AND** the fallback's width follows the video's aspect ratio
+- **THEN** the fallback is at least the provider's smallest working player
+- **AND** the mini bar grows to hold it
 
 #### Scenario: A generous slot
 
-- **WHEN** the fallback is played in a slot that is taller than the sing view's mini bar
-- **THEN** the fallback is as tall as the recording it replaces
+- **WHEN** the fallback is played in a slot that is larger than the provider's smallest working player
+- **THEN** the fallback takes the slot's own height
 - **AND** the video is not stretched
 
 ### Requirement: The fallback does not disturb the singing
 
-Playing a fallback recording SHALL NOT change the sing view's height, its scroll
-region, or the visitor's place in the psalm, and SHALL NOT make the sing view's
-document scroll.
+Playing a fallback recording SHALL NOT change the sing view's scroll region, or the
+visitor's place in the psalm, and SHALL NOT make the sing view's document scroll. A
+slot that grows to hold the fallback SHALL have that growth reserved, so that
+nothing is hidden behind the recording.
 
 #### Scenario: The fallback replaces a dead recording
 
 - **WHEN** the recording the site would have played cannot play, and the site plays the tune's other recording in its place
-- **THEN** the sing view's height is unchanged
+- **THEN** the sing view's document still does not scroll
 - **AND** the visitor's place in the psalm is unchanged
-- **AND** the sing view's document still does not scroll
+- **AND** no part of the lyrics is hidden behind the recording
 
 ### Requirement: The fallback is not loaded when the recording can play
 
