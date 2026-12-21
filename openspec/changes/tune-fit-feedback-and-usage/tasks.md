@@ -18,7 +18,7 @@ visible). The design is in `design.md`; the behaviour is in `specs/`.
 
 - [x] 3.1 Add the report control to the psalm page, beside the recommended tune — a small link that opens a short form with an optional note, and says plainly that the report will be passed on; verify with a component test that the control is present on a psalm page and that submitting it posts the psalm, the version and the tune.
 - [x] 3.2 Add the report control to the precenting set's item row, beside the verse range the row already edits inline; verify with a component test that the control appears on an item row and that the report it makes names the psalm and the tune of that item.
-- [ ] 3.3 Make the control work on a phone: the form, its note field and its submit control are reachable at 390 px wide, and the keyboard does not cover the submit control; verify with a browser check at 390 / 768 / 1440 and screenshots.
+- [x] 3.3 Make the control work on a phone: the form, its note field and its submit control are reachable at 390 px wide, and the keyboard does not cover the submit control; verify with a browser check at 390 / 768 / 1440 and screenshots.
 
 ## 4. Reviewing the reports (#138)
 
@@ -40,7 +40,7 @@ visible). The design is in `design.md`; the behaviour is in `specs/`.
 
 ## 7. Verification and the gate (#138, #96)
 
-- [ ] 7.1 Run the full test suite (`npm test`) and the in-process type check (`node scripts/repro-typecheck.mjs`); verify both report no new failure against `master` — the 24 DB- and request-scope-dependent failures `master` reports are the known baseline.
-- [ ] 7.2 Deploy the preview (`psalter-preview deploy`) and check in a browser that a report made on a psalm page arrives in the admin area with its count, that the operator's email arrives naming the psalm and the tune, and that the usage figures appear on a tune page and in the tune list; verify by making a report on the preview and reading it back.
-- [ ] 7.3 Check the new surfaces at 390 / 768 / 1440 and on a phone on the preview — the report control is reached from a psalm page on a phone — and confirm nothing on the psalm page or the tune page has moved; verify with screenshots before and after.
-- [ ] 7.4 Record the outcome on issues #138 and #96 — what changed, what was measured, what was verified, and what was deliberately left out (the `referencedBy` column and the reasons in design.md D1; retiring or deleting a tune; re-sorting the precenting picker by usage; the revision-tracked repository under #11) — and close each issue when its half of the work lands.
+- [x] 7.1 Run the full test suite (`npm test`) and the in-process type check (`node scripts/repro-typecheck.mjs`); verify both report no new failure against `master` — the 24 DB- and request-scope-dependent failures `master` reports are the known baseline.
+- [x] 7.2 Deploy the preview (`psalter-preview deploy`) and check in a browser that a report made on a psalm page arrives in the admin area with its count, that the operator's email arrives naming the psalm and the tune, and that the usage figures appear on a tune page and in the tune list; verify by making a report on the preview and reading it back.
+- [x] 7.3 Check the new surfaces at 390 / 768 / 1440 and on a phone on the preview — the report control is reached from a psalm page on a phone — and confirm nothing on the psalm page or the tune page has moved; verify with screenshots before and after.
+- [x] 7.4 Record the outcome on issues #138 and #96 — what changed, what was measured, what was verified, and what was deliberately left out (the `referencedBy` column and the reasons in design.md D1; retiring or deleting a tune; re-sorting the precenting picker by usage; the revision-tracked repository under #11) — and close each issue when its half of the work lands.
