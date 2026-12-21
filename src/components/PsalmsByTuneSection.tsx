@@ -58,6 +58,36 @@ function PsalmCard({ psalm }: { psalm: PsalmEntry }) {
   )
 }
 
+/**
+ * The psalms a tune is also used with — the psalm versions that name it as
+ * their backup tune, and the psalm versions it was historically sung to,
+ * as ONE list.
+ *
+ * The historical ones come first (the list is headed "Also historically used
+ * with"), then the backup links, each group in psalm order, with a psalm
+ * that is in both groups listed once.
+ */
+export function mergeAlsoPsalms(
+  otherPsalms: PsalmEntry[],
+  historicalPsalms: PsalmEntry[],
+): PsalmEntry[] {
+  const byPsalm = (a: PsalmEntry, b: PsalmEntry) =>
+    a.id - b.id || String(a.displayLabel ?? '').localeCompare(String(b.displayLabel ?? ''))
+
+  const seen = new Set<string>()
+  const merged: PsalmEntry[] = []
+  for (const psalm of [
+    ...[...historicalPsalms].sort(byPsalm),
+    ...[...otherPsalms].sort(byPsalm),
+  ]) {
+    const key = `${psalm.id}:${psalm.displayLabel ?? ''}`
+    if (seen.has(key)) continue
+    seen.add(key)
+    merged.push(psalm)
+  }
+  return merged
+}
+
 export function PsalmsByTuneSection({
   recommendedPsalms,
   otherPsalms,
@@ -73,6 +103,9 @@ export function PsalmsByTuneSection({
   const allPsalms = [...recommendedPsalms, ...otherPsalms]
   const existingIds = new Set(allPsalms.map((p) => p.id))
   const hasAlternates = psalmsForMeter.some((p) => !existingIds.has(p.id))
+  // One list: the psalms this tune is also used with — the backup links and
+  // the historical usage together.
+  const alsoPsalms = mergeAlsoPsalms(otherPsalms, historicalPsalms)
 
   return (
     <section>
@@ -102,70 +135,53 @@ export function PsalmsByTuneSection({
               <PsalmCard key={psalm.id} psalm={psalm} />
             ))}
           </div>
-          {otherPsalms.length > 0 && (
-            <>
-              <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground mb-3">
-                Also used with
-              </h3>
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
-                {otherPsalms.map((psalm) => (
-                  <PsalmCard key={psalm.id} psalm={psalm} />
-                ))}
-              </div>
-            </>
-          )}
         </>
       ) : (
         <>
-          {otherPsalms.length > 0 ? (
-            <>
-              <div className="flex items-center justify-between gap-3 mb-3">
-                <div>
-                  <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-                    Psalms using this tune
-                  </h3>
-                  {usage ? (
-                    <p className="text-xs text-muted-foreground mt-1">
-                      {describeTuneUsage(usage)}
-                    </p>
-                  ) : null}
-                </div>
-                {hasAlternates && (
-                  <Button variant="outline" size="sm" onClick={() => setDialogOpen(true)}>
-                    Sing to a different psalm
-                  </Button>
-                )}
-              </div>
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 mb-4">
-                {otherPsalms.map((psalm) => (
-                  <PsalmCard key={psalm.id} psalm={psalm} />
-                ))}
-              </div>
-              <Button variant="outline" size="sm" onClick={() => setDialogOpen(true)}>
-                Select a Psalm
-              </Button>
-            </>
-          ) : (
+          {alsoPsalms.length === 0 ? (
             <Button variant="outline" size="sm" onClick={() => setDialogOpen(true)}>
               Select Psalm
             </Button>
-          )}
+          ) : null}
         </>
       )}
 
-      {/* Issue #96 follow-up: the psalm versions this tune was historically
-          sung to. A different relation from the links above — these come
-          from the congregation's own historical usage rollup. */}
-      {historicalPsalms.length > 0 && (
-        <div className="mt-8">
-          <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground mb-3">
-            Also historically used with
-          </h3>
+      {/* The psalms this tune is also used with — the backup links and the
+          historical usage, as one list. */}
+      {alsoPsalms.length > 0 && (
+        <div className={recommendedPsalms.length > 0 ? 'mt-8' : ''}>
+          <div className="flex items-center justify-between gap-3 mb-3">
+            <div>
+              <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+                Also historically used with
+              </h3>
+              {recommendedPsalms.length === 0 && usage ? (
+                <p className="text-xs text-muted-foreground mt-1">
+                  {describeTuneUsage(usage)}
+                </p>
+              ) : null}
+            </div>
+            {hasAlternates && (
+              <Button variant="outline" size="sm" onClick={() => setDialogOpen(true)}>
+                Sing to a different psalm
+              </Button>
+            )}
+          </div>
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
-            {historicalPsalms.map((psalm) => (
-              <PsalmCard key={`${psalm.id}-${psalm.displayLabel ?? ''}`} psalm={psalm} />
+            {alsoPsalms.map((psalm) => (
+              <PsalmCard
+                key={`${psalm.id}-${psalm.displayLabel ?? ''}`}
+                psalm={psalm}
+              />
             ))}
           </div>
+          {recommendedPsalms.length === 0 ? (
+            <div className="mt-4">
+              <Button variant="outline" size="sm" onClick={() => setDialogOpen(true)}>
+                Select a Psalm
+              </Button>
+            </div>
+          ) : null}
         </div>
       )}
 
