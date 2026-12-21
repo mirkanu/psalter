@@ -24,7 +24,9 @@ tune* — and each can be reviewed, verified and reverted on its own.
 user-visible win and it touches the surface every visitor uses; the fit-feedback
 change is an instrument the operator needs, and its value grows as it collects
 reports. It is now done — implemented, merged, previewed and archived on 2026-12-21 —
-so `tune-fit-feedback-and-usage` is the only change in flight.
+so `tune-fit-feedback-and-usage` is the only change in flight. **It is implemented
+too** (merged, previewed and verified on 2026-12-21); it waits to be archived, and it
+waits for the operator's test before production, as the change before it does.
 
 **Inside the second change.** #138 is implemented before #96, because the reports are
 the new information and the usage figures are what makes them actionable — a report

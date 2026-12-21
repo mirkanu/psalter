@@ -287,6 +287,12 @@ of each other; **#192 first**, because it is the larger user-visible win.
    the tune list and the tune page. What survives is the visibility half: what
    was really sung (`service_items`), what precentors chose (`set_items`), and
    which tunes nothing references — **69 of the 172** today.*
+   *Status: implemented and merged (PRs #274–#280), deployed to the preview,
+   awaiting the operator's test before production. The reports are read at
+   `/admin-only/tune-fit-feedback`; the usage figures are on the tune page and
+   in the tune list; the tunes nothing references are at
+   `/admin-only/unreferenced-tunes`. The admin menu those three pages need is
+   issue **#278**.*
 
 ### Workstream 6 — Larger work, later
 
