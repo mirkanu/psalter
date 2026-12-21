@@ -34,7 +34,10 @@ function withTourTargets(children: React.ReactNode) {
     <>
       <div data-tour-target="prev-next" style={{ position: 'absolute', top: 10, left: 10, width: 60, height: 30 }} />
       <div data-tour-target="psalm-label" style={{ position: 'absolute', top: 10, left: 80, width: 60, height: 30 }} />
-      <div data-tour-target="tune-name" style={{ position: 'absolute', top: 10, left: 150, width: 60, height: 30 }} />
+      {/* Issue #138: the tune-fit report flag — a step of the initial tour,
+           and the target of the one-off step for returning visitors. */}
+      <div data-tour-target="tune-fit-report" style={{ position: 'absolute', top: 10, left: 150, width: 20, height: 20 }} />
+      <div data-tour-target="tune-name" style={{ position: 'absolute', top: 10, left: 180, width: 60, height: 30 }} />
       <div data-tour-target="view-controls" style={{ position: 'absolute', top: 10, left: 220, width: 60, height: 30 }} />
       <div data-tour-target="play-button" style={{ position: 'absolute', top: 10, left: 290, width: 60, height: 30 }} />
       {/* D-06: two stanza-nav buttons (prev + next) — mirrors GlassBottomBar's
@@ -155,21 +158,22 @@ describe('OnboardingTour (Phase 20-01, D-15/D-16; Phase 21 D-02 drops firstVisit
     ).toBeTruthy()
   })
 
-  // Phase 21 (D-04): the final step of the initial tour (step 4 of 4)
+  // Phase 21 (D-04): the final step of the initial tour (step 5 of 5 since
+  // issue #138 added the tune-fit flag)
   // uses the user-provided copy verbatim. Round-tripped via a regex with
   // escapes so the regex syntax doesn't fight the literal parens. Test
   // advances via the "Next →" button — bubble copy swaps per step in the
   // same React render, so by step 4 the gear-step copy is what's visible.
   // Phase 21 fqz (item 6): the copy is now split into a `pre` + orange
   // `highlight` pair; assert both fragments are present.
-  it('Test 7 (Phase 21 D-04 + fqz item 6): INITIAL_STEPS[3] (final gear step) has the new copy', async () => {
+  it('Test 7 (Phase 21 D-04 + fqz item 6): INITIAL_STEPS[4] (final gear step) has the new copy', async () => {
     renderTour({ viewMode: 'staff-split' })
     await act(async () => {
       await new Promise((r) => setTimeout(r, 200))
     })
     const overlay = document.querySelector('[data-tour-initial]')
     expect(overlay).not.toBeNull()
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 4; i++) {
       // eslint-disable-next-line no-await-in-loop
       await act(async () => {
         await new Promise((r) => setTimeout(r, 50))
@@ -203,8 +207,9 @@ describe('OnboardingTour (Phase 20-01, D-15/D-16; Phase 21 D-02 drops firstVisit
     await act(async () => {
       await new Promise((r) => setTimeout(r, 200))
     })
-    // Advance to step 4 (final step) by clicking "Next →" 3 times.
-    for (let i = 0; i < 3; i++) {
+    // Advance to step 5 (final step) by clicking "Next →" 4 times — the
+    // initial tour has five steps since issue #138 added the tune-fit flag.
+    for (let i = 0; i < 4; i++) {
       // Phase 21 (D-04): the per-step ring stroke recomputes inside the
       // current render — re-measure effect cycles after each setStep, which
       // means the SVG attribute updates synchronously in the same paint.
@@ -234,8 +239,8 @@ describe('OnboardingTour (Phase 20-01, D-15/D-16; Phase 21 D-02 drops firstVisit
     await act(async () => {
       await new Promise((r) => setTimeout(r, 200))
     })
-    // Advance to step 4 (final step).
-    for (let i = 0; i < 3; i++) {
+    // Advance to step 5 (final step).
+    for (let i = 0; i < 4; i++) {
       // eslint-disable-next-line no-await-in-loop
       await act(async () => {
         await new Promise((r) => setTimeout(r, 50))
@@ -311,7 +316,7 @@ describe('OnboardingTour (Phase 20-01, D-15/D-16; Phase 21 D-02 drops firstVisit
       await new Promise((r) => setTimeout(r, 200))
     })
     // Advance to step 4 (the final step).
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 4; i++) {
       // eslint-disable-next-line no-await-in-loop
       await act(async () => {
         await new Promise((r) => setTimeout(r, 50))
@@ -334,5 +339,77 @@ describe('OnboardingTour (Phase 20-01, D-15/D-16; Phase 21 D-02 drops firstVisit
     expect(orangeSpan?.textContent).toBe(
       '(new feature!) change views to Music Notes or Lyrics Only',
     )
+  })
+
+  // Issue #138: the tune-fit report flag gets a tour of its own.
+  //
+  //  - a first-time visitor sees it inside the standard tour, straight after
+  //    the psalm switcher;
+  //  - a visitor who has already taken the standard tour gets it as a
+  //    one-off step, and it must not share the screen with the audio or the
+  //    swipe step.
+  it('Test 13 (issue #138): the first-time tour shows the flag step straight after the psalm step', async () => {
+    renderTour({ viewMode: 'staff-split' })
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 200))
+    })
+    // Step 2 is the psalm switcher.
+    const nextBtn = screen.getByRole('button', { name: /Next →/ })
+    fireEvent.click(nextBtn)
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 100))
+    })
+    expect(screen.getByText('Tap to quickly switch to any psalm')).toBeTruthy()
+    // And the flag step comes straight after it.
+    fireEvent.click(screen.getByRole('button', { name: /Next →/ }))
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 100))
+    })
+    expect(
+      screen.getByText(/If a tune does not suit the psalm, tap the flag to tell us/),
+    ).toBeTruthy()
+  })
+
+  it('Test 14 (issue #138): a visitor who has taken the tour gets the one-off flag step', async () => {
+    localStorage.setItem('psalter.tour.initialDone', 'true')
+    localStorage.setItem('psalter.tour.audioStepDone', 'true')
+    renderTour({ viewMode: 'staff-split' })
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 200))
+    })
+    const marker = document.querySelector('[data-tour-tune-fit-step]')
+    expect(marker).not.toBeNull()
+    expect(
+      screen.getByText(/If a tune does not suit the psalm, tap the flag to tell us/),
+    ).toBeTruthy()
+    // A one-off step: no step counter, no "Skip tour".
+    expect(screen.queryByRole('button', { name: /Skip tour/ })).toBeNull()
+  })
+
+  it('Test 15 (issue #138): the one-off step does not share the screen with the audio step', async () => {
+    // The audio step is pending as well — it wins, and the flag step waits.
+    localStorage.setItem('psalter.tour.initialDone', 'true')
+    renderTour({ viewMode: 'staff' })
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 200))
+    })
+    expect(document.querySelector('[data-tour-audio-step]')).not.toBeNull()
+    expect(document.querySelector('[data-tour-tune-fit-step]')).toBeNull()
+  })
+
+  it('Test 16 (issue #138): dismissing the one-off step records its own flag', async () => {
+    localStorage.setItem('psalter.tour.initialDone', 'true')
+    localStorage.setItem('psalter.tour.audioStepDone', 'true')
+    renderTour({ viewMode: 'staff-split' })
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 200))
+    })
+    const doneBtn = screen.getByRole('button', { name: /Done/ })
+    fireEvent.click(doneBtn)
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 100))
+    })
+    expect(localStorage.getItem('psalter.tour.tuneFitStepDone')).toBe('true')
+    expect(localStorage.getItem('psalter.tour.initialDone')).toBe('true')
   })
 })

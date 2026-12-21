@@ -15,6 +15,10 @@ import { useSwipeToDismiss } from '@/hooks/useSwipeToDismiss'
 const TOUR_INITIAL_KEY = 'psalter.tour.initialDone'
 const TOUR_AUDIO_KEY = 'psalter.tour.audioStepDone'
 const TOUR_SWIPE_KEY = 'psalter.tour.swipeStepDone'
+// Issue #138 (D-19): the flag that opens the tune-fit report. A visitor who
+// has taken the initial tour gets this as a one-off step of its own; the key
+// is separate so the two never fight over one flag.
+const TOUR_TUNE_FIT_KEY = 'psalter.tour.tuneFitStepDone'
 const TOUR_KEY_LEGACY = 'psalter_tour_v3'
 
 interface Step {
@@ -40,6 +44,8 @@ interface Step {
 const INITIAL_STEPS: Step[] = [
   { target: 'prev-next', copy: 'Navigate to next/previous psalm' },
   { target: 'psalm-label', copy: 'Tap to quickly switch to any psalm' },
+  // Issue #138: the tune-fit report flag, straight after the psalm switcher.
+  { target: 'tune-fit-report', copy: 'If a tune does not suit the psalm, tap the flag to tell us' },
   { target: 'tune-name', copy: 'Tap to switch to a different tune' },
   {
     target: 'view-controls',
@@ -62,6 +68,14 @@ const INITIAL_STEPS: Step[] = [
 const AUDIO_STEP: Step = {
   target: 'play-button',
   copy: 'Tap the play button to open the audio player.',
+}
+
+// Issue #138: the tune-fit report flag, as a one-off step for the visitors
+// who have already taken the initial tour. Same target and copy as the step
+// inside the initial tour, shown on its own.
+const TUNE_FIT_STEP: Step = {
+  target: 'tune-fit-report',
+  copy: 'If a tune does not suit the psalm, tap the flag to tell us',
 }
 
 // 04.9.15.1-03 (MOBILE-10): swipe step reused from the previous tour, then
@@ -136,7 +150,7 @@ export interface OnboardingTourProps {
   viewMode: ViewMode
 }
 
-type Trigger = 'initial' | 'audio' | 'swipe'
+type Trigger = 'initial' | 'audio' | 'swipe' | 'tune-fit'
 
 export function OnboardingTour({ totalStanzas, viewMode }: OnboardingTourProps) {
   // Phase 21 (D-07): TourProvider context — OnboardingTour calls `tour.show()`
@@ -165,6 +179,9 @@ export function OnboardingTour({ totalStanzas, viewMode }: OnboardingTourProps) 
   const [tourInitialSeen, setTourInitialSeen] = useState(true)
   const [tourAudioSeen, setTourAudioSeen] = useState(true)
   const [tourSwipeSeen, setTourSwipeSeen] = useState(true)
+  // Issue #138: the one-off step for the visitors who have already taken the
+  // initial tour.
+  const [tourTuneFitSeen, setTourTuneFitSeen] = useState(true)
   const [step, setStep] = useState(0)
   const [rects, setRects] = useState<Rect[] | null>(null)
 
@@ -180,6 +197,7 @@ export function OnboardingTour({ totalStanzas, viewMode }: OnboardingTourProps) 
     let seenInitial = false
     let seenAudio = false
     let seenSwipe = false
+    let seenTuneFit = false
     try {
       if (
         localStorage.getItem(TOUR_KEY_LEGACY) === 'done' &&
@@ -191,6 +209,7 @@ export function OnboardingTour({ totalStanzas, viewMode }: OnboardingTourProps) 
       seenInitial = localStorage.getItem(TOUR_INITIAL_KEY) === 'true'
       seenAudio = localStorage.getItem(TOUR_AUDIO_KEY) === 'true'
       seenSwipe = localStorage.getItem(TOUR_SWIPE_KEY) === 'true'
+      seenTuneFit = localStorage.getItem(TOUR_TUNE_FIT_KEY) === 'true'
     } catch {
       /* ignore — fail-open: treat as not-yet-seen so first-time experience
           runs even if localStorage is unavailable */
@@ -198,6 +217,7 @@ export function OnboardingTour({ totalStanzas, viewMode }: OnboardingTourProps) 
     setTourInitialSeen(seenInitial)
     setTourAudioSeen(seenAudio)
     setTourSwipeSeen(seenSwipe)
+    setTourTuneFitSeen(seenTuneFit)
     setMounted(true)
   }, [])
 
@@ -229,17 +249,26 @@ export function OnboardingTour({ totalStanzas, viewMode }: OnboardingTourProps) 
     !tourSwipeSeen &&
     isStaffInlineView &&
     hasMultipleStanzas
+  // Issue #138: the one-off flag step, for the visitors who have already
+  // taken the initial tour. It fires LAST in the priority order, so it can
+  // never share the screen with the audio or the swipe step — exactly one
+  // tour modal is ever up.
+  const shouldFireTuneFit =
+    mounted && tourInitialSeen && !tourTuneFitSeen
 
   const activeTrigger: Trigger | null = shouldFireAudio
     ? 'audio'
     : shouldFireSwipe
       ? 'swipe'
-      : shouldFireInitial
-        ? 'initial'
-        : null
+      : shouldFireTuneFit
+        ? 'tune-fit'
+        : shouldFireInitial
+          ? 'initial'
+          : null
 
   const steps = useMemo<Step[]>(() => {
     if (activeTrigger === 'audio') return [AUDIO_STEP]
+    if (activeTrigger === 'tune-fit') return [TUNE_FIT_STEP]
     // Phase 21 fqz polish: pick the swipe-step copy by viewport so mobile
     // visitors see the swipe wording while desktop visitors see the
     // prev/next tap wording. The Step target is the same so the spotlight
@@ -266,7 +295,9 @@ export function OnboardingTour({ totalStanzas, viewMode }: OnboardingTourProps) 
         ? TOUR_AUDIO_KEY
         : activeTrigger === 'swipe'
           ? TOUR_SWIPE_KEY
-          : TOUR_INITIAL_KEY
+          : activeTrigger === 'tune-fit'
+            ? TOUR_TUNE_FIT_KEY
+            : TOUR_INITIAL_KEY
     try {
       localStorage.setItem(keyToWrite, 'true')
     } catch {
@@ -274,6 +305,7 @@ export function OnboardingTour({ totalStanzas, viewMode }: OnboardingTourProps) 
     }
     if (activeTrigger === 'audio') setTourAudioSeen(true)
     else if (activeTrigger === 'swipe') setTourSwipeSeen(true)
+    else if (activeTrigger === 'tune-fit') setTourTuneFitSeen(true)
     else setTourInitialSeen(true)
     setStep(0)
     // Phase 21 (D-07): notify TourProvider so DesktopOptimisedBanner
@@ -306,8 +338,20 @@ export function OnboardingTour({ totalStanzas, viewMode }: OnboardingTourProps) 
       }
       const rs = measure(steps[safeStep].target)
       if (!rs || rs.length === 0) {
-        // Target missing — dismiss gracefully (mitigates T-04.9.4.04-03 DoS).
-        dismiss()
+        // The target is not on this page. Issue #138: the tune-fit flag is
+        // only there when the psalm has a tune, so a psalm without one used
+        // to abandon the whole tour at this step. Step over the missing
+        // target instead, and dismiss only when there is no step left.
+        if (steps.length > 1) {
+          if (safeStep < steps.length - 1) {
+            setStep(safeStep + 1)
+            return
+          }
+          dismiss()
+          return
+        }
+        // A one-off step with nothing to point at: leave it pending and show
+        // nothing, rather than marking it seen on a page that never had it.
         return
       }
       setRects(rs)
@@ -386,7 +430,9 @@ export function OnboardingTour({ totalStanzas, viewMode }: OnboardingTourProps) 
       ? 'data-tour-audio-step'
       : activeTrigger === 'swipe'
         ? 'data-tour-swipe-step'
-        : 'data-tour-initial'
+        : activeTrigger === 'tune-fit'
+          ? 'data-tour-tune-fit-step'
+          : 'data-tour-initial'
 
   // Bubble placement is based on the union bbox so it never overlaps any spotlight.
   const bbox = unionBbox(rects)
@@ -440,6 +486,7 @@ export function OnboardingTour({ totalStanzas, viewMode }: OnboardingTourProps) 
       data-tour-trigger={activeTrigger}
       data-tour-audio-step={activeTrigger === 'audio' ? '' : undefined}
       data-tour-swipe-step={activeTrigger === 'swipe' ? '' : undefined}
+      data-tour-tune-fit-step={activeTrigger === 'tune-fit' ? '' : undefined}
       data-tour-initial={activeTrigger === 'initial' ? '' : undefined}
       className="fixed inset-0 z-[200] pointer-events-auto"
     >

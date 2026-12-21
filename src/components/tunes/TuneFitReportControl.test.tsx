@@ -34,7 +34,7 @@ describe('TuneFitReportControl', () => {
     expect(screen.getByRole('button', { name: /does not fit/i })).toBeTruthy()
   })
 
-  it('opens a short form with an optional note, and says the report will be passed on', () => {
+  it('opens a short form with an optional note, and says the report will be passed to the webmaster', () => {
     render(
       <TuneFitReportControl
         psalmId={10}
@@ -47,7 +47,7 @@ describe('TuneFitReportControl', () => {
     openForm()
     expect(screen.getByText(/does not fit Psalm 10/)).toBeTruthy()
     expect(screen.getByLabelText(/note/i)).toBeTruthy()
-    expect(screen.getByText(/will be passed on/i)).toBeTruthy()
+    expect(screen.getByText(/will be passed to the webmaster/i)).toBeTruthy()
     expect(screen.getByRole('button', { name: /send report/i })).toBeTruthy()
   })
 

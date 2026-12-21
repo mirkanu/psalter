@@ -2,7 +2,7 @@ import { cache } from "react"
 import { unstable_cache } from "next/cache"
 import { db } from "@/db"
 import { eq, asc, and, inArray, isNotNull, desc } from "drizzle-orm"
-import { tunes, tuneMelismaDecisions, psalmVersionTunes, psalmVersionHistoricalTunes } from "@/db/schema"
+import { tunes, tuneMelismaDecisions, psalmVersionTunes, psalmVersionHistoricalTunes, psalmVersions, psalms } from "@/db/schema"
 import { deriveTuneJpgPages } from "@/lib/tune-jpg-urls"
 import { tuneNameToSlug } from "@/lib/tune-slug"
 
@@ -425,6 +425,49 @@ export const fetchPsalmVersionTuneTiers = cache(async function fetchPsalmVersion
     historicalTuneIds: historicalRows.map((r) => r.tuneId),
   }
 })
+
+/**
+ * The psalm versions this tune was historically sung to — the
+ * `psalm_version_historical_tunes` rollup (issue #138's follow-up, #96).
+ *
+ * Deliberately separate from `fetchTuneDetail`'s `psalmVersionTunes`: those
+ * are the links that make a tune recommended or a backup for a psalm, and
+ * the two must never leak into each other (see the schema's own note). This
+ * query is what the tune page's "Also historically used with" list reads.
+ */
+export type HistoricalPsalmVersion = {
+  psalmVersionId: number
+  psalmId: number
+  bibleTitle: string | null
+  firstLine: string | null
+  psalterNumber: string | null
+}
+
+export const fetchHistoricalPsalmVersionsForTune = cache(
+  async function fetchHistoricalPsalmVersionsForTune(
+    tuneId: number,
+  ): Promise<HistoricalPsalmVersion[]> {
+    const rows = await db
+      .select({
+        psalmVersionId: psalmVersionHistoricalTunes.psalmVersionId,
+        psalmId: psalmVersions.psalmId,
+        bibleTitle: psalms.bibleTitle,
+        firstLine: psalmVersions.firstLine,
+        psalterNumber: psalmVersions.psalterNumber,
+      })
+      .from(psalmVersionHistoricalTunes)
+      .innerJoin(
+        psalmVersions,
+        eq(psalmVersions.id, psalmVersionHistoricalTunes.psalmVersionId),
+      )
+      .innerJoin(psalms, eq(psalms.id, psalmVersions.psalmId))
+      .where(eq(psalmVersionHistoricalTunes.tuneId, tuneId))
+
+    return rows.flatMap((row) =>
+      row.psalmId == null ? [] : [{ ...row, psalmId: row.psalmId }],
+    )
+  },
+)
 
 /**
  * Slug → tune detail. tunes.name is UNIQUE NOT NULL and tuneNameToSlug is deterministic, but

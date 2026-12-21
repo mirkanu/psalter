@@ -9,8 +9,9 @@
  * `POST /api/tune-fit-feedback`.
  *
  * It is a small link that opens a short form with an optional note. The form
- * says plainly that the report will be passed on — a visitor is writing to
- * the church, not filing a support ticket, and the note is read by a person.
+ * says plainly that the report will be passed to the webmaster — a visitor is
+ * writing to the person who runs the site, not filing a support ticket, and
+ * the note is read by a person.
  */
 
 import { useState } from 'react'
@@ -102,6 +103,7 @@ export function TuneFitReportControl({
         type="button"
         onClick={openForm}
         data-tune-fit-report-link
+        data-tour-target="tune-fit-report"
         aria-label={`Report that ${tuneName} does not fit ${psalmLabel}`}
         className={
           compact
@@ -124,7 +126,10 @@ export function TuneFitReportControl({
       >
         <DialogContent className="max-w-sm max-h-[85dvh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>
+            {/* The close button sits in the top-right corner, so the title
+                keeps that corner clear — a long psalm name would otherwise
+                run under it. */}
+            <DialogTitle className="pr-8">
               Report that {tuneName} does not fit {psalmLabel}
             </DialogTitle>
           </DialogHeader>
@@ -148,7 +153,7 @@ export function TuneFitReportControl({
                   aria-invalid={error ? true : undefined}
                 />
                 <p className="text-xs text-muted-foreground">
-                  Your report will be passed on to the church.
+                  Your report will be passed to the webmaster.
                 </p>
                 {error && (
                   <p role="alert" className="text-xs text-destructive">
