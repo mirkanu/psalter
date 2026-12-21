@@ -596,6 +596,35 @@ export const recordingHealth = pgTable('recording_health', {
   notifiedAt: timestamp('notified_at'),
 })
 
+// ─── Tune-fit feedback ───────────────────────────────────────────────────────
+
+/**
+ * tune_fit_feedback — "this tune does not fit this psalm" (issue #138).
+ *
+ * A report is a statement about a PAIR: this psalm, this psalm version (when
+ * the reporter means one particular versification), and this tune. The pair is
+ * the unit, because the question a revision asks is "how often has this been
+ * said about this pair, and how widely is the tune used elsewhere?".
+ *
+ * Every report is kept as its own row: two people saying the same thing is
+ * two pieces of evidence, and the count is the signal (see design.md D4).
+ *
+ * The table is created on demand by `src/lib/tune-fit-feedback-schema.ts`,
+ * because the deploy path does not push the schema.
+ */
+export const tuneFitFeedback = pgTable('tune_fit_feedback', {
+  id: serial('id').primaryKey(),
+  psalmId: integer('psalm_id').notNull().references(() => psalms.id),
+  /** The versification the report is about, when the reporter named one. */
+  psalmVersionId: integer('psalm_version_id').references(() => psalmVersions.id),
+  tuneId: integer('tune_id').notNull().references(() => tunes.id),
+  /** What the reporter wrote, if anything. Free text, and never required. */
+  note: text('note'),
+  /** Where the report came from: 'visitor' or 'precentor'. */
+  source: text('source').notNull().default('visitor'),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+})
+
 // ─── Changelog ───────────────────────────────────────────────────────────────
 
 /**

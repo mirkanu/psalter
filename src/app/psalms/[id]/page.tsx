@@ -242,6 +242,8 @@ export default async function PsalmPage({ params }: PageProps) {
         versePartLabel={versePartLabel}
         versionSiblings={versionSiblings}
         isRecommendedVersion={isRecommendedVersion}
+        psalmVersionId={activeVersion?.id ?? null}
+        showTuneFitReport
       />
     </div>
   )

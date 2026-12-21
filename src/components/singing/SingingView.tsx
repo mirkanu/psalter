@@ -128,6 +128,16 @@ interface Props {
    * staff digital) so it mirrors the title bar.
    */
   subtitle?: string | null
+  /**
+   * Issue #138: the active psalm-version's id — the versification a
+   * "this tune does not fit" report would name.
+   */
+  psalmVersionId?: number | null
+  /**
+   * Issue #138: whether the "this tune does not fit" report control is
+   * offered on this page. Off by default; the psalm page turns it on.
+   */
+  showTuneFitReport?: boolean
 }
 
 function readStoredViewMode(showLyrics: boolean): ViewMode {
@@ -178,6 +188,8 @@ export function SingingView({
   precentingVerseRange,
   versionSiblings,
   isRecommendedVersion = true,
+  psalmVersionId = null,
+  showTuneFitReport = false,
 }: Props) {
   const router = useRouter()
   const pathname = usePathname()
@@ -1365,6 +1377,10 @@ export function SingingView({
         psalmId={psalm.id}
         versePartLabel={versePartLabel}
         tuneName={tuneName || null}
+        tuneId={activeTune?.id ?? null}
+        psalmVersionId={psalmVersionId}
+        showTuneFitReport={showTuneFitReport}
+        tuneFitReportSource={precentingPrevHref !== undefined ? 'precentor' : 'visitor'}
         onOpenPsalmSelector={() => setPsalmSelectorOpen(true)}
         onOpenTuneSwitcher={() => setTuneSwitcherOpen(true)}
         precentingPrevHref={precentingPrevHref}

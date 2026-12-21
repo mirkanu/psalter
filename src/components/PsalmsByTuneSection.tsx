@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { PsalmPickerModal } from '@/components/PsalmPickerModal'
 import type { PsalmRow } from '@/components/PsalmListingGrid'
+import { describeTuneUsage } from '@/lib/tune-usage-text'
 
 interface PsalmEntry {
   id: number
@@ -22,6 +23,12 @@ interface PsalmsByTuneSectionProps {
   allPsalmRows: PsalmRow[]
   tuneId: number
   meter: string | null
+  /**
+   * Issue #96: how widely this tune is used — the recorded services that sang
+   * it and the precenting sets that chose it. The figures are those of the
+   * moment the page was built.
+   */
+  usage?: { serviceCount: number; setCount: number } | null
 }
 
 function PsalmCard({ psalm }: { psalm: PsalmEntry }) {
@@ -52,6 +59,7 @@ export function PsalmsByTuneSection({
   allPsalmRows,
   tuneId,
   meter,
+  usage = null,
 }: PsalmsByTuneSectionProps) {
   const [dialogOpen, setDialogOpen] = useState(false)
   const router = useRouter()
@@ -66,9 +74,16 @@ export function PsalmsByTuneSection({
       {recommendedPsalms.length > 0 ? (
         <>
           <div className="flex items-center justify-between gap-3 mb-3">
-            <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-              Recommended Psalms
-            </h3>
+            <div>
+              <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+                Recommended Psalms
+              </h3>
+              {usage ? (
+                <p className="text-xs text-muted-foreground mt-1">
+                  {describeTuneUsage(usage)}
+                </p>
+              ) : null}
+            </div>
             {hasAlternates && (
               <Button variant="outline" size="sm" onClick={() => setDialogOpen(true)}>
                 Sing to a different psalm
@@ -98,9 +113,16 @@ export function PsalmsByTuneSection({
           {otherPsalms.length > 0 ? (
             <>
               <div className="flex items-center justify-between gap-3 mb-3">
-                <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-                  Psalms using this tune
-                </h3>
+                <div>
+                  <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+                    Psalms using this tune
+                  </h3>
+                  {usage ? (
+                    <p className="text-xs text-muted-foreground mt-1">
+                      {describeTuneUsage(usage)}
+                    </p>
+                  ) : null}
+                </div>
                 {hasAlternates && (
                   <Button variant="outline" size="sm" onClick={() => setDialogOpen(true)}>
                     Sing to a different psalm

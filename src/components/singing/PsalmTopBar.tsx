@@ -4,6 +4,7 @@ import Link from '@/components/Link'
 import { useRouter } from 'next/navigation'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { TuneFitReportControl } from '@/components/tunes/TuneFitReportControl'
 
 interface Props {
   prev: string | null
@@ -14,6 +15,14 @@ interface Props {
    *  set, the label becomes "Ps {id}:{range}" (260517-cm0 #3). */
   versePartLabel?: string | null
   tuneName?: string | null
+  /** The active tune's id — the tune a report would be about. */
+  tuneId?: number | null
+  /** The active psalm-version's id — the versification a report would name. */
+  psalmVersionId?: number | null
+  /** Whether the "this tune does not fit" report control is offered here (issue #138). */
+  showTuneFitReport?: boolean
+  /** Whether the report came from a precentor rather than a visitor. */
+  tuneFitReportSource?: 'visitor' | 'precentor'
   onOpenPsalmSelector: () => void
   onOpenTuneSwitcher?: () => void
   /** When in precenting mode, override the left arrow href. Null = disabled. */
@@ -49,6 +58,10 @@ export function PsalmTopBar({
   psalmId,
   versePartLabel,
   tuneName,
+  tuneId = null,
+  psalmVersionId = null,
+  showTuneFitReport = false,
+  tuneFitReportSource = 'visitor',
   onOpenPsalmSelector,
   onOpenTuneSwitcher,
   precentingPrevHref,
@@ -187,6 +200,21 @@ export function PsalmTopBar({
               <span className="truncate">{tuneName || '—'}</span>
             </span>
           )}
+          {/* Issue #138: the "this tune does not fit" report, beside the tune
+              the psalm is being sung to. Compact here — the top bar is the
+              tightest place on the page, and the form it opens is where the
+              report is actually written. */}
+          {showTuneFitReport && tuneId != null && tuneName ? (
+            <TuneFitReportControl
+              compact
+              psalmId={psalmId}
+              psalmVersionId={psalmVersionId}
+              tuneId={tuneId}
+              tuneName={tuneName}
+              psalmLabel={`Psalm ${psalmId}`}
+              source={tuneFitReportSource}
+            />
+          ) : null}
         </div>
         {(() => {
           const isPrecenting = precentingNextHref !== undefined
