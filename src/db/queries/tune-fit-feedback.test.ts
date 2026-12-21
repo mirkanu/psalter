@@ -11,6 +11,7 @@ function makeRow(overrides: Partial<TuneFitFeedbackRow> = {}): TuneFitFeedbackRo
     id: 1,
     psalmId: 10,
     psalmVersionId: null,
+    psalmVersionLabel: null,
     tuneId: 100,
     note: null,
     source: 'visitor',
@@ -74,12 +75,13 @@ describe('groupTuneFitFeedbackByPair', () => {
 
   it('records the psalm version a report named', () => {
     const pairs = groupTuneFitFeedbackByPair([
-      makeRow({ id: 1, psalmVersionId: 55 }),
-      makeRow({ id: 2, psalmVersionId: 55 }),
-      makeRow({ id: 3, psalmVersionId: 56 }),
-      makeRow({ id: 4, psalmVersionId: null }),
+      makeRow({ id: 1, psalmVersionId: 55, psalmVersionLabel: '55a' }),
+      makeRow({ id: 2, psalmVersionId: 55, psalmVersionLabel: '55a' }),
+      makeRow({ id: 3, psalmVersionId: 56, psalmVersionLabel: '55b' }),
+      makeRow({ id: 4, psalmVersionId: null, psalmVersionLabel: null }),
     ])
     expect(pairs[0].psalmVersionIds).toEqual([55, 56])
+    expect(pairs[0].psalmVersionLabels).toEqual(['55a', '55b'])
     // Newest report first; the reports share a timestamp, so the newer id breaks the tie.
     expect(pairs[0].reports.map((r) => r.psalmVersionId)).toEqual([null, 56, 55, 55])
   })
