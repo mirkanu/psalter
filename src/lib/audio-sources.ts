@@ -14,7 +14,8 @@
  * the unapproved digital version (issues #123, #139).
  *
  * So the digital audio source exists only when the digital notation is
- * approved. The recording source exists only when there is a recording.
+ * approved. The recording source exists only when there is a recording — on
+ * any provider the site holds a recording on.
  *
  * Pure functions, no React and no database: the caller supplies what it knows
  * about the tune.
@@ -34,7 +35,13 @@ export interface AudioSourceOptions {
    * explicit-approval rule the inline staff uses.
    */
   melismaStatus: string | null | undefined
-  /** The tune has a recording URL. */
+  /**
+   * The tune has a recording, on whichever provider holds it.
+   *
+   * A recording is one audio source however it is hosted: a tune whose only
+   * recording is on YouTube offers the recording source exactly as a tune
+   * whose recording is on SoundCloud does.
+   */
   hasRecording: boolean
 }
 

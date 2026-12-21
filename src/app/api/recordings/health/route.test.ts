@@ -15,9 +15,14 @@ type Row = {
   notifiedAt: Date | null
 }
 
-const { dbState, checkRecordingMock, sendAlertMock } = vi.hoisted(() => ({
+const { dbState, checkRecordingMock, checkYoutubeRecordingMock, sendAlertMock } = vi.hoisted(() => ({
   dbState: {
-    tuneRows: [] as { id: number; name: string | null; url: string | null }[],
+    tuneRows: [] as {
+      id: number
+      name: string | null
+      url: string | null
+      youtubeUrl: string | null
+    }[],
     rows: new Map<string, Row>(),
   },
   checkRecordingMock: vi.fn(async (_tune: string, _url: string) => ({
@@ -25,8 +30,18 @@ const { dbState, checkRecordingMock, sendAlertMock } = vi.hoisted(() => ({
     title: 'Psalm 4' as string | null,
     mismatched: false as boolean,
   })),
+  checkYoutubeRecordingMock: vi.fn(async (_tune: string, _url: string) => ({
+    ok: true as boolean,
+    title: 'Psalm 103' as string | null,
+    mismatched: false as boolean,
+  })),
   sendAlertMock: vi.fn(
-    async (_input: { tune: string | null; url: string; page: string | null }) => ({
+    async (_input: {
+      tune: string | null
+      url: string
+      page: string | null
+      provider?: string | null
+    }) => ({
       ok: true as boolean,
       id: 'msg-1' as string,
       error: undefined as string | undefined,
@@ -36,6 +51,7 @@ const { dbState, checkRecordingMock, sendAlertMock } = vi.hoisted(() => ({
 
 vi.mock('@/lib/recording-check', () => ({
   checkRecording: checkRecordingMock,
+  checkYoutubeRecording: checkYoutubeRecordingMock,
   SOUNDCLOUD_URL_PATTERN: /^https:\/\/(?:[a-z0-9-]+\.)*soundcloud\.com\//i,
 }))
 vi.mock('@/lib/recording-alert-email', () => ({ sendRecordingAlert: sendAlertMock }))
@@ -104,6 +120,7 @@ import { GET } from './route'
 import { resetRateLimit } from '@/lib/rate-limit'
 
 const WALLACE = 'https://soundcloud.com/connorq/psalm-4-tune-wallace'
+const YOUTUBE = 'https://youtu.be/48H1SaT4Q8s?si=6md7Zpqzx4O_AlRr'
 
 function req(url: string, ip = '203.0.113.1') {
   return new Request(`http://test/api/recordings/health?url=${encodeURIComponent(url)}`, {
@@ -113,19 +130,31 @@ function req(url: string, ip = '203.0.113.1') {
 
 beforeEach(() => {
   resetRateLimit()
-  dbState.tuneRows = [{ id: 12, name: 'Wallace', url: WALLACE }]
+  dbState.tuneRows = [
+    { id: 12, name: 'Wallace', url: WALLACE, youtubeUrl: null },
+    { id: 7, name: 'Ostend', url: null, youtubeUrl: YOUTUBE },
+  ]
   dbState.rows.clear()
   checkRecordingMock.mockReset()
   checkRecordingMock.mockResolvedValue({ ok: true, title: 'Psalm 4', mismatched: false })
+  checkYoutubeRecordingMock.mockReset()
+  checkYoutubeRecordingMock.mockResolvedValue({ ok: true, title: 'Psalm 103', mismatched: false })
   sendAlertMock.mockReset()
   sendAlertMock.mockResolvedValue({ ok: true, id: 'msg-1', error: undefined })
 })
 
 describe('GET /api/recordings/health', () => {
-  it('answers 400 for something that is not a SoundCloud address', async () => {
+  it('answers 400 for something that is not a recording address', async () => {
     const res = await GET(req('https://example.com/track') as never)
     expect(res.status).toBe(400)
     expect(checkRecordingMock).not.toHaveBeenCalled()
+  })
+
+  it('answers 400 for an address that is not a recording of a tune', async () => {
+    const res = await GET(req('https://hymnary.org/media/fetch/179495') as never)
+    expect(res.status).toBe(400)
+    expect(checkRecordingMock).not.toHaveBeenCalled()
+    expect(checkYoutubeRecordingMock).not.toHaveBeenCalled()
   })
 
   it('refuses an address the site does not offer, and does not fetch it', async () => {
@@ -182,5 +211,47 @@ describe('GET /api/recordings/health', () => {
     // The claim was released, so the next visit tries the email again.
     await GET(req(WALLACE, '203.0.113.4') as never)
     expect(sendAlertMock).toHaveBeenCalledTimes(2)
+  })
+
+  it('checks a YouTube recording against YouTube, and says which provider it is', async () => {
+    const res = await GET(req(YOUTUBE) as never)
+    expect(res.status).toBe(200)
+    const json = await res.json()
+    expect(json.ok).toBe(true)
+    expect(json.status).toBe('ok')
+    expect(json.tune).toBe('Ostend')
+    expect(json.provider).toBe('youtube')
+    expect(checkYoutubeRecordingMock).toHaveBeenCalledTimes(1)
+    expect(checkRecordingMock).not.toHaveBeenCalled()
+  })
+
+  it('refuses a YouTube address the site does not offer', async () => {
+    const res = await GET(req('https://youtu.be/aaaaaaaaaaa') as never)
+    expect(res.status).toBe(404)
+    expect(checkYoutubeRecordingMock).not.toHaveBeenCalled()
+    expect(sendAlertMock).not.toHaveBeenCalled()
+  })
+
+  it('reports a YouTube recording that cannot play, and emails the congregation once', async () => {
+    checkYoutubeRecordingMock.mockResolvedValue({ ok: false, title: null, mismatched: false })
+    const res = await GET(req(YOUTUBE) as never)
+    const json = await res.json()
+    expect(json.ok).toBe(false)
+    expect(json.status).toBe('dead')
+    expect(sendAlertMock).toHaveBeenCalledTimes(1)
+    expect(sendAlertMock.mock.calls[0]?.[0].tune).toBe('Ostend')
+    expect(sendAlertMock.mock.calls[0]?.[0].provider).toBe('youtube')
+  })
+
+  it('answers 429 when one place asks too often', async () => {
+    let sawTooMany = false
+    for (let i = 0; i < 65; i++) {
+      const res = await GET(req(WALLACE, '203.0.113.9') as never)
+      if (res.status === 429) {
+        sawTooMany = true
+        break
+      }
+    }
+    expect(sawTooMany).toBe(true)
   })
 })

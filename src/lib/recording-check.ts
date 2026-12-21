@@ -16,7 +16,8 @@
  * Server-only: it talks to the database and to SoundCloud.
  */
 
-import { checkSoundcloudUrl } from './soundcloud-urls'
+import { checkSoundcloudUrl, recordingTitleMatches } from './soundcloud-urls'
+import { checkYoutubeUrl } from './youtube-urls'
 
 /**
  * Only a SoundCloud address can be played by the site's recording player.
@@ -47,6 +48,22 @@ export async function checkRecording(
     return { ok: false, title: null, mismatched: false }
   }
   const check = await checkSoundcloudUrl(tuneName, url)
+  if (!check.ok) return { ok: false, title: null, mismatched: false }
+  return { ok: true, title: check.title ?? null, mismatched: check.mismatched }
+}
+
+/**
+ * Check one YouTube recording. Never throws — a failure is a failed check.
+ *
+ * The mirror of `checkRecording`, against YouTube's oEmbed endpoint. The
+ * title rule is the same one the SoundCloud check uses: it compares a title
+ * with a tune's name and knows nothing about either service.
+ */
+export async function checkYoutubeRecording(
+  tuneName: string,
+  url: string,
+): Promise<RecordingCheckResult> {
+  const check = await checkYoutubeUrl(tuneName, url, recordingTitleMatches)
   if (!check.ok) return { ok: false, title: null, mismatched: false }
   return { ok: true, title: check.title ?? null, mismatched: check.mismatched }
 }

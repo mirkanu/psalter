@@ -39,6 +39,23 @@ describe('resolveAudioSources', () => {
     expect(r.canSwitch).toBe(false)
   })
 
+  it('offers the recording source for a tune whose only recording is on a second provider', () => {
+    // `hasRecording` means "a recording exists on some provider" — a tune
+    // whose only recording is on YouTube offers the recording source exactly
+    // as one whose recording is on SoundCloud does.
+    const r = resolveAudioSources({ hasAbc: false, melismaStatus: null, hasRecording: true })
+    expect(r.sources).toEqual(['recording'])
+    expect(r.canSwitch).toBe(false)
+    expect(r.defaultSource).toBe('recording')
+  })
+
+  it('offers no source at all for a tune with no recording on any provider', () => {
+    const r = resolveAudioSources({ hasAbc: false, melismaStatus: null, hasRecording: false })
+    expect(r.sources).toEqual([])
+    expect(r.canSwitch).toBe(false)
+    expect(r.defaultSource).toBeNull()
+  })
+
   it('withholds the digital source for an unknown status', () => {
     const r = resolveAudioSources({ hasAbc: true, melismaStatus: 'maybe', hasRecording: true })
     expect(r.sources).toEqual(['recording'])

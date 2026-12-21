@@ -141,7 +141,7 @@ scroll. The existing swipe machinery (`src/hooks/useSwipeToDismiss.ts`, added by
 operator-suggested-features change) is reused for the dismissal, so the panel obeys
 the same direction lock and the same `prefers-reduced-motion` rule as the modals.
 
-### D5 — The 13 non-YouTube addresses are recorded, and six of them cleared
+### D5 — The addresses that are not recordings are recorded, and the empty ones cleared
 
 `src/lib/recording-health.ts` gains a third map beside `RECORDING_URL_REPLACEMENTS` and
 `UNUSABLE_RECORDING_URLS`: the addresses in the `youtube_url` column that do not
@@ -149,12 +149,27 @@ identify a YouTube recording of that tune. They are excluded from the fallback, 
 is what keeps them from being offered — the same mechanism the unusable SoundCloud
 recordings use today.
 
-The repair script clears the six that carry no information: five duplicates of the
-tune's own SoundCloud address, and one SoundCloud address that points at a different
-tune. The five `hymnary.org` addresses, the `hymnal.net` page, the photo link and the
-`brethrenarchive.org` record page are left in place and reported. They are not known
-to be bad — they are not known to be recordings either — and the check now says so
-rather than leaving the operator to guess.
+The repair script clears the ones that carry no information: four duplicates of
+the tune's own SoundCloud address, and one SoundCloud address that points at a
+different tune. The five `hymnary.org` addresses, the `hymnal.net` page, the photo
+link and the `brethrenarchive.org` record page are left in place and reported. They
+are not known to be bad — they are not known to be recordings either — and the check
+now says so rather than leaving the operator to guess.
+
+**What the first YouTube audit found (2026-12-21).** Checking the 95 YouTube links
+against YouTube's oEmbed endpoint found more than the thirteen non-YouTube rows:
+one video that no longer resolves (Belgrave), and two that resolve to a recording
+of another piece — a hymn, in both cases. Those two videos were **shared across
+many tunes**: one stood for "The King of Love My Shepherd Is", and the `youtube_url`
+of Shepherd, Soldau, Lloyd, Eden and St. Asaph among others. So the column was not
+only holding unplayed recordings; part of it held a *related* video, which is not a
+recording of the tune it was filed under. Those rows are recorded and cleared too —
+28 tunes, 33 rows in all — because offering a recording of another hymn as this
+tune's recording is exactly what the misfiled rule forbids.
+
+Two more were left alone: one whose title names "Denfield", the tune's other name
+(the title rule does not know a tune can have two names), and one whose title names
+no tune at all. Both play, so both are recorded as unreviewed and offered.
 
 **Alternative considered:** clearing all thirteen. Rejected: the five `hymnary.org`
 addresses are `hymnary.org/media/fetch/…` endpoints, which are plausibly audio of the
@@ -235,8 +250,9 @@ player decides.
 
 1. The code lands with no database change required: the new column is created on
    demand, and the `youtube_url` rows are already there.
-2. The audit script is run against the development database; the six duplicate and
-   wrong-tune addresses are cleared with `--apply`, after the report has been read.
+2. The audit script is run against the development database; the duplicate,
+   wrong-tune, dead and misfiled addresses are cleared with `--apply`, after the
+   report has been read.
 3. Merge to `master` through a PR; deploy to the preview (`psalter-preview deploy`).
 4. The operator tests on `psalter-beta.gsdlabs.dev`, on a phone: a tune with a
    SoundCloud recording plays it; the recording panel opens, fits and dismisses; the

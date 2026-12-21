@@ -14,7 +14,10 @@
  *   - MISFILED  — the track resolves, but to a recording of another piece.
  *   - DRIFT     — a recorded replacement that no longer resolves, or a
  *                 recorded unusable URL that now works.
- *   - HYGIENE   — a `youtube_url` that is not a YouTube URL.
+ *   - HYGIENE   — a `youtube_url` that is not a YouTube recording, with the
+ *                 reason the repository records for it.
+ *   - YOUTUBE   — a YouTube recording that no longer resolves, or that
+ *                 resolves to a recording of another piece.
  *
  * It writes nothing: it is a report, and the record it compares against is
  * `src/lib/recording-health.ts`.
@@ -28,7 +31,9 @@
 
 import { db } from '../src/db'
 import { tunes } from '../src/db/schema'
-import { checkSoundcloudUrl } from '../src/lib/soundcloud-urls'
+import { checkSoundcloudUrl, recordingTitleMatches } from '../src/lib/soundcloud-urls'
+import { checkYoutubeUrl } from '../src/lib/youtube-urls'
+import { providerForUrl } from '../src/lib/recording-providers'
 import {
   canonicalRecordingUrl,
   recordedRecordingEntries,
@@ -84,12 +89,46 @@ async function main() {
   const recorded = recordedRecordingEntries()
   const replacementByKey = new Map(recorded.replacements.map((r) => [r.deadUrl, r]))
   const unusableByKey = new Map(recorded.unusable.map((u) => [u.url, u]))
+  const notRecordingByKey = new Map(
+    recorded.notRecordings.map((n) => [canonicalRecordingUrl(n.url), n]),
+  )
 
   const dead = results.filter((r) => !r.ok)
   const misfiled = results.filter((r) => r.ok && r.mismatched)
+
+  // The YouTube column: the addresses that are not YouTube recordings at
+  // all, and the ones that are — which are checked the way the SoundCloud
+  // ones are.
   const hygiene = rows.filter(
-    (r) => !!r.youtubeUrl && !r.youtubeUrl.includes('youtube.com') && !r.youtubeUrl.includes('youtu.be'),
+    (r) => !!r.youtubeUrl && providerForUrl(r.youtubeUrl) !== 'youtube',
   )
+  const youtubeRows = rows.filter(
+    (r) => !!r.youtubeUrl && providerForUrl(r.youtubeUrl) === 'youtube',
+  )
+  console.error(`checking ${youtubeRows.length} YouTube recording URLs…`)
+
+  const youtubeResults: {
+    tune: TuneRow
+    url: string
+    ok: boolean
+    status: number
+    title: string | null
+    mismatched: boolean
+  }[] = []
+  for (let i = 0; i < youtubeRows.length; i += CONCURRENCY) {
+    const batch = youtubeRows.slice(i, i + CONCURRENCY)
+    youtubeResults.push(
+      ...(await Promise.all(
+        batch.map(async (r) => {
+          const check = await checkYoutubeUrl(r.name, r.youtubeUrl!, recordingTitleMatches)
+          return { tune: r, url: r.youtubeUrl!, ...check }
+        }),
+      )),
+    )
+    console.error(`  ${youtubeResults.length}/${youtubeRows.length}`)
+  }
+  const youtubeDead = youtubeResults.filter((r) => !r.ok)
+  const youtubeMisfiled = youtubeResults.filter((r) => r.ok && r.mismatched)
 
   // Drift: the recorded replacements and unusable entries, checked against
   // SoundCloud themselves.
@@ -154,7 +193,30 @@ async function main() {
     misfiled: misfiled.map((r) => ({ id: r.tune.id, name: r.tune.name, title: r.title, url: r.url })),
     needsEntry: needsEntry.map((r) => ({ id: r.tune.id, name: r.tune.name, url: r.url })),
     drift,
-    hygiene: hygiene.map((r) => ({ id: r.id, name: r.name, youtubeUrl: r.youtubeUrl })),
+    hygiene: hygiene.map((r) => {
+      const recorded = r.youtubeUrl
+        ? notRecordingByKey.get(canonicalRecordingUrl(r.youtubeUrl))
+        : undefined
+      return {
+        id: r.id,
+        name: r.name,
+        youtubeUrl: r.youtubeUrl,
+        reason: recorded?.reason ?? 'not a YouTube recording, and not recorded',
+        disposition: recorded?.disposition ?? 'unreviewed',
+      }
+    }),
+    youtubeDead: youtubeDead.map((r) => ({
+      id: r.tune.id,
+      name: r.tune.name,
+      url: r.url,
+      status: r.status,
+    })),
+    youtubeMisfiled: youtubeMisfiled.map((r) => ({
+      id: r.tune.id,
+      name: r.tune.name,
+      url: r.url,
+      title: r.title,
+    })),
   }
 
   if (asJson) {
@@ -180,8 +242,35 @@ async function main() {
     }
     console.log(`\nDRIFT (${drift.length}) — the record no longer matches reality:`)
     for (const d of drift) console.log(`  ${d.tune} — ${d.problem} — ${d.url}`)
-    console.log(`\nINFORMATIONAL (${hygiene.length}) — a youtube_url that is not a YouTube URL:`)
-    for (const h of hygiene) console.log(`  #${h.id} ${h.name} — ${h.youtubeUrl}`)
+    console.log(`\nINFORMATIONAL (${hygiene.length}) — a recording address in the youtube_url column that is not a YouTube recording:`)
+    for (const h of hygiene) {
+      const recorded = h.youtubeUrl ? notRecordingByKey.get(canonicalRecordingUrl(h.youtubeUrl)) : undefined
+      const why = recorded?.reason ?? 'not a YouTube recording, and not recorded'
+      const what =
+        recorded?.disposition === 'clear'
+          ? ' — the repair script would clear it'
+          : ' — not judged; left in place'
+      console.log(`  #${h.id} ${h.name} — ${why}${what}`)
+      console.log(`      ${h.youtubeUrl}`)
+    }
+    console.log(`\nYOUTUBE DEAD (${youtubeDead.length}) — a YouTube recording that no longer resolves:`)
+    for (const r of youtubeDead) {
+      const recorded = notRecordingByKey.get(canonicalRecordingUrl(r.url))
+      const handled = recorded
+        ? ` — already recorded (${recorded.reason})`
+        : ' — NOT HANDLED'
+      console.log(`  #${r.tune.id} ${r.tune.name} — ${r.status || 'timeout'}${handled}`)
+      console.log(`      ${r.url}`)
+    }
+    console.log(`\nYOUTUBE MISFILED (${youtubeMisfiled.length}) — resolves, but to another piece (it still plays):`)
+    for (const r of youtubeMisfiled) {
+      const recorded = notRecordingByKey.get(canonicalRecordingUrl(r.url))
+      const handled = recorded
+        ? ` — already recorded (${recorded.reason})`
+        : ' — NOT HANDLED'
+      console.log(`  #${r.tune.id} ${r.tune.name} — "${r.title ?? ''}"${handled}`)
+      console.log(`      ${r.url}`)
+    }
   }
 
   // A misfiled recording that is already recorded as unusable is handled;
@@ -189,7 +278,14 @@ async function main() {
   const unhandledMisfiled = misfiled.filter(
     (r) => !unusableByKey.has(canonicalRecordingUrl(r.url)),
   )
-  const actionable = needsEntry.length + drift.length + unhandledMisfiled.length
+  // A YouTube recording that cannot play, or that is a recording of another
+  // piece, needs an entry in the record: without one it would be offered as
+  // this tune's recording.
+  const unhandledYoutube = [...youtubeDead, ...youtubeMisfiled].filter(
+    (r) => !notRecordingByKey.has(canonicalRecordingUrl(r.url)),
+  )
+  const actionable =
+    needsEntry.length + drift.length + unhandledMisfiled.length + unhandledYoutube.length
   process.exit(actionable > 0 ? 1 : 0)
 }
 

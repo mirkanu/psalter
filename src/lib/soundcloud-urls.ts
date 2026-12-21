@@ -255,6 +255,16 @@ export function soundcloudTitleMatches(tuneName: string, title: string): boolean
   return false
 }
 
+/**
+ * The title rule, under a name that says what it is.
+ *
+ * The rule compares a recording's title with a tune's name and knows nothing
+ * about either service — it was written here because SoundCloud was the
+ * first provider the site held recordings on, and it is used unchanged for
+ * the YouTube check.
+ */
+export const recordingTitleMatches = soundcloudTitleMatches
+
 /** Check one recording URL. Never throws — a failure is a failed check. */
 export async function checkSoundcloudUrl(
   tuneName: string,

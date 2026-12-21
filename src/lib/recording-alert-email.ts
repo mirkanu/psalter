@@ -23,6 +23,8 @@ export type RecordingAlertInput = {
   url: string
   /** The page where it was found, when the visitor's page is known. */
   page: string | null
+  /** Which provider the recording is hosted on. */
+  provider?: string | null
   /** When it was found. */
   foundAt?: Date
 }
@@ -65,6 +67,7 @@ export function buildRecordingAlertEmail(input: RecordingAlertInput): RecordingA
   const tune = input.tune ?? '(tune not known)'
   const url = input.url
   const page = input.page ?? '(page not known)'
+  const provider = input.provider ?? 'soundcloud'
   const foundAt = (input.foundAt ?? new Date()).toISOString()
 
   const subject = buildRecordingAlertSubject(input)
@@ -73,6 +76,7 @@ export function buildRecordingAlertEmail(input: RecordingAlertInput): RecordingA
   <p>A visitor rendered it and the player could not play it, so the site has replaced the player with a notice. This is the first time this recording has been reported.</p>
   <table cellpadding="4" cellspacing="0" style="margin:16px 0;border-collapse:collapse">
     <tr><td style="color:#666">Tune</td><td><strong>${escapeHtml(tune)}</strong></td></tr>
+    <tr><td style="color:#666">Provider</td><td>${escapeHtml(provider)}</td></tr>
     <tr><td style="color:#666">Recording</td><td style="word-break:break-all">${escapeHtml(url)}</td></tr>
     <tr><td style="color:#666">Found on</td><td>${escapeHtml(page)}</td></tr>
     <tr><td style="color:#666">Found at</td><td>${escapeHtml(foundAt)}</td></tr>
@@ -89,6 +93,7 @@ export function buildRecordingAlertEmail(input: RecordingAlertInput): RecordingA
     'A recording the site plays is no longer available.',
     '',
     `Tune: ${tune}`,
+    `Provider: ${provider}`,
     `Recording: ${url}`,
     `Found on: ${page}`,
     `Found at: ${foundAt}`,

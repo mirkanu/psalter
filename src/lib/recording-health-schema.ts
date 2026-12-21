@@ -17,9 +17,21 @@ CREATE TABLE IF NOT EXISTS "recording_health" (
   "tune" text,
   "status" text NOT NULL,
   "title" text,
+  "provider" text,
   "last_checked_at" timestamp DEFAULT now() NOT NULL,
   "notified_at" timestamp
 );
+`
+
+/**
+ * The provider column, for a table that was created before it existed.
+ *
+ * The table was created on demand in 2026-12-16, and a table that is already
+ * there does not gain a column from a `CREATE TABLE IF NOT EXISTS`. So the
+ * column is added separately, idempotently, in the same breath.
+ */
+const ADD_PROVIDER_SQL = sql`
+ALTER TABLE "recording_health" ADD COLUMN IF NOT EXISTS "provider" text;
 `
 
 let ensured: Promise<void> | null = null
@@ -38,16 +50,19 @@ export function ensureRecordingHealthTable(db: {
 }): Promise<void> {
   if (!ensured) {
     try {
-      ensured = db.execute(CREATE_TABLE_SQL).then(
-        () => undefined,
-        (err: unknown) => {
-          const message = err instanceof Error ? err.message : String(err)
-          console.error(
-            '[recording-health] the recording_health table could not be created:',
-            message,
-          )
-        },
-      )
+      ensured = db
+        .execute(CREATE_TABLE_SQL)
+        .then(() => db.execute(ADD_PROVIDER_SQL))
+        .then(
+          () => undefined,
+          (err: unknown) => {
+            const message = err instanceof Error ? err.message : String(err)
+            console.error(
+              '[recording-health] the recording_health table could not be created:',
+              message,
+            )
+          },
+        )
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err)
       console.error('[recording-health] the recording_health table could not be created:', message)

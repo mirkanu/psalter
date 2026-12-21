@@ -11,8 +11,8 @@ import {
   shouldShowTour,
   tourKeyFor,
 } from '@/lib/audio-sources'
-import { resolveRecordingUrl } from '@/lib/recording-health'
-import { RecordingEmbed } from '@/components/recording/RecordingEmbed'
+import { recordingSourceFor, resolveRecordingSources } from '@/lib/recording-providers'
+import { RecordingSourcePlayer } from '@/components/recording/RecordingSourcePlayer'
 
 /**
  * The session-scoped key that keeps the "that source isn't available here"
@@ -28,6 +28,8 @@ interface Props {
   isPlaying: boolean
   onPlayingChange: (playing: boolean) => void
   soundcloudUrl?: string | null
+  /** The tune's YouTube recording, if it holds one. */
+  youtubeUrl?: string | null
   tuneName?: string
   /** 'fixed' = floating viewport bar; 'inline' = fixed above GlassBottomBar (psalm page, still fixed);
    *  'flow' = true document-flow placement — sits between page content blocks, scrolls with the page. */
@@ -84,6 +86,7 @@ export function PlayMiniBar({
   isPlaying,
   onPlayingChange,
   soundcloudUrl,
+  youtubeUrl,
   tuneName,
   variant = 'fixed',
   onHeightChange,
@@ -101,8 +104,15 @@ export function PlayMiniBar({
   // live recording of the same tune where one exists, and offered as nothing
   // where none does. Resolving here as well as in the sing view means the
   // bar is safe wherever it is mounted from (the tune page, the legacy view).
-  const scUrl = resolveRecordingUrl(soundcloudUrl).url
-  const hasSc = !!scUrl
+  //
+  // 2026-12-21 (catalog/recording-providers): the recording is resolved
+  // from EVERY recording the tune holds — the SoundCloud one and the YouTube
+  // one — so a recording survives the loss of one provider. The YouTube
+  // recording is the fallback: it plays when the SoundCloud recording
+  // cannot, and it is played in a panel, because a 16:9 embed does not fit
+  // this bar.
+  const recordingSources = resolveRecordingSources({ soundcloudUrl, youtubeUrl })
+  const soundcloudSource = recordingSourceFor(recordingSources, 'soundcloud')
   // Bug 3 (260717-mwv): audio-only tunes (no ABC at all) must never attempt
   // to render the (broken, because `abc` is empty) ABC audio controls.
   const hasAbc = !!abc && abc.trim().length > 0
@@ -118,8 +128,8 @@ export function PlayMiniBar({
   // `resolveAudioSources` owns the rule; this component only supplies what
   // it knows and renders the result.
   const resolution = useMemo(
-    () => resolveAudioSources({ hasAbc, melismaStatus, hasRecording: hasSc }),
-    [hasAbc, melismaStatus, hasSc],
+    () => resolveAudioSources({ hasAbc, melismaStatus, hasRecording: recordingSources.length > 0 }),
+    [hasAbc, melismaStatus, recordingSources.length],
   )
   const digitalAvailable = resolution.sources.includes('digital')
   const recordingAvailable = resolution.sources.includes('recording')
@@ -546,7 +556,7 @@ export function PlayMiniBar({
             onPlayingChange={onPlayingChange}
             label="Tune audio controls"
           />
-        ) : scIframeReady ? (
+        ) : scIframeReady || !soundcloudSource ? (
           <>
             {/* B(c): the embed fits in the 80px bar.
                 2026-12-16 (catalog/recording-failsafe): the player is mounted
@@ -555,14 +565,19 @@ export function PlayMiniBar({
                 when it cannot — so the visitor is never met with
                 SoundCloud's "You have not provided a valid SoundCloud URL".
                 The widget's localStorage access still needs
-                allow-same-origin (see the comment on RecordingEmbed). */}
-            <RecordingEmbed
-              url={scUrl!}
+                allow-same-origin (see the comment on RecordingEmbed).
+
+                2026-12-21 (catalog/recording-providers): the source player
+                resolves the recording from every provider the tune holds a
+                recording on. The SoundCloud one plays in place; the YouTube
+                one is the fallback, and it is played in a recording panel,
+                because a 16:9 embed does not fit this bar. */}
+            <RecordingSourcePlayer
+              sources={recordingSources}
               tuneName={tuneName ?? null}
-              title={`SoundCloud: ${tuneName ?? "recording"}`}
               height={56}
               className="rounded-md border border-border shrink-0"
-              footer={
+              disclaimer={
                 showDisclaimer ? (
                   <span data-audio-disclaimer aria-live="polite" className="ml-2 text-xs italic text-muted-foreground truncate max-w-[200px] shrink-0">
                     Lyrics in recording may not match current psalm

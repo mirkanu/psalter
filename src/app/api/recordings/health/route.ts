@@ -1,8 +1,10 @@
 import { NextResponse } from 'next/server'
 import { db } from '@/db'
 import { getClientIp, checkRateLimit } from '@/lib/rate-limit'
-import { canonicalRecordingUrl } from '@/lib/recording-health'
-import { SOUNDCLOUD_URL_PATTERN } from '@/lib/recording-check'
+import {
+  canonicalRecordingKey,
+  providerForUrl,
+} from '@/lib/recording-providers'
 import { sendRecordingAlert } from '@/lib/recording-alert-email'
 import {
   checkAndRecord,
@@ -41,11 +43,25 @@ export async function GET(req: Request) {
   const rawUrl = (url.searchParams.get('url') ?? '').trim().slice(0, MAX_URL_LENGTH)
   const rawPage = (url.searchParams.get('page') ?? '').trim().slice(0, MAX_PAGE_LENGTH)
 
-  if (!rawUrl || !SOUNDCLOUD_URL_PATTERN.test(rawUrl)) {
-    return NextResponse.json({ error: 'a SoundCloud recording URL is required' }, { status: 400 })
+  if (!rawUrl) {
+    return NextResponse.json(
+      { error: 'a SoundCloud or YouTube recording URL is required' },
+      { status: 400 },
+    )
   }
 
-  const canonical = canonicalRecordingUrl(rawUrl)
+  // The provider is what the address is: a SoundCloud track, or a YouTube
+  // video. An address that is neither is not a recording the site plays, so
+  // it is not checked and never reported.
+  const provider = providerForUrl(rawUrl)
+  if (!provider) {
+    return NextResponse.json(
+      { error: 'a SoundCloud or YouTube recording URL is required' },
+      { status: 400 },
+    )
+  }
+
+  const canonical = canonicalRecordingKey(provider, rawUrl)
   const store = createRecordingHealthStore(db as never)
 
   // The table is created on demand — the deploy path does not push the
@@ -58,10 +74,16 @@ export async function GET(req: Request) {
   } catch {
     // The site's own record is unreadable — the recording is shown as usual.
     // A failsafe must never be the reason a visitor cannot hear a tune.
-    return NextResponse.json({ ok: true, status: 'ok', title: null, tune: null })
+    return NextResponse.json({
+      ok: true,
+      status: 'ok',
+      title: null,
+      tune: null,
+      provider,
+    })
   }
 
-  const tune = findTuneForUrl(tuneRows, canonical)
+  const tune = findTuneForUrl(tuneRows, canonical, provider)
   if (!tune) {
     // Not a recording the site offers: not checked, and never reported.
     return NextResponse.json({ error: 'unknown recording' }, { status: 404 })
@@ -72,7 +94,13 @@ export async function GET(req: Request) {
     outcome = await checkAndRecord(store, canonical, rawUrl, tune)
   } catch {
     // The check could not be made: the player is shown anyway.
-    return NextResponse.json({ ok: true, status: 'ok', title: null, tune: tune.name })
+    return NextResponse.json({
+      ok: true,
+      status: 'ok',
+      title: null,
+      tune: tune.name,
+      provider,
+    })
   }
 
   if (outcome.kind === 'dead' && outcome.claimed) {
@@ -80,6 +108,7 @@ export async function GET(req: Request) {
       tune: outcome.tune,
       url: rawUrl,
       page: rawPage || null,
+      provider: outcome.provider,
       foundAt: new Date(),
     })
     if (!sent.ok) {
@@ -94,5 +123,6 @@ export async function GET(req: Request) {
     status: outcome.kind === 'ok' ? 'ok' : 'dead',
     title: outcome.title,
     tune: outcome.tune,
+    provider: outcome.provider,
   })
 }
