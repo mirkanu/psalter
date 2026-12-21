@@ -15,12 +15,14 @@
 
 import { desc, eq } from 'drizzle-orm'
 import { db } from '@/db'
-import { psalms, tuneFitFeedback, tunes } from '@/db/schema'
+import { psalmVersions, psalms, tuneFitFeedback, tunes } from '@/db/schema'
 
 export type TuneFitFeedbackRow = {
   id: number
   psalmId: number
   psalmVersionId: number | null
+  /** The versification's own name, e.g. "10a" — for the operator's reading. */
+  psalmVersionLabel: string | null
   tuneId: number
   note: string | null
   source: string
@@ -50,6 +52,8 @@ export type TuneFitFeedbackPair = {
   reports: TuneFitFeedbackReport[]
   /** The psalm versions named by the reports, if any. */
   psalmVersionIds: number[]
+  /** The names of those versifications, e.g. "10a", for the operator's reading. */
+  psalmVersionLabels: string[]
   /** When the newest report about this pair was made. */
   latestAt: Date
 }
@@ -94,6 +98,7 @@ export function groupTuneFitFeedbackByPair(
         count: 1,
         reports: [report],
         psalmVersionIds: row.psalmVersionId == null ? [] : [row.psalmVersionId],
+        psalmVersionLabels: row.psalmVersionLabel ? [row.psalmVersionLabel] : [],
         latestAt: row.createdAt,
       })
       continue
@@ -104,6 +109,9 @@ export function groupTuneFitFeedbackByPair(
     if (row.psalmVersionId != null && !existing.psalmVersionIds.includes(row.psalmVersionId)) {
       existing.psalmVersionIds.push(row.psalmVersionId)
     }
+    if (row.psalmVersionLabel && !existing.psalmVersionLabels.includes(row.psalmVersionLabel)) {
+      existing.psalmVersionLabels.push(row.psalmVersionLabel)
+    }
     if (row.createdAt > existing.latestAt) existing.latestAt = row.createdAt
   }
 
@@ -112,6 +120,7 @@ export function groupTuneFitFeedbackByPair(
   for (const pair of pairs) {
     pair.reports.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime() || b.id - a.id)
     pair.psalmVersionIds.sort((a, b) => a - b)
+    pair.psalmVersionLabels.sort()
   }
 
   pairs.sort(
@@ -137,6 +146,7 @@ export async function fetchTuneFitFeedbackRows(): Promise<TuneFitFeedbackRow[]> 
       id: tuneFitFeedback.id,
       psalmId: tuneFitFeedback.psalmId,
       psalmVersionId: tuneFitFeedback.psalmVersionId,
+      psalmVersionLabel: psalmVersions.psalterNumber,
       tuneId: tuneFitFeedback.tuneId,
       note: tuneFitFeedback.note,
       source: tuneFitFeedback.source,
@@ -147,6 +157,7 @@ export async function fetchTuneFitFeedbackRows(): Promise<TuneFitFeedbackRow[]> 
     .from(tuneFitFeedback)
     .leftJoin(psalms, eq(psalms.id, tuneFitFeedback.psalmId))
     .leftJoin(tunes, eq(tunes.id, tuneFitFeedback.tuneId))
+    .leftJoin(psalmVersions, eq(psalmVersions.id, tuneFitFeedback.psalmVersionId))
     .orderBy(desc(tuneFitFeedback.createdAt), desc(tuneFitFeedback.id))
 
   return rows.map((row) => ({

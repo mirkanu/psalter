@@ -50,6 +50,7 @@ const pairWithTwoReports = {
     },
   ],
   psalmVersionIds: [55],
+  psalmVersionLabels: ['10a'],
   latestAt: new Date('2026-12-20T10:00:00Z'),
 }
 

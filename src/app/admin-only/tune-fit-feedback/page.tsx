@@ -67,10 +67,10 @@ export default async function TuneFitFeedbackPage() {
                   >
                     {pair.psalmName}
                   </Link>
-                  {pair.psalmVersionIds.length > 0 ? (
+                  {pair.psalmVersionLabels.length > 0 ? (
                     <span className="text-xs text-muted-foreground">
                       {' '}
-                      (versification {pair.psalmVersionIds.join(', ')})
+                      (versification {pair.psalmVersionLabels.join(', ')})
                     </span>
                   ) : null}
                 </TableCell>
