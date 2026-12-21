@@ -20,8 +20,8 @@ behaviour is in `specs/`.
 ## 3. The recording panel (#192)
 
 - [x] 3.1 Build the recording panel — a fixed, full-viewport overlay holding the recording at its own aspect ratio, with the tune's name, the lyrics-mismatch disclaimer, and dismissal by a tap outside the recording, the Escape key and the existing swipe hook (`src/hooks/useSwipeToDismiss.ts`); verify with a component test that it opens, that the recording is within the viewport at 390 px, and that all three dismissals close it.
-- [ ] 3.2 Make the panel an overlay only: opening and closing it SHALL NOT change the sing view's height, its scroll region, or the visitor's place in the psalm; verify with `scripts/measure-document-scroll.mjs` against the preview at 390×844 (the sing view's document scroll distance stays at its current 2 px) and with `node scripts/probe-view-switch-position.mjs` unchanged.
-- [ ] 3.3 Check the panel on a phone in a real browser at 390 / 768 / 1440, with the recording panel open and closed; verify with screenshots that the embed is not clipped, the close control is reachable, and the sing view's chrome is not covered.
+- [x] 3.2 Make the panel an overlay only: opening and closing it SHALL NOT change the sing view's height, its scroll region, or the visitor's place in the psalm; verify with `scripts/measure-document-scroll.mjs` against the preview at 390×844 (the sing view's document scroll distance stays at its current 2 px) and with `node scripts/probe-view-switch-position.mjs` unchanged.
+- [x] 3.3 Check the panel on a phone in a real browser at 390 / 768 / 1440, with the recording panel open and closed; verify with screenshots that the embed is not clipped, the close control is reachable, and the sing view's chrome is not covered.
 
 ## 4. The player and the pages (#192)
 
@@ -38,7 +38,7 @@ behaviour is in `specs/`.
 
 ## 6. Verification and the gate (#192)
 
-- [ ] 6.1 Run the full test suite (`npm test`) and the in-process type check (`node scripts/repro-typecheck.mjs`); verify both report no new failure against `master` — the 24 DB- and request-scope-dependent failures `master` reports are the known baseline.
-- [ ] 6.2 Deploy the preview (`psalter-preview deploy`) and check in a browser that a tune with both recordings plays the SoundCloud one, that the recording panel opens for the YouTube one, that the sing view keeps its place and does not scroll the document, and that the audio-source switch still teaches itself once per surface; verify with `node scripts/probe-view-switch-position.mjs` and `node scripts/measure-document-scroll.mjs` against `psalter-beta.gsdlabs.dev`.
+- [x] 6.1 Run the full test suite (`npm test`) and the in-process type check (`node scripts/repro-typecheck.mjs`); verify both report no new failure against `master` — the 24 DB- and request-scope-dependent failures `master` reports are the known baseline.
+- [x] 6.2 Deploy the preview (`psalter-preview deploy`) and check in a browser that a tune with both recordings plays the SoundCloud one, that the recording panel opens for the YouTube one, that the sing view keeps its place and does not scroll the document, and that the audio-source switch still teaches itself once per surface; verify with `node scripts/probe-view-switch-position.mjs` and `node scripts/measure-document-scroll.mjs` against `psalter-beta.gsdlabs.dev`.
 - [ ] 6.3 Check the recording on a real phone on the preview — the panel is a phone surface — and confirm the embed plays, the panel dismisses by swipe, and the sing view's chrome and bottom bar are not covered; verify with the operator's own test, which is the gate before production.
 - [ ] 6.4 Record the outcome on issue #192 — what changed, what was measured, what was verified, and what was deliberately left out (the third provider for the `hymnary.org` addresses, and the church's own hosting under #201) — and close the issue when the work lands.
