@@ -20,7 +20,7 @@ const recommendedPsalms = [
   { id: 10, bibleTitle: 'The Lord is my Shepherd', firstLine: 'The Lord is my Shepherd', slug: '10' },
 ]
 
-function renderSection(usage: { serviceCount: number; setCount: number } | null) {
+function renderSection() {
   return render(
     <PsalmsByTuneSection
       recommendedPsalms={recommendedPsalms}
@@ -29,38 +29,9 @@ function renderSection(usage: { serviceCount: number; setCount: number } | null)
       allPsalmRows={[]}
       tuneId={100}
       meter="CM"
-      usage={usage}
     />,
   )
 }
-
-describe('the tune page — the usage figures', () => {
-  it('says how many recorded services sang the tune', () => {
-    renderSection({ serviceCount: 3, setCount: 0 })
-    expect(screen.getByText(/used in 3 recorded services/i)).toBeTruthy()
-  })
-
-  it('says how many precenting sets chose the tune', () => {
-    renderSection({ serviceCount: 0, setCount: 1 })
-    expect(screen.getByText(/chosen in 1 precenting set/i)).toBeTruthy()
-  })
-
-  it('says plainly that nothing has sung the tune', () => {
-    renderSection({ serviceCount: 0, setCount: 0 })
-    expect(screen.getByText(/no recorded service has sung this tune/i)).toBeTruthy()
-  })
-
-  it('shows both figures when there are both', () => {
-    renderSection({ serviceCount: 2, setCount: 4 })
-    const text = screen.getByText(/used in 2 recorded services/i).textContent ?? ''
-    expect(text).toMatch(/chosen in 4 precenting sets/i)
-  })
-
-  it('shows nothing about usage when the page has no figures', () => {
-    renderSection(null)
-    expect(screen.queryByText(/no recorded service has sung this tune/i)).toBeNull()
-  })
-})
 
 describe('the tune page — the psalm lists', () => {
   function renderLists(overrides: Partial<React.ComponentProps<typeof PsalmsByTuneSection>> = {}) {

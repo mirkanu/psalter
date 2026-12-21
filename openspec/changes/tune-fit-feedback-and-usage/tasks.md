@@ -27,10 +27,17 @@ visible). The design is in `design.md`; the behaviour is in `specs/`.
 
 ## 5. The usage figures (#96)
 
+> **Withdrawn on the operator's word (2026-12-21).** 5.2, 5.3 and 5.4 were built,
+> verified and deployed to the preview, and the operator then asked for the figures to be
+> removed from the public pages — "Used in 25 recorded services" on the tune page and the
+> Usage column in the tune list. They say little to a visitor and clutter the page, so the
+> public half of this work is withdrawn; the query (5.1) stays, because the report of the
+> tunes nothing references reads it, and 5.1's figures are still true.
+
 - [x] 5.1 Add `src/db/queries/tune-usage.ts`: for each tune, the number of recorded services that sang it, the number of precenting sets that chose it, and whether anything references it at all — recommended link, backup link, historical link or a service; verify with unit tests over a small fixture: a tune sung in two services and chosen in one set, a tune recommended for a psalm, a tune with only a historical link, and a tune with nothing.
-- [x] 5.2 Show the figures on the tune page, beside the psalms it recommends — the number of services that sang it and the number of sets that chose it, and a plain statement that nothing has sung it when that is the case; verify with a component test for all three cases.
-- [x] 5.3 Show the same usage signal in the tune list, so that the list and the tune page agree; verify with the existing `TuneTable` test extended for the signal, and with `npm test` passing.
-- [x] 5.4 Keep the usage figures inside the pages' existing cached reads, so that the pages stay prerendered and no request-time database query is added; verify with `grep` that the new query is called from the build-time path only, and with the type check (`node scripts/repro-typecheck.mjs`).
+- [x] 5.2 Show the figures on the tune page, beside the psalms it recommends — the number of services that sang it and the number of sets that chose it, and a plain statement that nothing has sung it when that is the case; verify with a component test for all three cases. **Withdrawn 2026-12-21** — the figures were built and verified, then removed at the operator's word.
+- [x] 5.3 Show the same usage signal in the tune list, so that the list and the tune page agree; verify with the existing `TuneTable` test extended for the signal, and with `npm test` passing. **Withdrawn 2026-12-21** — the column was built and verified, then removed at the operator's word, with the page's line (5.2), so the two surfaces still agree.
+- [x] 5.4 Keep the usage figures inside the pages' existing cached reads, so that the pages stay prerendered and no request-time database query is added; verify with `grep` that the new query is called from the build-time path only, and with the type check (`node scripts/repro-typecheck.mjs`). **Withdrawn 2026-12-21** with 5.2 and 5.3; the query itself is still read only at build time, by the admin report.
 
 ## 6. The report of unreferenced tunes (#96)
 

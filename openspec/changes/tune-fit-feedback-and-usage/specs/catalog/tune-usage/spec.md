@@ -2,37 +2,22 @@
 
 ## Purpose
 
-Covers how widely a tune is used — what was really sung, what precentors chose, and
-which tunes nothing references — so that a recommended tune can be judged on evidence
-rather than on memory.
+Covers the tunes nothing references — the ones no psalm recommends, no service sang and
+no historical link names — so that a tune nothing uses is visible rather than merely
+present, and the question of whether it belongs to the congregation's psalter can be
+asked of a list.
+
+> **Withdrawn on the operator's word (2026-12-21).** This capability originally also
+> carried the usage figures on the public pages — how many recorded services sang a tune
+> and how many precentors chose it, on the tune's own page and in the tune list. They
+> were built, verified and deployed to the preview, and the operator then asked for them
+> to be removed ("Used in 25 recorded services" and the list's Usage column): the figures
+> say little to a visitor and clutter the page. The public half of the capability is
+> therefore withdrawn, and only the operator's report of the tunes nothing references
+> remains. The query behind the figures (`src/db/queries/tune-usage.ts`) stays — the
+> report reads it.
 
 ## ADDED Requirements
-
-### Requirement: A tune says what was really sung and what precentors chose
-
-A tune's usage SHALL say how many recorded services sang it, and how many precenting
-sets chose it. These figures SHALL be shown on the tune's own page, beside the psalms
-that recommend it, and in the tune list.
-
-#### Scenario: The tune's page
-
-- **WHEN** a visitor opens a tune that has been sung in recorded services
-- **THEN** the page says how many services sang it
-
-#### Scenario: A tune precentors have chosen
-
-- **WHEN** a tune has been chosen in a precenting set
-- **THEN** the page says how many sets chose it
-
-#### Scenario: A tune nobody has sung
-
-- **WHEN** a visitor opens a tune that no recorded service has sung
-- **THEN** the page says so, rather than showing nothing that could be read as missing
-
-#### Scenario: The tune list
-
-- **WHEN** the visitor opens the list of tunes
-- **THEN** each tune carries the same usage signal the tune's own page shows
 
 ### Requirement: A tune nothing references is visible
 
@@ -60,15 +45,7 @@ that a tune nothing uses is visible rather than merely present.
 - **WHEN** a visitor without the administrator role opens the report
 - **THEN** the visitor is not shown the report
 
-### Requirement: The usage shown on a public page is the usage at the time the page was built
+#### Scenario: The report changes nothing
 
-The usage figures shown on a public page SHALL be the figures recorded when the page
-was last built, and the site's ordinary redeploy rule applies: a change to the figures
-reaches the public pages at the next redeploy, as any other change to the content of
-those pages does.
-
-#### Scenario: A change to the usage figures
-
-- **WHEN** a tune is sung in a service after its page was built
-- **THEN** the page shows the figure as at the time it was built
-- **AND** the figure changes at the next redeploy
+- **WHEN** the operator opens the report
+- **THEN** it offers no way to delete, retire or hide a tune
