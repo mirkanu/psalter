@@ -11,13 +11,14 @@
 // behaviour is what matters.
 
 import { chromium } from "/home/gsd/infra/node_modules/playwright/index.mjs";
+import { cloudflareAccessHeaders } from './cloudflare-access-headers.mjs'
 
 const url = process.argv[2] ?? "https://psalter-beta.gsdlabs.dev";
 const setId = process.argv[3] ?? "27";
 const pos = process.argv[4] ?? "1";
 
 const browser = await chromium.launch({ args: ["--disable-blink-features=AutomationControlled"] });
-const context = await browser.newContext({
+const context = await browser.newContext({ extraHTTPHeaders: cloudflareAccessHeaders(),
   viewport: { width: 390, height: 844 },
   hasTouch: true,
   isMobile: true,
@@ -90,7 +91,7 @@ const measure = () =>
 
 const report = { url, setId, pos };
 
-await page.goto(`${url}/precent/${setId}/sing/${pos}`, { waitUntil: "networkidle" });
+await page.goto(`${url}/precent/${setId}/sing/${pos}`, { waitUntil: "domcontentloaded" });
 await page.waitForTimeout(3000);
 report.precentingRoute = await measure();
 await page.screenshot({ path: "/tmp/stanza-shots/precenting-route.png" });
@@ -102,7 +103,7 @@ const psalmId = await page.evaluate(() => {
   return m ? m[1] : null;
 });
 if (psalmId) {
-  await page.goto(`${url}/psalms/${psalmId}`, { waitUntil: "networkidle" });
+  await page.goto(`${url}/psalms/${psalmId}`, { waitUntil: "domcontentloaded" });
   await page.waitForTimeout(3000);
   report.psalmPage = await measure();
 }

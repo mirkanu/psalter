@@ -13,12 +13,13 @@
 //     current selection shown as selected
 
 import { chromium } from "/home/gsd/infra/node_modules/playwright/index.mjs";
+import { cloudflareAccessHeaders } from './cloudflare-access-headers.mjs'
 
 const url = process.argv[2] ?? "https://psalter-beta.gsdlabs.dev";
 const shots = process.argv[3] ?? "/tmp/stanza-shots";
 
 const browser = await chromium.launch({ args: ["--disable-blink-features=AutomationControlled"] });
-const context = await browser.newContext({
+const context = await browser.newContext({ extraHTTPHeaders: cloudflareAccessHeaders(),
   viewport: { width: 390, height: 844 },
   hasTouch: true,
   isMobile: true,
@@ -38,7 +39,7 @@ await page.addInitScript(() => {
 const report = { url };
 
 // 1. The verse-range field, in the selector opened from the listing.
-await page.goto(`${url}/psalms`, { waitUntil: "networkidle" });
+await page.goto(`${url}/psalms`, { waitUntil: "domcontentloaded" });
 await page.waitForTimeout(1200);
 await page.locator("[data-psalm-box]").first().click();
 await page.waitForTimeout(1500);
@@ -80,7 +81,7 @@ report.labelOnThePsalm = (
 await page.screenshot({ path: `${shots}/range-chosen.png` });
 
 // 4. A range that names no verse in the psalm, and text that is not a range.
-await page.goto(`${url}/psalms`, { waitUntil: "networkidle" });
+await page.goto(`${url}/psalms`, { waitUntil: "domcontentloaded" });
 await page.waitForTimeout(1200);
 await page.locator("[data-psalm-box]").first().click();
 await page.waitForTimeout(1500);
@@ -99,7 +100,7 @@ report.notARange = (
 )?.trim();
 
 // 5. The top bar's label reopens the selector, with the current selection.
-await page.goto(`${url}/psalms/1?stanzas=2,5`, { waitUntil: "networkidle" });
+await page.goto(`${url}/psalms/1?stanzas=2,5`, { waitUntil: "domcontentloaded" });
 await page.waitForTimeout(2500);
 report.labelOnThePsalm = (
   await page.locator("[data-tour-target='stanza-selection']").textContent()

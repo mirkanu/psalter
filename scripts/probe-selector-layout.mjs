@@ -8,6 +8,7 @@
 // stop being aligned with the bottom of the modal.
 
 import { chromium } from "/home/gsd/infra/node_modules/playwright/index.mjs";
+import { cloudflareAccessHeaders } from './cloudflare-access-headers.mjs'
 
 const url = process.argv[2] ?? "https://psalter-beta.gsdlabs.dev";
 const shots = process.argv[3] ?? "/tmp/stanza-shots";
@@ -19,7 +20,7 @@ for (const { name, width, height } of [
   { name: "390", width: 390, height: 844 },
   { name: "360", width: 360, height: 640 },
 ]) {
-  const context = await browser.newContext({
+  const context = await browser.newContext({ extraHTTPHeaders: cloudflareAccessHeaders(),
     viewport: { width, height },
     hasTouch: true,
     isMobile: true,
@@ -35,7 +36,7 @@ for (const { name, width, height } of [
     window.localStorage.setItem("psalter.tour.stanzaStepDone", "true");
   });
 
-  await page.goto(`${url}/psalms`, { waitUntil: "networkidle" });
+  await page.goto(`${url}/psalms`, { waitUntil: "domcontentloaded" });
   await page.waitForTimeout(1200);
 
   // Psalm 18 — many stanzas.

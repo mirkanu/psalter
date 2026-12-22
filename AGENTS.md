@@ -319,6 +319,25 @@ from its verified IP, not its user agent, so it is not challenged. Do not
 "fix" this by asking the zone owner to lower `security_level` — that setting
 is protecting the congregation's mail and hosting.
 
+**The check is per session.** A session's *first* request passes; a session
+that goes on requesting is met with the "Just a moment..." interstitial, and
+so are that session's subresources. Two things follow, and they are the
+whole of the answer for anything driving the live site:
+
+- **One request per session.** A probe that checks several pages of the live
+  site gives each page its own browser context — see
+  `scripts/probe-daily-plan.mjs`, which opens the calendar, the day's page,
+  the badge and the psalm in four sessions and passes in one run.
+- **The Access service token is not the way past.** `psalter-dev-playwright`
+  lives in the psalter vault as `PSALTER_CF_ACCESS_CLIENT_ID` and
+  `PSALTER_CF_ACCESS_CLIENT_SECRET`, and `scripts/verify-melisma-editor.js`
+  presents it as `CF-Access-Client-Id` / `CF-Access-Client-Secret`. It is an
+  **Access** credential — it carries no zone API permissions and it does not
+  stop the zone's browser check: the same navigations were run with and
+  without the headers and behaved identically. The probes carry the token
+  anyway (`scripts/cloudflare-access-headers.mjs`), because it is right for
+  the Access-protected paths, and because it is free.
+
 ### A build that fails with no output
 
 `next build` runs its TypeScript check inside a **jest-worker child process** (`next/dist/esm/build/type-check.js`). If that worker is OOM-killed, the parent catches the failure and calls `process.exit(1)` — printing **nothing**. A type error and a killed worker are therefore indistinguishable in the log:

@@ -7,11 +7,12 @@
 // onboarding tour's answer about what a view change does to the position.
 
 import { chromium } from "/home/gsd/infra/node_modules/playwright/index.mjs";
+import { cloudflareAccessHeaders } from './cloudflare-access-headers.mjs'
 
 const url = process.argv[2] ?? "https://psalter-beta.gsdlabs.dev/psalms/1";
 
 const browser = await chromium.launch();
-const context = await browser.newContext({
+const context = await browser.newContext({ extraHTTPHeaders: cloudflareAccessHeaders(),
   viewport: { width: 390, height: 844 },
   userAgent:
     "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
@@ -28,7 +29,7 @@ await page.addInitScript(() => {
   window.localStorage.setItem("psalter.tour.swipeStepDone", "true");
 });
 
-await page.goto(url, { waitUntil: "networkidle" });
+await page.goto(url, { waitUntil: "domcontentloaded" });
 await page.waitForTimeout(2500);
 
 const readPosition = async () => {

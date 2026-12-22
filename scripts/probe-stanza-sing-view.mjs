@@ -11,12 +11,13 @@
 //   - that the top bar's label names the selection
 
 import { chromium } from "/home/gsd/infra/node_modules/playwright/index.mjs";
+import { cloudflareAccessHeaders } from './cloudflare-access-headers.mjs'
 
 const url = process.argv[2] ?? "https://psalter-beta.gsdlabs.dev";
 const shots = process.argv[3] ?? "/tmp/stanza-shots";
 
 const browser = await chromium.launch();
-const context = await browser.newContext({
+const context = await browser.newContext({ extraHTTPHeaders: cloudflareAccessHeaders(),
   viewport: { width: 390, height: 844 },
   hasTouch: true,
   isMobile: true,
@@ -36,7 +37,7 @@ await page.addInitScript(() => {
 const report = { url };
 
 // 1. The sing view's psalm picker opens the selector.
-await page.goto(`${url}/psalms/1`, { waitUntil: "networkidle" });
+await page.goto(`${url}/psalms/1`, { waitUntil: "domcontentloaded" });
 await page.waitForTimeout(2500);
 
 // The picker's trigger is the psalm name in the top bar.
@@ -73,7 +74,7 @@ for (const [name, suffix] of [
   ["all", ""],
   ["selected", "?stanzas=2,5"],
 ]) {
-  await page.goto(`${url}/psalms/1${suffix}`, { waitUntil: "networkidle" });
+  await page.goto(`${url}/psalms/1${suffix}`, { waitUntil: "domcontentloaded" });
   await page.waitForTimeout(2500);
   report[name] = {
     label: (await page.locator("[data-tour-target='stanza-selection']").textContent())?.trim(),

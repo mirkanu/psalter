@@ -7,11 +7,12 @@
 // must still dismiss the modal.
 
 import { chromium } from "/home/gsd/infra/node_modules/playwright/index.mjs";
+import { cloudflareAccessHeaders } from './cloudflare-access-headers.mjs'
 
 const url = process.argv[2] ?? "https://psalter-beta.gsdlabs.dev";
 
 const browser = await chromium.launch({ args: ["--disable-blink-features=AutomationControlled"] });
-const context = await browser.newContext({
+const context = await browser.newContext({ extraHTTPHeaders: cloudflareAccessHeaders(),
   viewport: { width: 390, height: 844 },
   hasTouch: true,
   isMobile: true,
@@ -41,7 +42,7 @@ const dialogOpen = () =>
 
 const report = { url };
 
-await page.goto(`${url}/psalms`, { waitUntil: "networkidle" });
+await page.goto(`${url}/psalms`, { waitUntil: "domcontentloaded" });
 await page.waitForTimeout(1500);
 await page.evaluate(() => {
   document.querySelector('[aria-label="Psalm 1"]')?.click();
