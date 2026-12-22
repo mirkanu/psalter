@@ -1,6 +1,6 @@
 import Link from '@/components/Link'
 import { Music2 } from "lucide-react"
-import { formatPsalmRef } from "@/lib/daily"
+import { formatPsalmRef, dailyPsalmHref } from "@/lib/daily"
 
 /** Structural subset of DailyReadingWithPsalm that TodayPsalmBadge actually
  *  reads (dayNumber is unused — psalmId, verse range, psalm.id). Lets the
@@ -32,7 +32,7 @@ export function TodayPsalmBadge({ reading }: { reading: TodayPsalmReading | null
     <div>
       <p className="text-sm text-muted-foreground">Today&apos;s Psalm</p>
       <Link
-        href={`/psalms/${psalmId}`}
+        href={dailyPsalmHref(psalmId, reading.startingVerse, reading.endingVerse)}
         className="mt-1.5 inline-flex items-center gap-1.5 px-2 py-1.5 rounded-md border border-border text-xs hover:bg-muted hover:border-primary/30 active:translate-y-px transition-all duration-75"
       >
         <Music2 className="h-3.5 w-3.5 text-amber-500 shrink-0" aria-hidden="true" />

@@ -1,5 +1,12 @@
 import { describe, it, expect } from 'vitest'
-import { getDayOfYear, dayOfYearToDate, formatOrdinalDate, parseReadingDate } from './daily'
+import {
+  getDayOfYear,
+  dayOfYearToDate,
+  formatOrdinalDate,
+  parseReadingDate,
+  dailyVerseRange,
+  dailyPsalmHref,
+} from './daily'
 
 describe('dayOfYearToDate', () => {
   it('day 1 is 1 January', () => {
@@ -67,5 +74,37 @@ describe('parseReadingDate', () => {
 
   it('returns null for malformed input', () => {
     expect(parseReadingDate('nonsense')).toBeNull()
+  })
+})
+
+describe('dailyVerseRange', () => {
+  it('carries a range with both ends', () => {
+    expect(dailyVerseRange(1, 6)).toBe('1-6')
+    expect(dailyVerseRange(7, 12)).toBe('7-12')
+  })
+
+  it('carries a single verse as a range of one', () => {
+    expect(dailyVerseRange(3, 3)).toBe('3-3')
+  })
+
+  it('carries nothing when an end is missing', () => {
+    expect(dailyVerseRange(null, 6)).toBeNull()
+    expect(dailyVerseRange(1, null)).toBeNull()
+    expect(dailyVerseRange(null, null)).toBeNull()
+  })
+
+  it('carries nothing when the end is before the start', () => {
+    expect(dailyVerseRange(6, 1)).toBeNull()
+  })
+})
+
+describe('dailyPsalmHref', () => {
+  it("carries the day's verses in the psalm's address", () => {
+    expect(dailyPsalmHref(1, 1, 6)).toBe('/psalms/1?verses=1-6')
+  })
+
+  it('opens the psalm whole when the day has no range', () => {
+    expect(dailyPsalmHref(1, null, null)).toBe('/psalms/1')
+    expect(dailyPsalmHref(1, null, 6)).toBe('/psalms/1')
   })
 })

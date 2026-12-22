@@ -1,0 +1,33 @@
+# Spec Delta
+
+## Purpose
+
+Covers the daily reading plan — the 365 days of the Psalter, the psalm each
+day assigns, the verses each day covers, and the link that opens that psalm.
+
+## ADDED Requirements
+
+### Requirement: The daily plan's link opens the psalm on that day's verses
+
+Each day of the plan SHALL carry the psalm it assigns and the range of verses
+it covers, and the link that opens that psalm SHALL carry the day's verses, so
+that the psalm opens showing them.
+
+A day with no verse range SHALL open the psalm whole.
+
+#### Scenario: A day's link carries its verses
+
+- **WHEN** a day of the plan assigns a psalm and a range of verses
+- **THEN** the link to that psalm carries the range
+- **AND** the psalm opens showing the verses the range covers
+
+#### Scenario: A day with no range
+
+- **WHEN** a day of the plan assigns a psalm but no range of verses
+- **THEN** the link to that psalm carries no range
+- **AND** the psalm opens whole
+
+#### Scenario: Every way into the day's psalm agrees
+
+- **WHEN** the day is reached from the calendar, from the day's own page, or from the homepage's psalm for today
+- **THEN** each of those links carries the day's verses

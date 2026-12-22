@@ -30,6 +30,43 @@ export function formatPsalmRef(
 }
 
 /**
+ * The verse range a day's reading covers, as the address carries it: "1-6".
+ *
+ * A range needs both ends. A day with one end or neither has no range to
+ * carry, and its psalm is opened whole — the same rule `formatPsalmRef`
+ * follows when it shows the range.
+ */
+export function dailyVerseRange(
+  startingVerse: number | null,
+  endingVerse: number | null
+): string | null {
+  if (startingVerse === null || endingVerse === null) return null
+  if (!Number.isFinite(startingVerse) || !Number.isFinite(endingVerse)) return null
+  if (endingVerse < startingVerse) return null
+  return `${startingVerse}-${endingVerse}`
+}
+
+/**
+ * The address of the psalm a day sings, with that day's verses in it.
+ *
+ * The verses travel as a range — `?verses=1-6` — because the plan knows the
+ * day's verses and not the day's stanzas: which stanzas cover verses 3-7
+ * depends on the psalm version's own text, and the psalm page resolves the
+ * range against it.
+ *
+ * One helper, because three places link to a day's psalm — the calendar cell,
+ * the day's own page and the homepage's badge — and they must agree.
+ */
+export function dailyPsalmHref(
+  psalmId: number,
+  startingVerse: number | null,
+  endingVerse: number | null
+): string {
+  const range = dailyVerseRange(startingVerse, endingVerse)
+  return range ? `/psalms/${psalmId}?verses=${range}` : `/psalms/${psalmId}`
+}
+
+/**
  * Convert a calendar date (year, 0-based month, 1-based day) to day-of-year (1-365).
  * Mirrors getDayOfYear() exactly; wraps leap-year day 366 back to 1.
  */

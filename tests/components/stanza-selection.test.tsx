@@ -16,8 +16,17 @@ import type { StructuredLyrics } from '@/lib/lyrics-structured'
 
 let searchParams = new URLSearchParams()
 
+// A stable router, so a test can read what the view asked the address to
+// become.
+const router = {
+  push: vi.fn(),
+  refresh: vi.fn(),
+  replace: vi.fn(),
+  back: vi.fn(),
+}
+
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn(), back: vi.fn() }),
+  useRouter: () => router,
   usePathname: () => '/psalms/1',
   useSearchParams: () => searchParams,
 }))
@@ -138,6 +147,7 @@ const baseProps: React.ComponentProps<typeof SingingView> = {
 beforeEach(() => {
   window.localStorage.clear()
   searchParams = new URLSearchParams()
+  router.replace.mockClear()
 })
 
 afterEach(() => {
@@ -162,6 +172,69 @@ describe('the sing view — the stanza selection', () => {
       // The stanzas keep their own index, so the numbering the visitor sees
       // in the selector stays the numbering of the whole psalm.
       expect(renderer?.getAttribute('data-stanza-indices')).toBe('1,4')
+    })
+  })
+
+  it('selects the stanzas a verse range in the address covers', async () => {
+    // The daily reading plan opens a psalm on the verses of that day, by
+    // carrying the range in the address.
+    searchParams = new URLSearchParams('verses=1-2')
+    const { container } = render(<SingingView {...baseProps} />)
+    await waitFor(() => {
+      const renderer = container.querySelector('[data-testid="mock-notation-renderer"]')
+      // Psalm 1: verse 1 runs into the second stanza, which also carries
+      // verse 2 — so verses 1-2 are the first two stanzas.
+      expect(renderer?.getAttribute('data-stanza-count')).toBe('2')
+      expect(renderer?.getAttribute('data-stanza-indices')).toBe('0,1')
+    })
+  })
+
+  it('names the verses a range in the address covers', async () => {
+    searchParams = new URLSearchParams('verses=1-2')
+    const { container } = render(<SingingView {...baseProps} />)
+    await waitFor(() => {
+      const bar = container.querySelector('[data-testid="mock-top-bar"]')
+      expect(bar?.getAttribute('data-selection-label')).toBe('vv. 1-2')
+    })
+  })
+
+  it('lets an explicit selection outrank a range in the address', async () => {
+    searchParams = new URLSearchParams('verses=1-2&stanzas=5')
+    const { container } = render(<SingingView {...baseProps} />)
+    await waitFor(() => {
+      const renderer = container.querySelector('[data-testid="mock-notation-renderer"]')
+      expect(renderer?.getAttribute('data-stanza-count')).toBe('1')
+      expect(renderer?.getAttribute('data-stanza-indices')).toBe('4')
+    })
+  })
+
+  it('keeps a range that resolves to nothing visible', async () => {
+    searchParams = new URLSearchParams('verses=40-50')
+    const { container } = render(<SingingView {...baseProps} />)
+    await waitFor(() => {
+      const bar = container.querySelector('[data-testid="mock-top-bar"]')
+      expect(bar?.getAttribute('data-selection-label')).toBe('vv.40-50')
+      const renderer = container.querySelector('[data-testid="mock-notation-renderer"]')
+      expect(renderer?.getAttribute('data-stanza-count')).toBe('6')
+    })
+  })
+
+  it('drops the range from the address when the visitor chooses', async () => {
+    searchParams = new URLSearchParams('verses=1-2')
+    const { container } = render(<SingingView {...baseProps} />)
+    await waitFor(() => {
+      expect(container.querySelector('[data-testid="mock-top-bar"]')).toBeTruthy()
+    })
+    // The visitor opens the selector and chooses: their choice replaces the
+    // day's range rather than sitting beside it.
+    fireEvent.click(screen.getByTestId('open-stanza-selector'))
+    const choose = await screen.findByRole('button', { name: /Sing 2 verses/i })
+    fireEvent.click(choose)
+    await waitFor(() => {
+      expect(router.replace).toHaveBeenCalled()
+      const url = router.replace.mock.calls[0]![0] as string
+      expect(url).toContain('stanzas=')
+      expect(url).not.toContain('verses=')
     })
   })
 
