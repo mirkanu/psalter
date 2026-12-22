@@ -83,6 +83,12 @@ The field's keypad SHALL be numeric, and the dash and the comma SHALL be
 offered as controls beside the field, so that a range and a list of ranges can
 both be entered on a device whose keypad has neither character.
 
+Those controls SHALL NOT take the focus from the field, so that the keyboard
+stays open while the visitor types.
+
+Choosing the range SHALL apply the selection and close the selector, which
+opens the psalm — the same as the selector's own confirm button.
+
 #### Scenario: A range that is understood
 
 - **WHEN** a visitor types a verse range that matches verses in the psalm
@@ -111,6 +117,18 @@ both be entered on a device whose keypad has neither character.
 - **WHEN** a visitor opens the verse-range field on a device whose keypad is numeric
 - **THEN** the dash and the comma are offered as controls beside the field
 - **AND** tapping either inserts that character into the field
+
+#### Scenario: The keyboard stays open
+
+- **WHEN** a visitor taps the dash or the comma beside the field
+- **THEN** the field keeps the focus
+- **AND** the keyboard stays open
+
+#### Scenario: Choosing the range opens the psalm
+
+- **WHEN** a visitor chooses the verses a typed range resolves to
+- **THEN** the selection is applied
+- **AND** the selector closes, and the psalm is opened
 
 ### Requirement: The Stanza Selector offers the psalm's verses as selectable boxes
 

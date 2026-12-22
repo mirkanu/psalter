@@ -8,21 +8,20 @@ readable without inferring it.
 Each workstream in the roadmap gets its own change here. A change names the tracker
 items it covers, and its tasks carry those identifiers.
 
-**Two changes are in flight**, both planned on 2026-12-22 from what the
-operator found while using the two that shipped that morning.
+**No change is in flight.** The last four — `precenting-layout-inset`,
+`verse-selector-polish`, `precenting-region-height` and
+`verse-selector-apply-and-keyboard` — were implemented, previewed, verified and
+archived on 2026-12-22.
 
 ## Workstream 6 — The verse selector
 
 | Change | Covers | Depends on |
 |---|---|---|
-| [`precenting-region-height`](precenting-region-height/) | #296 — in precenting mode the lyrics can no longer be scrolled: the first fix exported the bar's height from a `'use client'` module, so the server got a client reference, the invalid custom property made the region's `calc()` invalid, and the region grew to the height of its content | nothing |
-| [`verse-selector-apply-and-keyboard`](verse-selector-apply-and-keyboard/) | #297 — the dash and the comma beside the verse-range field close the keyboard, and "Choose these verses" does not open the psalm | nothing |
+| [`precenting-region-height`](archive/2026-12-22-precenting-region-height/) | #296 — in precenting mode the lyrics can no longer be scrolled: the first fix exported the bar's height from a `'use client'` module, so the server got a client reference, the invalid custom property made the region's `calc()` invalid, and the region grew to the height of its content — **delivered and archived** (2026-12-22) | nothing |
+| [`verse-selector-apply-and-keyboard`](archive/2026-12-22-verse-selector-apply-and-keyboard/) | #297 — the dash and the comma beside the verse-range field close the keyboard, and "Choose these verses" does not open the psalm — **delivered and archived** (2026-12-22) | nothing |
 
 **The map.** The two are independent: the first is in the precenting route's
 layout, the second in the selector's typed range, and neither needs the other.
-
-The changes before them — `precenting-layout-inset` and `verse-selector-polish`
-— were implemented, previewed, verified and archived on 2026-12-22.
 
 ### Delivered
 

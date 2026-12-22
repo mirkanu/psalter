@@ -6,7 +6,9 @@
 // Reports:
 //
 //   - what the field says as a range is typed
-//   - that the stanzas it resolves to are marked and can be chosen
+//   - that the stanzas it resolves to are marked
+//   - that choosing the range opens the psalm, with the choice in the query
+//   - that a range naming no verse in the psalm is reported as such
 //   - that the top bar's selection label reopens the selector with the
 //     current selection shown as selected
 
@@ -50,38 +52,69 @@ report.resolvedBoxes = await page
   .evaluateAll((els) => els.map((e) => e.getAttribute("data-verse-index")));
 await page.screenshot({ path: `${shots}/range-resolved.png` });
 
-await page.getByRole("button", { name: /Choose these verses/ }).click();
+// 2. The dash and the comma keep the field focused — and so the keyboard.
+//    (The field is emptied first: the buttons append, so a range already
+//    typed would become "1-3-", which is not a range.)
+await field.fill("");
+await field.click();
 await page.waitForTimeout(300);
-report.pressedAfterChoosing = await page
-  .locator("[data-verse-index]")
-  .evaluateAll((els) =>
-    els.filter((e) => e.getAttribute("aria-pressed") === "true").map((e) => e.getAttribute("data-verse-index")),
-  );
-
-// 2. A range that names no verse in the psalm.
-await field.fill("40-50");
+await page.getByRole("button", { name: /Insert a dash/ }).click();
+await page.waitForTimeout(200);
+report.fieldFocusedAfterDash = await page.evaluate(
+  () => document.activeElement?.id === "verse-range",
+);
+report.fieldValueAfterDash = await field.inputValue();
+await field.fill("1-3");
 await page.waitForTimeout(500);
-report.noSuchVerses = (await page.locator("[data-verse-interpretation]").textContent())?.trim();
+
+// 3. Choosing the range opens the psalm, with the choice in the query.
+await page.getByRole("button", { name: /Choose these verses/ }).click();
+await page.waitForTimeout(2500);
+report.urlAfterChoosing = page.url();
+report.selectorStillOpen = await page
+  .locator('[data-slot="dialog-content"]')
+  .count();
+report.labelOnThePsalm = (
+  await page.locator("[data-tour-target='stanza-selection']").textContent()
+)?.trim();
+await page.screenshot({ path: `${shots}/range-chosen.png` });
+
+// 4. A range that names no verse in the psalm, and text that is not a range.
+await page.goto(`${url}/psalms`, { waitUntil: "networkidle" });
+await page.waitForTimeout(1200);
+await page.locator("[data-psalm-box]").first().click();
+await page.waitForTimeout(1500);
+await page.getByLabel("Verse range").fill("40-50");
+await page.waitForTimeout(500);
+report.noSuchVerses = (
+  await page.locator("[data-verse-interpretation]").textContent()
+)?.trim();
 report.applyOfferedForNoSuchVerses = await page
   .getByRole("button", { name: /Choose these verses/ })
   .count();
-
-// 3. Text that is not a range.
-await field.fill("abc");
+await page.getByLabel("Verse range").fill("abc");
 await page.waitForTimeout(500);
-report.notARange = (await page.locator("[data-verse-interpretation]").textContent())?.trim();
+report.notARange = (
+  await page.locator("[data-verse-interpretation]").textContent()
+)?.trim();
 
-// 4. The top bar's label reopens the selector, with the current selection.
+// 5. The top bar's label reopens the selector, with the current selection.
 await page.goto(`${url}/psalms/1?stanzas=2,5`, { waitUntil: "networkidle" });
 await page.waitForTimeout(2500);
-report.labelOnThePsalm = (await page.locator("[data-tour-target='stanza-selection']").textContent())?.trim();
+report.labelOnThePsalm = (
+  await page.locator("[data-tour-target='stanza-selection']").textContent()
+)?.trim();
 await page.locator("[data-tour-target='stanza-selection']").click();
 await page.waitForTimeout(1000);
-report.reopenedTitle = (await page.locator("[data-slot='dialog-title']").textContent())?.trim();
+report.reopenedTitle = (
+  await page.locator("[data-slot='dialog-title']").textContent()
+)?.trim();
 report.pressedOnReopen = await page
   .locator("[data-verse-index]")
   .evaluateAll((els) =>
-    els.filter((e) => e.getAttribute("aria-pressed") === "true").map((e) => e.getAttribute("data-verse-index")),
+    els
+      .filter((e) => e.getAttribute("aria-pressed") === "true")
+      .map((e) => e.getAttribute("data-verse-index")),
   );
 await page.screenshot({ path: `${shots}/reopened-from-top-bar.png` });
 

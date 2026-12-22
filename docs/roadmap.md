@@ -352,15 +352,15 @@ the psalm. Two more changes, both planned on 2026-12-22:
    client reference instead of the number; the invalid custom property made the
    region's `calc()` invalid, the region grew to the height of its content, and
    the lyrics were clipped instead of scrolled. Change:
-   `openspec/changes/precenting-region-height/` — the height in a plain
-   module, and a check that no server module imports a *value* across the
-   boundary. The probe that caught it drives the **real** route: the probe
-   that went with the first fix simulated the bar, so it set the property to
-   the value the page *meant* to set and could not see that the page set
-   something else.
+   `openspec/changes/archive/2026-12-22-precenting-region-height/` — the
+   height in a plain module, and a check that no server module imports a
+   *value* across the boundary. The probe that caught it drives the **real**
+   route: the probe that went with the first fix simulated the bar, so it set
+   the property to the value the page *meant* to set and could not see that
+   the page set something else.
 4. **#297** — the dash and the comma closed the keyboard, and "Choose these
    verses" did not open the psalm. Change:
-   `openspec/changes/verse-selector-apply-and-keyboard/`.
+   `openspec/changes/archive/2026-12-22-verse-selector-apply-and-keyboard/`.
 
 **Production is untouched**, and stays that way until the operator says so.
 
