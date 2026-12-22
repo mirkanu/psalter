@@ -60,7 +60,7 @@ const boxes = page.locator("[data-verse-index]");
 if ((await boxes.count()) > 0) {
   await boxes.nth(0).click();
   await page.waitForTimeout(200);
-  await page.getByRole("button", { name: /^Sing \d+ stanza/ }).click();
+  await page.getByRole("button", { name: /^Sing \d+ verse/ }).click();
   await page.waitForTimeout(2500);
   report.urlAfterChoosing = page.url();
   report.labelAfterChoosing = (await page

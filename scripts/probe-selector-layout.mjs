@@ -47,8 +47,17 @@ for (const { name, width, height } of [
 
   const entry = await page.evaluate(() => {
     const dialog = document.querySelector('[data-slot="dialog-content"]');
-    const grid = document.querySelector("[data-stanza-boxes]");
+    const grid = document.querySelector("[data-verse-boxes]");
     const footer = document.querySelector("[data-selector-footer]");
+    // The scrolling body: the modal's own content area, which is what
+    // scrolls when a psalm has more verses than fit.
+    const body =
+      document.querySelector("[data-selector-body]") ||
+      dialog?.querySelector(":scope > div.overflow-y-auto") ||
+      Array.from(dialog?.querySelectorAll("*") ?? []).find(
+        (el) => el.scrollHeight > el.clientHeight + 1,
+      ) ||
+      null;
     const rect = (el) => {
       if (!el) return null;
       const r = el.getBoundingClientRect();
@@ -62,10 +71,12 @@ for (const { name, width, height } of [
       viewport: window.innerHeight,
       dialog: rect(dialog),
       grid: rect(grid),
+      body: rect(body),
       footer: rect(footer),
       boxes: document.querySelectorAll("[data-verse-index]").length,
-      gridScrollHeight: grid?.scrollHeight ?? null,
-      gridClientHeight: grid?.clientHeight ?? null,
+      bodyScrollHeight: body?.scrollHeight ?? null,
+      bodyClientHeight: body?.clientHeight ?? null,
+      bodyScrolls: (body?.scrollHeight ?? 0) > (body?.clientHeight ?? 0) + 1,
       dialogScrollHeight: dialog?.scrollHeight ?? null,
       dialogClientHeight: dialog?.clientHeight ?? null,
       footerVisible: (() => {

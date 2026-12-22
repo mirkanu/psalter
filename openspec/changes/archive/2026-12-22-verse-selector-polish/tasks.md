@@ -28,5 +28,5 @@ and make it work on a phone*.
 
 ## 5. Verification
 
-- [ ] 5.1 (#290) Check the type check and the full test suite against the `master` baseline: no new failures.
-- [ ] 5.2 (#290) Re-run the stanza-selector probes on the preview, and screenshot at 390, 768 and 1440.
+- [x] 5.1 (#290) Check the type check and the full test suite against the `master` baseline: no new failures.
+- [x] 5.2 (#290) Re-run the stanza-selector probes on the preview, and screenshot at 390, 768 and 1440.

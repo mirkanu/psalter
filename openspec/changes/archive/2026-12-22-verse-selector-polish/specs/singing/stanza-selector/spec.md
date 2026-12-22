@@ -6,6 +6,11 @@ Covers the Stanza Selector — the modal a visitor uses to choose which verses o
 a psalm to sing — where it is opened from, what it offers, the preference to stop
 seeing it, the onboarding tour's steps about it, and the sing view's page counter.
 
+## RENAMED Requirements
+
+- FROM: `### Requirement: The Stanza Selector offers the psalm's stanzas as selectable boxes`
+- TO: `### Requirement: The Stanza Selector offers the psalm's verses as selectable boxes`
+
 ## MODIFIED Requirements
 
 ### Requirement: The Stanza Selector is opened before a psalm, from the listing
@@ -33,7 +38,7 @@ name the psalm it is choosing verses for, and SHALL say "verses" rather than
 - **THEN** the psalm opens
 - **AND** no selection is in force, so every verse is shown
 
-#### Scenario: Choosing verses opens the psalm with them
+#### Scenario: Choosing stanzas opens the psalm with them
 
 - **WHEN** the visitor chooses verses in the Stanza Selector
 - **THEN** the psalm opens with those verses selected
@@ -109,12 +114,12 @@ While the verses are loading, the grid SHALL show placeholder boxes.
 - **THEN** each box is labelled with the bare verse range that stanza carries
 - **AND** the grid is headed "Verses"
 
-#### Scenario: Selecting one verse
+#### Scenario: Selecting one stanza
 
 - **WHEN** a visitor taps one box
 - **THEN** that verse is selected
 
-#### Scenario: Selecting a run by holding and swiping
+#### Scenario: Selecting a run by dragging
 
 - **WHEN** a visitor holds on a box and swipes to another box
 - **THEN** every box between the first and the last is selected

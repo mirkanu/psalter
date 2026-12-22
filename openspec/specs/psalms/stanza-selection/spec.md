@@ -16,6 +16,11 @@ range of verses it carries.
 
 The label SHALL be derived, and never read from or written to the database.
 
+The label SHALL have two forms: the prefixed form, which names a verse in a
+sentence, and the bare verse range. The prefixed form SHALL be used where a
+verse is named in a sentence, and the bare range SHALL be used where the
+surrounding text already says what is being named.
+
 #### Scenario: A verse runs across two stanzas
 
 - **WHEN** the first stanza of a psalm carries the start of verse 1 and the second stanza carries the rest of verse 1 followed by verse 2
@@ -37,6 +42,12 @@ The label SHALL be derived, and never read from or written to the database.
 - **WHEN** the labels for a psalm version are requested
 - **THEN** they are derived from that version's lyrics
 - **AND** no stored label is read, and no label is written to the database
+
+#### Scenario: The label's two forms
+
+- **WHEN** a stanza's label is read
+- **THEN** its prefixed form carries the `v.` or `vv.` prefix
+- **AND** its bare verse range carries the same range without the prefix
 
 ### Requirement: A verse that runs past a stanza is split into lettered parts
 
