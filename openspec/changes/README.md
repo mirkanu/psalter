@@ -8,12 +8,13 @@ readable without inferring it.
 Each workstream in the roadmap gets its own change here. A change names the tracker
 items it covers, and its tasks carry those identifiers.
 
-**One change is in flight**, planned on 2026-12-22 from what the operator
-asked for after the verse selector went live.
+**No change is in flight.** The last one — `daily-plan-verse-selection` — was
+implemented, previewed, verified and archived on 2026-12-22. The next batch is
+yet to be planned.
 
 | Change | Covers | Depends on |
 |---|---|---|
-| [`daily-plan-verse-selection`](daily-plan-verse-selection/) | #303 — the daily reading plan should open the psalm on that day's verses | nothing |
+| [`daily-plan-verse-selection`](archive/2026-12-22-daily-plan-verse-selection/) | #303 — the daily reading plan should open the psalm on that day's verses — **delivered and archived** (2026-12-22) | nothing |
 
 The changes before it — `precenting-layout-inset`, `verse-selector-polish`,
 `precenting-region-height` and `verse-selector-apply-and-keyboard` — were

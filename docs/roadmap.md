@@ -366,7 +366,7 @@ the psalm. Two more changes, both planned on 2026-12-22:
    verses. The plan knows the day's verses and not the day's stanzas, so the
    day's link carries the range — `/psalms/50?verses=1-8` — and the psalm page
    resolves it against its own text. Change:
-   `openspec/changes/daily-plan-verse-selection/`.
+   `openspec/changes/archive/2026-12-22-daily-plan-verse-selection/`.
 
 **Production is untouched**, and stays that way until the operator says so.
 

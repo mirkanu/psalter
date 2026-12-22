@@ -16,5 +16,5 @@ day's verses*.
 
 ## 3. Verification
 
-- [ ] 3.1 (#303) Check the type check and the full test suite against the `master` baseline: no new failures.
-- [ ] 3.2 (#303) Open a day's psalm on the preview and confirm that it shows that day's verses, and that the selector reopened from the top bar shows them as the current selection.
+- [x] 3.1 (#303) Check the type check and the full test suite against the `master` baseline: no new failures.
+- [x] 3.2 (#303) Open a day's psalm on the preview and confirm that it shows that day's verses, and that the selector reopened from the top bar shows them as the current selection.
