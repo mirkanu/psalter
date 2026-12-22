@@ -51,7 +51,7 @@ const INITIAL_STEPS: Step[] = [
   // The stanza selection, straight after the psalm switcher and before the
   // tune steps: it is about *what* of the psalm is sung, and the tune comes
   // after that choice.
-  { target: 'stanza-selection', copy: 'Tap to specify the stanzas you want to sing' },
+  { target: 'stanza-selection', copy: 'Tap to specify the verses you want to sing' },
   // Issue #138: the tune-fit report flag, straight after the psalm switcher.
   { target: 'tune-fit-report', copy: 'If a tune does not suit the psalm, tap the flag to tell us' },
   { target: 'tune-name', copy: 'Tap to switch to a different tune' },
@@ -91,7 +91,7 @@ const TUNE_FIT_STEP: Step = {
 // initial tour, shown on its own.
 const STANZA_STEP: Step = {
   target: 'stanza-selection',
-  copy: 'Tap to specify the stanzas you want to sing',
+  copy: 'Tap to specify the verses you want to sing',
 }
 
 // 04.9.15.1-03 (MOBILE-10): swipe step reused from the previous tour, then

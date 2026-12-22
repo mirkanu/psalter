@@ -48,6 +48,14 @@ export interface StanzaLabel {
   index: number
   /** The label, e.g. `v. 1a`, `vv. 1b-2`, `v. 3`. */
   label: string
+  /**
+   * The verse range without the `v.`/`vv.` prefix — `1a`, `1b-2`, `3`.
+   *
+   * The selector's boxes show this, under a heading that already says
+   * "Verses": the prefix would be noise there. The label keeps the prefix
+   * for the places that name a verse in a sentence.
+   */
+  verseRange: string
   /** The verses the stanza carries, in order. */
   spans: StanzaVerseSpan[]
   /** The first Bible verse the stanza carries. */
@@ -59,6 +67,20 @@ export interface StanzaLabel {
 /** How one end of a label is written: `1`, `1a`. */
 function verseMark(span: StanzaVerseSpan): string {
   return span.part ? `${span.verse}${span.part}` : String(span.verse)
+}
+
+/**
+ * The verse range a stanza carries, without a prefix: `1a`, `1b-2`, `3`.
+ *
+ * One span → that verse's mark. More than one → the range from the first
+ * span's mark to the last's.
+ */
+export function formatVerseRange(spans: StanzaVerseSpan[]): string {
+  if (spans.length === 0) return '—'
+  const first = verseMark(spans[0]!)
+  if (spans.length === 1) return first
+  const last = verseMark(spans[spans.length - 1]!)
+  return `${first}-${last}`
 }
 
 /**
@@ -150,6 +172,7 @@ export function deriveStanzaLabels(lyrics: StructuredLyrics | null): StanzaLabel
     labels.push({
       index: s + 1,
       label: formatStanzaLabel(spans),
+      verseRange: formatVerseRange(spans),
       spans,
       firstVerse: spans.length > 0 ? spans[0]!.verse : 0,
       lastVerse: spans.length > 0 ? spans[spans.length - 1]!.verse : 0,

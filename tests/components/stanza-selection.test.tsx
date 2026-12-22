@@ -208,12 +208,12 @@ describe('the sing view — the stanza selection', () => {
     // The selector names the psalm and shows the stanzas in force as
     // selected.
     await waitFor(() => {
-      expect(screen.getByText(/Select Stanzas for Psalm 1/i)).toBeTruthy()
+      expect(screen.getByText(/Select verses for Psalm 1/i)).toBeTruthy()
     })
-    // Psalm 1's stanzas are v. 1a / vv. 1b-2 / v. 3a / vv. 3b-4 / v. 5 /
-    // v. 6; the selection is the second and the fifth.
-    expect(screen.getByRole('button', { name: 'vv. 1b-2' }).getAttribute('aria-pressed')).toBe('true')
-    expect(screen.getByRole('button', { name: 'v. 1a' }).getAttribute('aria-pressed')).toBe('false')
+    // Psalm 1's stanzas are 1a / 1b-2 / 3a / 3b-4 / 5 / 6; the selection is
+    // the second and the fifth.
+    expect(screen.getByRole('button', { name: '1b-2' }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByRole('button', { name: '1a' }).getAttribute('aria-pressed')).toBe('false')
   })
 
   it('shows every stanza for a precenting set item with no range', async () => {

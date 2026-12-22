@@ -33,6 +33,17 @@ interface SwipeOptions {
    */
   ignoreScrollable?: boolean
   /**
+   * Ignore a gesture that starts inside an element marked
+   * `data-swipe-dismiss-ignore`.
+   *
+   * The scroller rule above only bites when the region is actually
+   * overflowing, so a list that fits does not stop the dismissal. A region
+   * that owns a gesture of its own — the Stanza Selector's grid, where a
+   * hold-and-swipe chooses a run of verses — says so with the attribute,
+   * and the dismissal stays out of it whatever the content's height.
+   */
+  ignoreDismissAttribute?: string
+  /**
    * A vertical dismissal slower than this (in milliseconds) is a scroll,
    * not a dismissal, and is rejected.
    */
@@ -72,6 +83,7 @@ export function useSwipeGesture(
     onSwipeProgress,
     axis = 'horizontal',
     ignoreScrollable = false,
+    ignoreDismissAttribute,
     maxDurationMs,
     enabled = true,
   }: SwipeOptions,
@@ -110,6 +122,20 @@ export function useSwipeGesture(
       return false
     }
 
+    /**
+     * A gesture that starts inside a region that says so is that region's.
+     */
+    function startsInsideIgnoredRegion(target: EventTarget | null): boolean {
+      if (!ignoreDismissAttribute) return false
+      let node = target instanceof Element ? target : null
+      while (node) {
+        if (node instanceof HTMLElement && node.hasAttribute(ignoreDismissAttribute)) return true
+        if (node === el) break
+        node = node.parentElement
+      }
+      return false
+    }
+
     function onTouchStart(e: TouchEvent) {
       const touch = e.touches[0]
       if (!touch) return
@@ -117,7 +143,9 @@ export function useSwipeGesture(
       startY = touch.clientY
       startTime = e.timeStamp
       locked = 'none'
-      scrollBlocked = ignoreScrollable ? startsInsideScroller(e.target) : false
+      scrollBlocked =
+        (ignoreScrollable && startsInsideScroller(e.target)) ||
+        startsInsideIgnoredRegion(e.target)
       onSwipeProgress?.(0)
     }
 
@@ -217,6 +245,7 @@ export function useSwipeGesture(
     onSwipeProgress,
     axis,
     ignoreScrollable,
+    ignoreDismissAttribute,
     maxDurationMs,
   ])
 }

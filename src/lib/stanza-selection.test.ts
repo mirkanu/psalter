@@ -6,6 +6,7 @@ import {
   formatStanzaParam,
   parseStanzaParam,
   parseVerseRange,
+  parseVerseRanges,
   pruneStanzaIndices,
   resolveSelection,
   resolveVerseRangeToStanzas,
@@ -92,8 +93,40 @@ describe('parseVerseRange', () => {
   })
 })
 
-describe('resolveVerseRangeToStanzas', () => {
-  it('resolves a range inside one stanza to that whole stanza', () => {
+describe('parseVerseRanges', () => {
+  it('parses a single range', () => {
+    expect(parseVerseRanges('1-6')).toEqual({ ok: true, ranges: [{ start: 1, end: 6 }] })
+  })
+
+  it('parses a single verse', () => {
+    expect(parseVerseRanges('3')).toEqual({ ok: true, ranges: [{ start: 3, end: 3 }] })
+  })
+
+  it('parses a list of ranges', () => {
+    expect(parseVerseRanges('1-3, 5')).toEqual({
+      ok: true,
+      ranges: [
+        { start: 1, end: 3 },
+        { start: 5, end: 5 },
+      ],
+    })
+  })
+
+  it('rejects a list with an empty part', () => {
+    expect(parseVerseRanges('1-3,')).toEqual({ ok: false, reason: 'not-a-range' })
+    expect(parseVerseRanges(',1')).toEqual({ ok: false, reason: 'not-a-range' })
+  })
+
+  it('rejects a part that is not a range', () => {
+    expect(parseVerseRanges('1-3, abc')).toEqual({ ok: false, reason: 'not-a-range' })
+  })
+
+  it('rejects nothing at all', () => {
+    expect(parseVerseRanges('')).toEqual({ ok: false, reason: 'not-a-range' })
+  })
+})
+
+describe('resolveVerseRangeToStanzas', () => {  it('resolves a range inside one stanza to that whole stanza', () => {
     // Verse 2 begins on line 3 of stanza 2, so verse 2 alone selects stanza 2.
     const result = resolveVerseRangeToStanzas('2', labels)
     expect(result).toEqual({ ok: true, stanzas: [2], verses: [2] })
@@ -111,6 +144,12 @@ describe('resolveVerseRangeToStanzas', () => {
     const result = resolveVerseRangeToStanzas('1-6', labels)
     expect(result.ok).toBe(true)
     if (result.ok) expect(result.stanzas).toEqual([1, 2, 3, 4, 5, 6])
+  })
+
+  it('resolves a list of ranges to the union of what each range covers', () => {
+    // Verse 1 is carried by stanzas 1 and 2; verse 5 by stanza 5.
+    const result = resolveVerseRangeToStanzas('1, 5', labels)
+    expect(result).toEqual({ ok: true, stanzas: [1, 2, 5], verses: [1, 5] })
   })
 
   it('reports a range that names no verse in the psalm', () => {

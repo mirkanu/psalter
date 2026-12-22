@@ -42,7 +42,18 @@ export interface SwipeToDismissOptions {
   enabled?: boolean
   /** How long a dismissal may take, in milliseconds. Default 700. */
   maxDurationMs?: number
+  /**
+   * The attribute that marks a region as owning its own gestures.
+   *
+   * A dismissal that starts inside such a region is not a dismissal: the
+   * Stanza Selector's grid holds and swipes to choose a run of verses, and a
+   * dismissal would take the modal away in the middle of that.
+   */
+  ignoreDismissAttribute?: string
 }
+
+/** The attribute a region carries when it owns its own gestures. */
+export const SWIPE_DISMISS_IGNORE_ATTRIBUTE = 'data-swipe-dismiss-ignore'
 
 export interface SwipeToDismiss {
   /** Attach to the surface element. */
@@ -55,7 +66,11 @@ export interface SwipeToDismiss {
 
 export function useSwipeToDismiss(
   onDismiss: () => void,
-  { enabled = true, maxDurationMs = 700 }: SwipeToDismissOptions = {},
+  {
+    enabled = true,
+    maxDurationMs = 700,
+    ignoreDismissAttribute = SWIPE_DISMISS_IGNORE_ATTRIBUTE,
+  }: SwipeToDismissOptions = {},
 ): SwipeToDismiss {
   const [node, setNode] = useState<HTMLElement | null>(null)
   const [isTouch, setIsTouch] = useState(false)
@@ -144,6 +159,7 @@ export function useSwipeToDismiss(
     onSwipeDown: handleDismiss,
     onSwipeProgress: progress,
     ignoreScrollable: true,
+    ignoreDismissAttribute,
     maxDurationMs,
     enabled: enabled && isTouch && node !== null,
   })

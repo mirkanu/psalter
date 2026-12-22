@@ -65,9 +65,9 @@ for (const { name, width, height } of widths) {
     .first()
     .textContent()
     .catch(() => null);
-  entry.stanzaBoxes = await page.locator("[data-stanza-index]").count();
+  entry.stanzaBoxes = await page.locator("[data-verse-index]").count();
   entry.firstBoxLabel = await page
-    .locator("[data-stanza-index]")
+    .locator("[data-verse-index]")
     .first()
     .textContent()
     .catch(() => null);
@@ -79,7 +79,7 @@ for (const { name, width, height } of widths) {
   await page.screenshot({ path: `${shots}/selector-${name}.png`, fullPage: false });
 
   // 2. Choose two stanzas and confirm — the psalm opens with them.
-  const boxes = page.locator("[data-stanza-index]");
+  const boxes = page.locator("[data-verse-index]");
   const count = await boxes.count();
   if (count > 1) {
     await boxes.nth(0).click();

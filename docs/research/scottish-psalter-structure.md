@@ -217,14 +217,20 @@ The letter is a *position* within the verse, not a part of the verse's number: `
 
 **Worked example — Psalm 1** (`psalm_versions.id = 149`, six stanzas):
 
-| Stanza | Label | Why |
-|--------|-------|-----|
-| 1 | `v. 1a` | verse 1 starts here and runs past the end of the stanza |
-| 2 | `vv. 1b-2` | the rest of verse 1, plus the whole of verse 2 |
-| 3 | `v. 3a` | verse 3 starts here and runs past the end of the stanza |
-| 4 | `vv. 3b-4` | the rest of verse 3, plus the whole of verse 4 |
-| 5 | `v. 5` | one whole verse |
-| 6 | `v. 6` | one whole verse |
+| Stanza | Label | Verse range | Why |
+|--------|-------|-------------|-----|
+| 1 | `v. 1a` | `1a` | verse 1 starts here and runs past the end of the stanza |
+| 2 | `vv. 1b-2` | `1b-2` | the rest of verse 1, plus the whole of verse 2 |
+| 3 | `v. 3a` | `3a` | verse 3 starts here and runs past the end of the stanza |
+| 4 | `vv. 3b-4` | `3b-4` | the rest of verse 3, plus the whole of verse 4 |
+| 5 | `v. 5` | `5` | one whole verse |
+| 6 | `v. 6` | `6` | one whole verse |
+
+**The label has two forms, and the difference is where it is used.** `label` carries
+the prefix — `v. 1a`, `vv. 1b-2` — and is used where a verse is named in a
+sentence, such as the sing view's top bar. `verseRange` is the bare range —
+`1a`, `1b-2` — and is what the verse selector's boxes show, under a heading
+that already says "Verses" (2026-12-22): the prefix would be noise there.
 
 **Worked example — Psalm 119, section 1 (`119:1-8`)**: `v. 161 · vv. 162-163 · v. 164 · vv. 165-166 · v. 167 · v. 168`. A Psalm 119 section is its own psalm version with its own stanzas, so its labels run on from the section's first verse rather than from 1.
 
@@ -234,7 +240,20 @@ The live-data check over every `psalm_versions` row is `npm run check:stanza-lab
 
 The sing view paginates the notation **three stanzas to a page** (`CYCLES_PER_PAGE = 3` in `NotationRenderer.tsx`). The counter in the bottom bar and in the renderer's pagination groups therefore counts *pages*, not stanzas — a psalm of six stanzas has two pages. It is labelled `Page x/y`, and was `Stanza x/y` until the counter was renamed (2026-12-22), because the old name counted the wrong thing.
 
-The distinction matters wherever the two numbers appear together: the Stanza Selector counts **stanzas**, and the counter counts **pages**.
+The distinction matters wherever the two numbers appear together: the verse selector counts **stanzas**, and the counter counts **pages**.
+
+### 3c. What the visitor is asked to choose
+
+**The visitor chooses verses; the selection is made in stanzas.** The distinction
+is the model's, not the visitor's — and the interface does not burden them with
+it (2026-12-22). The verse selector's title reads "Select verses for Psalm x",
+the grid is headed "Verses", and each box shows the bare verse range (`1a`,
+`1b-2`). A verse that runs past a stanza boundary is lettered, so the boxes
+read as the parts of the verses the visitor knows.
+
+Underneath, the selection is still a set of stanza indices, because a stanza is
+the smallest unit that can be sung. A typed verse range resolves to whole
+stanzas; the range is an input, and the stanzas are what is chosen.
 
 ---
 

@@ -46,7 +46,7 @@ async function newPage(width, height) {
 async function countStanzas(page) {
   return page.evaluate(() => {
     const holders = Array.from(
-      document.querySelectorAll("[data-stanza-index], [data-lyrics-stanza], .lyrics-block"),
+      document.querySelectorAll("[data-verse-index], [data-lyrics-stanza], .lyrics-block"),
     );
     return holders.length;
   });

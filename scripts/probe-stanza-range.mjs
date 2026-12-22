@@ -44,24 +44,24 @@ await page.waitForTimeout(1500);
 const field = page.getByLabel("Verse range");
 await field.fill("1-3");
 await page.waitForTimeout(500);
-report.interpretation = (await page.locator("[data-stanza-interpretation]").textContent())?.trim();
+report.interpretation = (await page.locator("[data-verse-interpretation]").textContent())?.trim();
 report.resolvedBoxes = await page
   .locator("[data-stanza-resolved]")
-  .evaluateAll((els) => els.map((e) => e.getAttribute("data-stanza-index")));
+  .evaluateAll((els) => els.map((e) => e.getAttribute("data-verse-index")));
 await page.screenshot({ path: `${shots}/range-resolved.png` });
 
 await page.getByRole("button", { name: /Choose these stanzas/ }).click();
 await page.waitForTimeout(300);
 report.pressedAfterChoosing = await page
-  .locator("[data-stanza-index]")
+  .locator("[data-verse-index]")
   .evaluateAll((els) =>
-    els.filter((e) => e.getAttribute("aria-pressed") === "true").map((e) => e.getAttribute("data-stanza-index")),
+    els.filter((e) => e.getAttribute("aria-pressed") === "true").map((e) => e.getAttribute("data-verse-index")),
   );
 
 // 2. A range that names no verse in the psalm.
 await field.fill("40-50");
 await page.waitForTimeout(500);
-report.noSuchVerses = (await page.locator("[data-stanza-interpretation]").textContent())?.trim();
+report.noSuchVerses = (await page.locator("[data-verse-interpretation]").textContent())?.trim();
 report.applyOfferedForNoSuchVerses = await page
   .getByRole("button", { name: /Choose these stanzas/ })
   .count();
@@ -69,7 +69,7 @@ report.applyOfferedForNoSuchVerses = await page
 // 3. Text that is not a range.
 await field.fill("abc");
 await page.waitForTimeout(500);
-report.notARange = (await page.locator("[data-stanza-interpretation]").textContent())?.trim();
+report.notARange = (await page.locator("[data-verse-interpretation]").textContent())?.trim();
 
 // 4. The top bar's label reopens the selector, with the current selection.
 await page.goto(`${url}/psalms/1?stanzas=2,5`, { waitUntil: "networkidle" });
@@ -79,9 +79,9 @@ await page.locator("[data-tour-target='stanza-selection']").click();
 await page.waitForTimeout(1000);
 report.reopenedTitle = (await page.locator("[data-slot='dialog-title']").textContent())?.trim();
 report.pressedOnReopen = await page
-  .locator("[data-stanza-index]")
+  .locator("[data-verse-index]")
   .evaluateAll((els) =>
-    els.filter((e) => e.getAttribute("aria-pressed") === "true").map((e) => e.getAttribute("data-stanza-index")),
+    els.filter((e) => e.getAttribute("aria-pressed") === "true").map((e) => e.getAttribute("data-verse-index")),
   );
 await page.screenshot({ path: `${shots}/reopened-from-top-bar.png` });
 
