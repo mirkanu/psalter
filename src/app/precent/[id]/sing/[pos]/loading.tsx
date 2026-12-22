@@ -1,5 +1,5 @@
 import { Skeleton } from '@/components/ui/skeleton'
-import { PRECENTING_BAR_HEIGHT } from '@/components/precent/PrecentingBar'
+import { PRECENTING_BAR_HEIGHT } from '@/lib/precenting-bar'
 
 export default function PrecentSingLoading() {
   return (

@@ -4,23 +4,13 @@ import { useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from '@/components/Link'
 import { ChevronLeft } from 'lucide-react'
+import { PRECENTING_BAR_HEIGHT } from '@/lib/precenting-bar'
 
 interface PrecentingBarProps {
   setId: number
   pos: number
   total: number
 }
-
-/**
- * The bar's height, in pixels.
- *
- * It is exported because the sing view's region is a fixed height that
- * subtracts the chrome stacked above it — and this bar is chrome. The
- * precenting page carries the height into the sing view as
- * `--psalter-precent-inset`, and the loading skeleton uses it for its own
- * bar, so the three never drift apart.
- */
-export const PRECENTING_BAR_HEIGHT = 36
 
 export function PrecentingBar({ setId, pos, total }: PrecentingBarProps) {
   const router = useRouter()

@@ -16,7 +16,8 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import React from 'react'
 import { render, cleanup } from '@testing-library/react'
-import { PrecentingBar, PRECENTING_BAR_HEIGHT } from '@/components/precent/PrecentingBar'
+import { PrecentingBar } from '@/components/precent/PrecentingBar'
+import { PRECENTING_BAR_HEIGHT } from '@/lib/precenting-bar'
 import { SingingView } from '@/components/singing/SingingView'
 
 vi.mock('next/navigation', () => ({
