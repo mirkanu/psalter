@@ -34,6 +34,9 @@ function withTourTargets(children: React.ReactNode) {
     <>
       <div data-tour-target="prev-next" style={{ position: 'absolute', top: 10, left: 10, width: 60, height: 30 }} />
       <div data-tour-target="psalm-label" style={{ position: 'absolute', top: 10, left: 80, width: 60, height: 30 }} />
+      {/* The stanza selection label in the top bar — a step of the initial
+           tour, and the target of the one-off step for returning visitors. */}
+      <div data-tour-target="stanza-selection" style={{ position: 'absolute', top: 10, left: 140, width: 40, height: 20 }} />
       {/* Issue #138: the tune-fit report flag — a step of the initial tour,
            and the target of the one-off step for returning visitors. */}
       <div data-tour-target="tune-fit-report" style={{ position: 'absolute', top: 10, left: 150, width: 20, height: 20 }} />
@@ -173,7 +176,7 @@ describe('OnboardingTour (Phase 20-01, D-15/D-16; Phase 21 D-02 drops firstVisit
     })
     const overlay = document.querySelector('[data-tour-initial]')
     expect(overlay).not.toBeNull()
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < 5; i++) {
       // eslint-disable-next-line no-await-in-loop
       await act(async () => {
         await new Promise((r) => setTimeout(r, 50))
@@ -207,9 +210,10 @@ describe('OnboardingTour (Phase 20-01, D-15/D-16; Phase 21 D-02 drops firstVisit
     await act(async () => {
       await new Promise((r) => setTimeout(r, 200))
     })
-    // Advance to step 5 (final step) by clicking "Next →" 4 times — the
-    // initial tour has five steps since issue #138 added the tune-fit flag.
-    for (let i = 0; i < 4; i++) {
+    // Advance to the final step by clicking "Next →" 5 times — the initial
+    // tour has six steps: issue #138 added the tune-fit flag, and the
+    // stanza selection added a step of its own.
+    for (let i = 0; i < 5; i++) {
       // Phase 21 (D-04): the per-step ring stroke recomputes inside the
       // current render — re-measure effect cycles after each setStep, which
       // means the SVG attribute updates synchronously in the same paint.
@@ -239,8 +243,8 @@ describe('OnboardingTour (Phase 20-01, D-15/D-16; Phase 21 D-02 drops firstVisit
     await act(async () => {
       await new Promise((r) => setTimeout(r, 200))
     })
-    // Advance to step 5 (final step).
-    for (let i = 0; i < 4; i++) {
+    // Advance to the final step.
+    for (let i = 0; i < 5; i++) {
       // eslint-disable-next-line no-await-in-loop
       await act(async () => {
         await new Promise((r) => setTimeout(r, 50))
@@ -315,8 +319,8 @@ describe('OnboardingTour (Phase 20-01, D-15/D-16; Phase 21 D-02 drops firstVisit
     await act(async () => {
       await new Promise((r) => setTimeout(r, 200))
     })
-    // Advance to step 4 (the final step).
-    for (let i = 0; i < 4; i++) {
+    // Advance to the final step.
+    for (let i = 0; i < 5; i++) {
       // eslint-disable-next-line no-await-in-loop
       await act(async () => {
         await new Promise((r) => setTimeout(r, 50))
@@ -360,7 +364,15 @@ describe('OnboardingTour (Phase 20-01, D-15/D-16; Phase 21 D-02 drops firstVisit
       await new Promise((r) => setTimeout(r, 100))
     })
     expect(screen.getByText('Tap to quickly switch to any psalm')).toBeTruthy()
-    // And the flag step comes straight after it.
+    // And the stanza step comes straight after it.
+    fireEvent.click(screen.getByRole('button', { name: /Next →/ }))
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 100))
+    })
+    expect(
+      screen.getByText(/Tap to specify the stanzas you want to sing/),
+    ).toBeTruthy()
+    // And the flag step comes after that.
     fireEvent.click(screen.getByRole('button', { name: /Next →/ }))
     await act(async () => {
       await new Promise((r) => setTimeout(r, 100))
@@ -411,5 +423,71 @@ describe('OnboardingTour (Phase 20-01, D-15/D-16; Phase 21 D-02 drops firstVisit
     })
     expect(localStorage.getItem('psalter.tour.tuneFitStepDone')).toBe('true')
     expect(localStorage.getItem('psalter.tour.initialDone')).toBe('true')
+  })
+
+  it('Test 17: the initial tour shows the stanza step between the psalm step and the tune steps', async () => {
+    renderTour({ viewMode: 'staff-split' })
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 200))
+    })
+    // Step 1 is the prev/next nav, step 2 the psalm switcher.
+    fireEvent.click(screen.getByRole('button', { name: /Next →/ }))
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 100))
+    })
+    fireEvent.click(screen.getByRole('button', { name: /Next →/ }))
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 100))
+    })
+    expect(
+      screen.getByText(/Tap to specify the stanzas you want to sing/),
+    ).toBeTruthy()
+    // The tune steps follow it — the tune-fit flag, then the tune name.
+    fireEvent.click(screen.getByRole('button', { name: /Next →/ }))
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 100))
+    })
+    expect(
+      screen.getByText(/If a tune does not suit the psalm, tap the flag to tell us/),
+    ).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /Next →/ }))
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 100))
+    })
+    expect(screen.getByText(/Tap to switch to a different tune/)).toBeTruthy()
+  })
+
+  it('Test 18: a visitor who has taken the tour gets the one-off stanza step', async () => {
+    localStorage.setItem('psalter.tour.initialDone', 'true')
+    localStorage.setItem('psalter.tour.audioStepDone', 'true')
+    // The tune-fit one-off step has already been seen, so the stanza step is
+    // the one that fires.
+    localStorage.setItem('psalter.tour.tuneFitStepDone', 'true')
+    renderTour({ viewMode: 'staff-split' })
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 200))
+    })
+    const marker = document.querySelector('[data-tour-stanza-step]')
+    expect(marker).not.toBeNull()
+    expect(
+      screen.getByText(/Tap to specify the stanzas you want to sing/),
+    ).toBeTruthy()
+    // A one-off step: no step counter, no "Skip tour".
+    expect(screen.queryByRole('button', { name: /Skip tour/ })).toBeNull()
+  })
+
+  it('Test 19: dismissing the one-off stanza step records its own flag', async () => {
+    localStorage.setItem('psalter.tour.initialDone', 'true')
+    localStorage.setItem('psalter.tour.audioStepDone', 'true')
+    localStorage.setItem('psalter.tour.tuneFitStepDone', 'true')
+    renderTour({ viewMode: 'staff-split' })
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 200))
+    })
+    fireEvent.click(screen.getByRole('button', { name: /Done/ }))
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 100))
+    })
+    expect(localStorage.getItem('psalter.tour.stanzaStepDone')).toBe('true')
   })
 })

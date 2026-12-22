@@ -56,17 +56,37 @@ export interface TapImminentPrefetchHandlers {
   onFocus: (event?: ReactFocusEvent) => void
 }
 
+export interface TapImminentPrefetchOptions {
+  /**
+   * A second thing to warm alongside the route — a data URL the target needs
+   * before it can open.
+   *
+   * The Stanza Selector is the case this exists for: a psalm tile's tap opens
+   * the selector rather than the psalm, and the selector needs that psalm's
+   * stanza labels before it can show them. The psalm's route payload is still
+   * warmed, because the selector's "All" option opens that psalm.
+   *
+   * `null`/`undefined` warms nothing extra.
+   */
+  dataHref?: string | null
+}
+
 /**
  * Prefetch `href` when the visitor signals intent for it.
  *
  * @param href the route to warm. `null`/`undefined` disables the prefetch,
  *   which is how a selection that does not navigate stays quiet.
+ * @param options `dataHref` warms a second, non-route target at the same
+ *   moment.
  */
 export function useTapImminentPrefetch(
-  href: string | null | undefined
+  href: string | null | undefined,
+  options: TapImminentPrefetchOptions = {},
 ): TapImminentPrefetchHandlers {
   const router = useRouter()
   const prefetchedHref = useRef<string | null>(null)
+  const prefetchedDataHref = useRef<string | null>(null)
+  const { dataHref } = options
 
   const prefetch = useCallback(() => {
     if (!href) return
@@ -85,7 +105,17 @@ export function useTapImminentPrefetch(
       // retry, which is the right behaviour for a backstop.
       prefetchedHref.current = null
     }
-  }, [href, router])
+
+    if (dataHref && prefetchedDataHref.current !== dataHref) {
+      prefetchedDataHref.current = dataHref
+      // The data is warmed with a plain GET. A failure here is silent on
+      // purpose: the selector shows a loading state until its own request
+      // answers, and a warm request that failed costs nothing but a request.
+      fetch(dataHref, { method: 'GET' }).catch(() => {
+        prefetchedDataHref.current = null
+      })
+    }
+  }, [href, router, dataHref])
 
   const onPointerDown = useCallback(() => {
     prefetch()

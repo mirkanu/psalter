@@ -61,7 +61,7 @@ interface Props {
  * GlassBottomBar — persistent fixed glass strip at the bottom of the Staff view.
  *
  * Layout (post 260517-bmz polish):
- *   [A-/A+] · [< Stanza N/M >] · [Play] · [Gear]
+ *   [A-/A+] · [< Page N/M >] · [Play] · [Gear]
  *
  * View-mode selection (Staff/Lyrics/Solfège) lives exclusively in GearPopover
  * (rendered via the `gear` slot) to keep the bottom bar narrow on mobile (375px).
@@ -166,7 +166,7 @@ export function GlassBottomBar({
           {showStanza && (
             <button
               type="button"
-              aria-label="Previous stanza page"
+              aria-label="Previous page"
               data-stanza-prev
               data-tour-target="stanza-nav"
               onClick={onStanzaPrev}
@@ -182,14 +182,14 @@ export function GlassBottomBar({
           >
             {showStanza && (
               <>
-                Stanza <span ref={stanzaNumberRef} className="inline-block tabular-nums">{currentStanza}</span> / {totalStanzas}
+                Page <span ref={stanzaNumberRef} className="inline-block tabular-nums">{currentStanza}</span> / {totalStanzas}
               </>
             )}
           </span>
           {showStanza && (
             <button
               type="button"
-              aria-label="Next stanza page"
+              aria-label="Next page"
               data-stanza-next
               data-tour-target="stanza-nav"
               onClick={onStanzaNext}

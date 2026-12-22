@@ -24,6 +24,23 @@ interface PsalmPickerModalProps {
   onAdd?: (args: { psalmId: number; verseRange: string | null; psalmVersionId: number | null }) => void | Promise<void>
   // Mode B — simple select-and-close (tunes). Used when onAdd is absent.
   onSelect?: (psalm: PsalmRow) => void
+  /**
+   * Mode C — the caller takes over the navigation.
+   *
+   * The sing view's picker passes this so that choosing a psalm opens the
+   * Stanza Selector for it first, and the psalm is opened with the stanzas
+   * the visitor chose. When it is absent, Mode C navigates to
+   * `/psalms/{slug}` directly, as it always has.
+   */
+  onSelectNavigate?: (psalm: PsalmRow) => void
+  /**
+   * The URL whose response lists a psalm's stanzas.
+   *
+   * The sing view's picker passes this so that the stanza data is warmed on
+   * the pointer signal, alongside the psalm's route payload — the selector
+   * needs that data the moment the visitor taps a psalm.
+   */
+  stanzaDataHref?: (psalm: PsalmRow) => string | null
   // Mode C — neither provided → navigate to /psalms/{slug} and close.
 }
 
@@ -34,6 +51,8 @@ export function PsalmPickerModal({
   title,
   onAdd,
   onSelect,
+  onSelectNavigate,
+  stanzaDataHref,
 }: PsalmPickerModalProps) {
   const [selected, setSelected] = useState<PsalmRow | null>(null)
   const [verseRange, setVerseRange] = useState('')
@@ -128,13 +147,21 @@ export function PsalmPickerModal({
         <PsalmListingGrid
           psalms={psalms}
           hideExport
-          onSelect={(p) => { onClose(); router.push(`/psalms/${p.slug}`) }}
+          onSelect={(p) => {
+            onClose()
+            if (onSelectNavigate) {
+              onSelectNavigate(p)
+              return
+            }
+            router.push(`/psalms/${p.slug}`)
+          }}
           // Only Mode C navigates, so only Mode C tells the grid where a
           // selection leads — and the grid prefetches that one route when the
           // visitor touches the tile. Modes A and B record a value and close;
           // prefetching a psalm page for those would be a request for a page
           // nobody visits.
           selectionHref={(p) => `/psalms/${p.slug}`}
+          stanzaDataHref={stanzaDataHref}
         />
       </div>
     )

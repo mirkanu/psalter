@@ -11,6 +11,8 @@ import { GearPopoverClient } from './GearPopoverClient'
 import { OnboardingTourClient } from './OnboardingTourClient'
 import { StanzaDotIndicator } from './StanzaDotIndicator'
 import { PsalmPickerModalClient } from '@/components/PsalmPickerModalClient'
+import { StanzaSelectorModal } from './StanzaSelectorModal'
+import { useStanzaSelectorLauncher } from './useStanzaSelectorLauncher'
 import { TunePickerDialog } from '@/components/tune-picker/TunePickerDialog'
 import type { TuneOption } from './types'
 import type { AlternateTune } from '@/db/queries/tunes'
@@ -19,6 +21,13 @@ import type { PsalmDetail } from '@/db/queries/psalms'
 import type { PsalmRow } from '@/components/PsalmListingGrid'
 import type { ViewMode } from '@/components/notation/NotationRenderer'
 import { buildNotationRendererProps } from '@/lib/notation-renderer-props'
+import { deriveStanzaLabels } from '@/lib/stanza-verse-labels'
+import { readSkipStanzaSelector } from '@/lib/stanza-selector-preference'
+import {
+  STANZA_PARAM,
+  filterStanzasBySelection,
+  resolveSelection,
+} from '@/lib/stanza-selection'
 import { setChromeHidden } from '@/lib/chrome-hidden-store'
 import { FullscreenOverlay } from '@/components/notation/FullscreenOverlay'
 import { phrasesForMeter } from '@/lib/abc-phrase-meter-map'
@@ -195,6 +204,58 @@ export function SingingView({
   const pathname = usePathname()
   const searchParams = useSearchParams()
   const tuneParam = searchParams?.get('tune') ?? null
+  const stanzasParam = searchParams?.get(STANZA_PARAM) ?? null
+
+  // The stanza selection in force on this psalm.
+  //
+  // A selection is a set of stanza indices within this psalm version, carried
+  // in the URL as `?stanzas=2,5`. A precenting set item's stored verse range
+  // is the other source: it resolves to the stanzas it covers, which is what
+  // makes the precenting set's verse range functional.
+  //
+  // The labels are derived from the psalm's own lyrics, so the top bar's
+  // description and the selector's boxes both come from the same source.
+  const stanzaLabels = useMemo(
+    () => deriveStanzaLabels(lyricsStructured),
+    [lyricsStructured],
+  )
+  const stanzaSelection = useMemo(
+    () =>
+      resolveSelection({
+        labels: stanzaLabels,
+        paramValue: stanzasParam,
+        verseRange: precentingVerseRange ?? null,
+      }),
+    [stanzaLabels, stanzasParam, precentingVerseRange],
+  )
+
+  /**
+   * The label the top bar shows.
+   *
+   * It names the verses the selected stanzas carry, and reads `all vv.` when
+   * nothing is selected. A precenting set item's stored range that resolves to
+   * no stanza of this psalm — a range the psalm does not have, or one typed
+   * for a different numbering — keeps its own text, so the precentor can see
+   * that their range did not land rather than being told nothing is
+   * selected.
+   */
+  const stanzaSelectionLabel = useMemo(() => {
+    if (stanzaSelection.hasSelection) return stanzaSelection.description
+    // A precenting set item's stored range that names no verse of this psalm
+    // keeps its own text, so the precentor can see that their range did not
+    // land rather than being told nothing is selected.
+    if (precentingVerseRange) return `vv.${precentingVerseRange}`
+    return stanzaSelection.description
+  }, [stanzaSelection, precentingVerseRange])
+  // The stanzas the sing view shows. With no selection in force, every
+  // stanza of the psalm is shown, as before.
+  const selectedLyricsStructured = useMemo(
+    () =>
+      lyricsStructured
+        ? filterStanzasBySelection(lyricsStructured, stanzaSelection.indices)
+        : null,
+    [lyricsStructured, stanzaSelection.indices],
+  )
 
   // Build whitelist for ?tune= validation — include current primary AND all alts
   const allTuneOptions = useMemo<TuneOption[]>(() => {
@@ -728,7 +789,55 @@ export function SingingView({
 
   // Sheet open state
   const [psalmSelectorOpen, setPsalmSelectorOpen] = useState(false)
+  const [stanzaSelectorOpen, setStanzaSelectorOpen] = useState(false)
   const [tuneSwitcherOpen, setTuneSwitcherOpen] = useState(false)
+
+  /**
+   * Choosing stanzas for the psalm being shown.
+   *
+   * The selection is carried in the URL as `?stanzas=`, so it survives a
+   * reload, can be shared, and belongs to the visit rather than to the psalm.
+   * Choosing "all" removes the parameter.
+   */
+  const handleStanzaConfirm = useCallback(
+    (selection: number[] | null) => {
+      const params = new URLSearchParams(searchParams?.toString() ?? '')
+      if (selection && selection.length > 0) {
+        params.set(STANZA_PARAM, selection.join(','))
+      } else {
+        params.delete(STANZA_PARAM)
+      }
+      const query = params.toString()
+      router.replace(query ? `${pathname}?${query}` : pathname)
+    },
+    [pathname, router, searchParams],
+  )
+
+  const stanzaLauncher = useStanzaSelectorLauncher({
+    onChosen: (target, selection) => {
+      const query = selection && selection.length > 0 ? `?stanzas=${selection.join(',')}` : ''
+      router.push(`/psalms/${target.slug}${query}`)
+    },
+  })
+
+  /**
+   * The sing view's own psalm picker: choosing a psalm there opens the
+   * Stanza Selector for it first, so the visitor chooses the stanzas the same
+   * way as from the listing.
+   */
+  const handlePickerNavigate = useCallback(
+    (p: PsalmRow) => {
+      setPsalmSelectorOpen(false)
+      // A visitor who has chosen to skip the selector gets the psalm
+      // directly, from the picker as well as from the listing.
+      if (readSkipStanzaSelector()) {
+        router.push(`/psalms/${p.slug}`)
+        return
+      }
+      stanzaLauncher.openFor(p)
+    },
+    [stanzaLauncher, router],
+  )
   // 260717-mwv checkpoint round 1 (items 2b/2c): when the user tries to open
   // Music Notes or Play with no active tune, we proactively open the tune
   // switcher instead of showing a dead-end message. This tracks WHY it was
@@ -1386,6 +1495,8 @@ export function SingingView({
         precentingPrevHref={precentingPrevHref}
         precentingNextHref={precentingNextHref}
         precentingVerseRange={precentingVerseRange}
+        stanzaSelectionLabel={stanzaSelectionLabel}
+        onOpenStanzaSelector={() => setStanzaSelectorOpen(true)}
         versionSiblings={versionSiblings}
         hidden={topBarHidden}
       />
@@ -1471,7 +1582,7 @@ export function SingingView({
                     solfegeJpgUrl: solfegeJpgUrl,
                   }
                 : null,
-              { lyrics, stanzaMeter, lyricsStructured, subtitle: subtitleProp },
+              { lyrics, stanzaMeter, lyricsStructured: selectedLyricsStructured, subtitle: subtitleProp },
               { showLyrics, onViewModeChange: setViewMode, fallbackTuneName: '' },
             )}
             // SingingView deliberately renders the RAW abcNotation rather than the helper's
@@ -1522,7 +1633,27 @@ export function SingingView({
         open={psalmSelectorOpen}
         onClose={() => setPsalmSelectorOpen(false)}
         psalms={psalmListRows}
+        onSelectNavigate={handlePickerNavigate}
+        stanzaDataHref={(p) => {
+          const version = p.versionId ? `?version=${p.versionId}` : ''
+          return `/api/psalms/${p.id}/stanzas${version}`
+        }}
       />
+      {/* The Stanza Selector for the psalm being shown — opened from the top
+          bar's selection label. Its labels are already derived, so nothing is
+          fetched. */}
+      <StanzaSelectorModal
+        open={stanzaSelectorOpen}
+        onClose={() => setStanzaSelectorOpen(false)}
+        psalmLabel={`Psalm ${psalm.id}`}
+        labels={stanzaLabels}
+        selection={stanzaSelection.indices}
+        onConfirm={handleStanzaConfirm}
+      />
+      {/* The Stanza Selector for a psalm the visitor picked from the sing
+          view's own picker — a psalm that is not open yet, so its labels are
+          fetched. */}
+      {stanzaLauncher.modal}
       {/* 2026-08-16 (Sing-view picker parity, user sign-off): the tune switcher
           is now the SAME modal /precent and the Study tab use — TunePickerDialog
           in Mode A (full /tunes TuneTable: search, Advanced Filters, Recommended/
@@ -1739,7 +1870,7 @@ export function SingingView({
                     solfegeJpgUrl: solfegeJpgUrl,
                   }
                 : null,
-              { lyrics, stanzaMeter, lyricsStructured, subtitle: subtitleProp },
+              { lyrics, stanzaMeter, lyricsStructured: selectedLyricsStructured, subtitle: subtitleProp },
               { showLyrics, onViewModeChange: setViewMode, fallbackTuneName: '' },
             )}
             abc={abc}
