@@ -37,3 +37,12 @@ jobs:
 
       - name: Type check
         run: npm run typecheck
+
+      # A server module that imports a *value* from a `'use client'` module
+      # gets a client reference, not the value — and the reference is silent
+      # until it is written somewhere and read back. The precenting bar's
+      # height was written into a CSS custom property that way, and the
+      # invalid property made the sing view's region grow to the height of
+      # its content.
+      - name: Check the client boundary
+        run: npm run check:client-boundary
