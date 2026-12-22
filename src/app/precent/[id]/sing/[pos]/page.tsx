@@ -10,7 +10,7 @@ import {
 } from '@/db/queries/psalms'
 import { fetchTunesByMeter, fetchTuneMelismaStatus, fetchPsalmVersionTuneTiers, enrichAlternateTunesToTuneRows, fetchTuneCount, type AlternateTune, type MelismaStatus } from '@/db/queries/tunes'
 import { SingingView } from '@/components/singing/SingingView'
-import { PrecentingBar } from '@/components/precent/PrecentingBar'
+import { PrecentingBar, PRECENTING_BAR_HEIGHT } from '@/components/precent/PrecentingBar'
 import { deriveTuneJpgPages } from '@/lib/tune-jpg-urls'
 import { tuneNameToSlug } from '@/lib/tune-slug'
 import { deriveVersionSlug, stripStar } from '@/lib/psalm-slugs'
@@ -170,7 +170,20 @@ export default async function PrecentSingPage({ params }: PageProps) {
   const precentingNextHref = position + 1 < total ? `/precent/${setId}/sing/${position + 2}` : null
 
   return (
-    <>
+    // The precenting bar is chrome stacked above the sing view's top bar,
+    // and the sing view's region is a fixed height that subtracts the
+    // chrome above it. This wrapper carries the bar's height into that
+    // arithmetic as `--psalter-precent-inset`.
+    //
+    // `display: contents` keeps the layout exactly as it was: the wrapper
+    // generates no box, so the bar and the sing view stay siblings in the
+    // flow, and only the custom property they inherit is new. (Custom
+    // properties inherit through the element tree, not the box tree, so
+    // `display: contents` costs the inheritance nothing.)
+    <div
+      className="contents"
+      style={{ '--psalter-precent-inset': `${PRECENTING_BAR_HEIGHT}px` } as React.CSSProperties}
+    >
       <PrecentingBar setId={setId} pos={position + 1} total={total} />
       <SingingView
         psalm={psalm}
@@ -196,7 +209,7 @@ export default async function PrecentSingPage({ params }: PageProps) {
         versionSiblings={versionSiblings}
         isRecommendedVersion={isRecommendedVersion}
       />
-    </>
+    </div>
   )
 }
 

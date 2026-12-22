@@ -11,6 +11,17 @@ interface PrecentingBarProps {
   total: number
 }
 
+/**
+ * The bar's height, in pixels.
+ *
+ * It is exported because the sing view's region is a fixed height that
+ * subtracts the chrome stacked above it — and this bar is chrome. The
+ * precenting page carries the height into the sing view as
+ * `--psalter-precent-inset`, and the loading skeleton uses it for its own
+ * bar, so the three never drift apart.
+ */
+export const PRECENTING_BAR_HEIGHT = 36
+
 export function PrecentingBar({ setId, pos, total }: PrecentingBarProps) {
   const router = useRouter()
 
@@ -44,7 +55,10 @@ export function PrecentingBar({ setId, pos, total }: PrecentingBarProps) {
   }, [setId, total, router])
 
   return (
-    <div className="h-9 bg-green-100 dark:bg-green-900/30 border-b border-green-200 dark:border-green-700 grid grid-cols-3 items-center px-3">
+    <div
+      className="bg-green-100 dark:bg-green-900/30 border-b border-green-200 dark:border-green-700 grid grid-cols-3 items-center px-3"
+      style={{ height: PRECENTING_BAR_HEIGHT }}
+    >
       <Link
         href={`/precent/${setId}`}
         className="inline-flex items-center gap-0.5 text-xs text-green-700 dark:text-green-300 hover:text-green-900 dark:hover:text-green-100 transition-colors active:bg-muted active:translate-y-px transition-all duration-75"

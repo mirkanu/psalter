@@ -196,6 +196,22 @@ html, body {
   --psalter-top-inset: env(safe-area-inset-top, 0px);
 }
 
+/* The height of the precenting bar, when one is on the page.
+   --
+   The sing view's region is a fixed height: it subtracts the site header
+   and the top bar from the viewport, and the notation scrolls inside what
+   is left. The precenting bar is a third piece of chrome stacked above the
+   top bar, so its height has to be subtracted as well — otherwise the
+   region's bottom runs past the viewport, under the fixed bottom bar, and
+   the last line of the lyrics is covered. It also made the document itself
+   scrollable, which the sing view is not supposed to be.
+
+   The precenting page sets it (see src/app/precent/[id]/sing/[pos]/page.tsx)
+   and every other page leaves it at zero. */
+:root {
+  --psalter-precent-inset: 0px;
+}
+
 /* iOS 26 and later draw a progressive blur over the top of an installed
    web app — about 40pt past the status bar, at rest — and no meta tag turns
    it off. (WebKit bug 325807; the same behaviour was hit and fixed in
