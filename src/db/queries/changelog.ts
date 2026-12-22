@@ -16,6 +16,13 @@ export type ChangelogPost = {
  * All changelog posts, newest first. There is no draft state in Phase 9 —
  * every row in changelog_posts is published, so createdAt is the publish date.
  *
+ * Two posts published on the same day share a createdAt — a post's date is a
+ * calendar day, stored at midnight UTC — so the date alone does not say
+ * which of them is the newer one. The id breaks the tie, and it breaks it
+ * the same way every time: the post written last is the post listed first.
+ * Without it the order of same-day posts is whatever the database happens to
+ * return, which put a day's *earlier* post above its later one.
+ *
  * The category column is added on demand, because the deploy path does not
  * push the schema. If it still cannot be read — the database user may have
  * no right to ALTER the table — the posts are read without it and every one
@@ -26,7 +33,7 @@ export async function fetchPublishedPosts(): Promise<ChangelogPost[]> {
   await ensureChangelogCategoryColumn(db as never)
   try {
     const posts = await db.query.changelogPosts.findMany({
-      orderBy: (p, { desc }) => [desc(p.createdAt)],
+      orderBy: (p, { desc }) => [desc(p.createdAt), desc(p.id)],
     })
     return posts
   } catch (err) {
