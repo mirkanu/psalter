@@ -332,16 +332,37 @@ while using it:
 The two are independent: the layout fix is in the sing view's geometry, the
 polish is in the modal's copy and gestures, and neither needs the other.
 
-**Both are delivered, merged and deployed to the preview** (PRs #291 and #292,
-build `WYfvDsBJoPn1SNZ9swE15`). The layout fix was measured on the preview at
-390×844: the region's bottom is now at the viewport's bottom instead of 36 px
-past it, and the document's scroll height is the viewport's height. The
-selector's seven were verified the same way — the modal scrolls with Psalm 18's
-42 verses on a 360×640 phone and the footer stays put, a hold-and-swipe
-selects the whole run (1–4, not 1 and 4), a swipe inside the grid leaves the
-modal open and a swipe outside it dismisses it, and the grid shows twelve
-placeholder boxes while the labels load. **Production is untouched**, and stays
-that way until the operator says so.
+**Both are delivered, merged and deployed to the preview** (PRs #291 and #292).
+The layout fix was measured on the preview at 390×844: the region's bottom is
+now at the viewport's bottom instead of 36 px past it, and the document's
+scroll height is the viewport's height. The selector's seven were verified the
+same way — the modal scrolls with Psalm 18's 42 verses on a 360×640 phone and
+the footer stays put, a hold-and-swipe selects the whole run (1–4, not 1 and
+4), a swipe inside the grid leaves the modal open and a swipe outside it
+dismisses it, and the grid shows twelve placeholder boxes while the labels
+load.
+
+**Then the operator found a regression in the layout fix** — in precenting mode
+the lyrics could no longer be scrolled — and two things in the selector: the
+dash and the comma closed the keyboard, and "Choose these verses" did not open
+the psalm. Two more changes, both planned on 2026-12-22:
+
+3. **#296** — the precenting layout fix crossed a client boundary. The bar's
+   height was exported from a `'use client'` module, so the server page got a
+   client reference instead of the number; the invalid custom property made the
+   region's `calc()` invalid, the region grew to the height of its content, and
+   the lyrics were clipped instead of scrolled. Change:
+   `openspec/changes/precenting-region-height/` — the height in a plain
+   module, and a check that no server module imports a *value* across the
+   boundary. The probe that caught it drives the **real** route: the probe
+   that went with the first fix simulated the bar, so it set the property to
+   the value the page *meant* to set and could not see that the page set
+   something else.
+4. **#297** — the dash and the comma closed the keyboard, and "Choose these
+   verses" did not open the psalm. Change:
+   `openspec/changes/verse-selector-apply-and-keyboard/`.
+
+**Production is untouched**, and stays that way until the operator says so.
 
 ### Workstream 7 — Larger work, later
 
