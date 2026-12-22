@@ -13,5 +13,5 @@ lyrics is covered by the bottom bar*.
 
 ## 2. Verification
 
-- [ ] 2.1 (#289) Measure the precenting route's geometry on the preview at 390×844 with `scripts/probe-precenting-layout.mjs`: the region's bottom is above the bottom bar's top, and the document's scroll height does not exceed the viewport's.
-- [ ] 2.2 (#289) Check the type check and the full test suite against the `master` baseline: no new failures.
+- [x] 2.1 (#289) Measure the precenting route's geometry on the preview at 390×844 with `scripts/probe-precenting-layout.mjs`: the region's bottom is above the bottom bar's top, and the document's scroll height does not exceed the viewport's.
+- [x] 2.2 (#289) Check the type check and the full test suite against the `master` baseline: no new failures.

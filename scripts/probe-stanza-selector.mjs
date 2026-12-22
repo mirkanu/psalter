@@ -85,7 +85,7 @@ for (const { name, width, height } of widths) {
     await boxes.nth(0).click();
     await boxes.nth(1).click();
     await page.waitForTimeout(300);
-    await page.getByRole("button", { name: /^Sing \d+ stanza/ }).click();
+    await page.getByRole("button", { name: /^Sing \d+ verse/ }).click();
     await page.waitForTimeout(2500);
 
     entry.urlAfterChoosing = page.url();
@@ -110,7 +110,7 @@ for (const { name, width, height } of widths) {
   await page.waitForTimeout(1200);
   await page.locator("[data-psalm-box]").first().click();
   await page.waitForTimeout(1500);
-  await page.getByRole("button", { name: /Sing all stanzas/ }).click();
+  await page.getByRole("button", { name: /Sing all verses/ }).click();
   await page.waitForTimeout(2500);
   entry.urlAfterAll = page.url();
   entry.labelAfterAll = await page

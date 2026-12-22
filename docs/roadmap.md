@@ -319,18 +319,29 @@ while using it:
    the viewport, and the document became scrollable by the same 36 px, which
    breaks the sing view's own rule that its document does not scroll
    (`docs/research/visitor-workflows.md` §5). Change:
-   `openspec/changes/precenting-layout-inset/` — the bar's height carried as
-   `--psalter-precent-inset`, subtracted by the region's arithmetic and by the
-   route's loading skeleton.
+   `openspec/changes/archive/2026-12-22-precenting-layout-inset/` — the bar's
+   height carried as `--psalter-precent-inset`, subtracted by the region's
+   arithmetic and by the route's loading skeleton.
 2. **#290** — the verse selector's own seven: the interface says "stanza" where
    the visitor knows verses, the verse-range field cannot be typed on a numeric
    keypad, a psalm with many stanzas does not lay out, the drag gesture is
    undiscoverable, a swipe selects only the boxes the finger crossed, and the
    grid takes half a second to appear empty. Change:
-   `openspec/changes/verse-selector-polish/`.
+   `openspec/changes/archive/2026-12-22-verse-selector-polish/`.
 
 The two are independent: the layout fix is in the sing view's geometry, the
 polish is in the modal's copy and gestures, and neither needs the other.
+
+**Both are delivered, merged and deployed to the preview** (PRs #291 and #292,
+build `WYfvDsBJoPn1SNZ9swE15`). The layout fix was measured on the preview at
+390×844: the region's bottom is now at the viewport's bottom instead of 36 px
+past it, and the document's scroll height is the viewport's height. The
+selector's seven were verified the same way — the modal scrolls with Psalm 18's
+42 verses on a 360×640 phone and the footer stays put, a hold-and-swipe
+selects the whole run (1–4, not 1 and 4), a swipe inside the grid leaves the
+modal open and a swipe outside it dismisses it, and the grid shows twelve
+placeholder boxes while the labels load. **Production is untouched**, and stays
+that way until the operator says so.
 
 ### Workstream 7 — Larger work, later
 
