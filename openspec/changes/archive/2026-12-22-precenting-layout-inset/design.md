@@ -59,3 +59,40 @@ without the bar. It is the same script that produced the numbers in the
 proposal, and it is the evidence that the fix works — the way
 `scripts/measure-document-scroll.mjs` is the evidence for §5 of the visitor
 workflows doc.
+
+It measures **twice**: with the chrome showing, and with the chrome hidden.
+The second case is the one that catches the mistake below.
+
+## D6 — The hide-margin does not pull the region up over the precenting bar
+
+The sing view has three cases, and the first implementation got the third one
+wrong:
+
+- the region's height, with the chrome showing: the viewport minus the header,
+  the top bar, the reserved top space and the precenting bar;
+- the region's height, with the chrome hidden: the viewport minus the
+  precenting bar;
+- the region's margin, with the chrome hidden: it pulls the region up over the
+  header and the top bar, which are hidden but still in the flow.
+
+The margin pulls the region up by the height of the header and the top bar
+(104px) and the reserved top space. It must **not** pull it up by the
+precenting bar's 36px: that bar stays on screen when the chrome hides, so the
+region has to start below it. The height accounts for the bar instead — which
+is why the region's bottom still lands on the bottom of the screen.
+
+The first implementation subtracted the inset from the margin as well. That
+put the region *over* the green bar and left 36px of empty screen at the
+bottom — a worse defect than the one it was fixing, and one the visible-chrome
+measurement could not see. The probe measures the hidden-chrome case for that
+reason.
+
+## D7 — The geometry is a module, not a line of JSX
+
+Three cases that have to agree with each other, written in three places, is
+how D6 happened. They now live in `src/lib/sing-view-region.ts` — the two
+class strings and the style object — and are unit-tested.
+
+The class strings live there rather than being built at runtime because
+Tailwind's scanner reads the source: a class assembled by a helper would not
+be generated, and the region would have no height at all.

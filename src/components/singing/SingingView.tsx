@@ -29,6 +29,11 @@ import {
   resolveSelection,
 } from '@/lib/stanza-selection'
 import { setChromeHidden } from '@/lib/chrome-hidden-store'
+import {
+  REGION_HEIGHT_CLASS,
+  REGION_HEIGHT_CLASS_MD,
+  singViewRegionStyle,
+} from '@/lib/sing-view-region'
 import { FullscreenOverlay } from '@/components/notation/FullscreenOverlay'
 import { phrasesForMeter } from '@/lib/abc-phrase-meter-map'
 import { resolveStaffInlineApproved, shouldFallbackToSplit } from '@/lib/inline-staff-gating'
@@ -1514,7 +1519,10 @@ export function SingingView({
          chrome stacked above the top bar on the precenting route. It is
          subtracted for the same reason the other two are: without it the
          region's bottom runs under the fixed bottom bar and the last line
-         of the lyrics is covered.
+         of the lyrics is covered. The geometry lives in
+         src/lib/sing-view-region.ts, because the three cases — the height,
+         the hidden-chrome height and the hidden-chrome margin — have to agree
+         with each other.
          260723-cpt: both the height calc and the hide-margin also subtract
          the reserved top space (--psalter-top-inset),
          so the layout accounts for the iOS standalone/notch safe area
@@ -1542,14 +1550,8 @@ export function SingingView({
         data-notation-region
         data-tour-target="scroll-area"
         aria-label={enableSwipe ? 'Swipe left or right for previous or next stanza group' : undefined}
-        className="overflow-hidden flex flex-col h-[calc(100dvh_-_104px_-_var(--psalter-top-inset)_-_var(--psalter-precent-inset,0px))] md:h-[calc(100dvh_-_116px_-_var(--psalter-top-inset)_-_var(--psalter-precent-inset,0px))] pb-11 md:pb-13 transition-[height,margin-top,padding-bottom] duration-200 ease-out motion-reduce:transition-none"
-        style={{
-          height: topBarHidden ? 'calc(100dvh - var(--psalter-precent-inset, 0px))' : undefined,
-          marginTop: topBarHidden
-            ? 'calc(-104px - var(--psalter-top-inset) - var(--psalter-precent-inset, 0px))'
-            : undefined,
-          paddingBottom: bottomBarHidden ? '0px' : undefined,
-        }}
+        className={`overflow-hidden flex flex-col ${REGION_HEIGHT_CLASS} ${REGION_HEIGHT_CLASS_MD} pb-11 md:pb-13 transition-[height,margin-top,padding-bottom] duration-200 ease-out motion-reduce:transition-none`}
+        style={singViewRegionStyle({ topBarHidden, bottomBarHidden })}
       >
         {/* Item 2a (260717-mwv checkpoint round 1): lyrics come from the psalm
            VERSION (lyrics/lyricsStructured), not the tune — so real Lyrics
