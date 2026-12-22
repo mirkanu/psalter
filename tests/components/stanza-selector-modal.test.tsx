@@ -75,6 +75,18 @@ describe('the Stanza Selector', () => {
     expect(screen.getByText(/Selects 4 stanzas/i)).toBeTruthy()
   })
 
+  it('offers All when a selection is in force, and the whole psalm when none is', () => {
+    renderModal()
+    // With nothing selected, the one action is to sing the whole psalm.
+    expect(screen.getByRole('button', { name: /Sing all stanzas/i })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'All stanzas' })).toBeNull()
+
+    // With a selection, the way back to the whole psalm is offered too.
+    fireEvent.click(screen.getByRole('button', { name: 'v. 1a' }))
+    expect(screen.getByRole('button', { name: 'All stanzas' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Sing 1 stanza/i })).toBeTruthy()
+  })
+
   it('offers the resolved range as a selection', () => {
     renderModal()
     fireEvent.change(screen.getByLabelText(/Verse range/i), { target: { value: '1-3' } })
@@ -101,30 +113,39 @@ describe('the Stanza Selector', () => {
     expect(screen.getByText(/not a verse range/i)).toBeTruthy()
   })
 
-  it('selects nothing when a vertical drag crosses the boxes', () => {
+  it('selects nothing when a vertical drag crosses the boxes', async () => {
     renderModal()
     const boxes = screen.getByRole('button', { name: 'v. 1a' })
-    fireEvent.pointerDown(boxes, { pointerType: 'touch', clientY: 100 })
-    fireEvent.pointerMove(boxes, { pointerType: 'touch', clientY: 260 })
-    fireEvent.pointerUp(boxes, { pointerType: 'touch', clientY: 260 })
 
-    expect(screen.getByRole('button', { name: 'v. 1a' }).getAttribute('aria-pressed')).toBe('false')
+    fireEvent.touchStart(boxes, { touches: [{ clientX: 10, clientY: 100 }] })
+    // The touch has drifted before the long press fires, so it is a scroll.
+    fireEvent.touchMove(boxes, { touches: [{ clientX: 10, clientY: 260 }] })
+    fireEvent.touchEnd(boxes, { changedTouches: [{ clientX: 10, clientY: 260 }] })
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'v. 1a' }).getAttribute('aria-pressed')).toBe('false')
+    })
   })
 
-  it('selects a run when a drag crosses the boxes', async () => {
+  it('selects a run when a long press is followed by a drag across the boxes', async () => {
     renderModal()
     const first = screen.getByRole('button', { name: 'v. 1a' })
     const third = screen.getByRole('button', { name: 'v. 3a' })
 
-    fireEvent.pointerDown(first, { pointerType: 'touch', clientY: 100 })
-    // A long press that does not drift arms the range gesture.
+    // The finger goes down on the first box and stays there: the long press
+    // arms the range gesture.
+    fireEvent.touchStart(first, { touches: [{ clientX: 10, clientY: 100 }] })
     await waitFor(() => {
       expect(screen.getByText(/Drag across the stanzas/i)).toBeTruthy()
     })
-    fireEvent.pointerMove(third, { pointerType: 'touch', clientY: 100 })
-    fireEvent.pointerUp(third, { pointerType: 'touch', clientY: 100 })
 
-    expect(screen.getByRole('button', { name: 'v. 3a' }).getAttribute('aria-pressed')).toBe('true')
+    // The finger moves to the third box.
+    fireEvent.touchMove(third, { touches: [{ clientX: 10, clientY: 300 }] })
+    fireEvent.touchEnd(third, { changedTouches: [{ clientX: 10, clientY: 300 }] })
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'v. 3a' }).getAttribute('aria-pressed')).toBe('true')
+    })
   })
 
   it('persists the skip-in-future preference', async () => {

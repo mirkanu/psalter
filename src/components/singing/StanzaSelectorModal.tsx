@@ -49,6 +49,28 @@ const LONG_PRESS_MS = 400
 /** How far a touch may drift before it is a scroll rather than a long press. */
 const DRAG_SLOP_PX = 10
 
+/**
+ * The stanza box at a point, or at an element.
+ *
+ * A touch pointer is implicitly captured by the element that received the
+ * pointerdown, so a later `pointermove` is retargeted to that element — the
+ * event's target says where the gesture began, not where the finger is now.
+ * The position is therefore the primary answer, and the element the fallback.
+ */
+function boxAtPoint(x: number, y: number): HTMLElement | null {
+  if (typeof document === 'undefined') return null
+  // `elementFromPoint` is not implemented in every environment the modal is
+  // rendered in (jsdom, for one), so its absence is not an error.
+  if (typeof document.elementFromPoint !== 'function') return null
+  const el = document.elementFromPoint(x, y)
+  return boxWithin(el)
+}
+
+function boxWithin(el: EventTarget | null): HTMLElement | null {
+  if (!el || typeof (el as HTMLElement).closest !== 'function') return null
+  return (el as HTMLElement).closest('[data-stanza-index]') as HTMLElement | null
+}
+
 export interface StanzaSelectorModalProps {
   open: boolean
   onClose: () => void
@@ -95,6 +117,11 @@ export function StanzaSelectorModal({
   // ends with a click event too, and that click must not toggle a box.
   const rangeGesture = useRef(false)
   const [rangeMode, setRangeMode] = useState(false)
+  // The box list, for the native (non-passive) touchmove listener. It is a
+  // state rather than a ref because the modal's content is rendered through a
+  // portal, and the element does not exist at the first render — the
+  // listener has to be attached when the element arrives.
+  const [boxesEl, setBoxesEl] = useState<HTMLDivElement | null>(null)
 
   useEffect(() => {
     if (open) {
@@ -146,9 +173,20 @@ export function StanzaSelectorModal({
     )
   }, [])
 
+  /**
+   * Adds a stanza to the selection. The range gesture only ever adds — a
+   * drag selects a run, it does not toggle.
+   */
+  const selectStanza = useCallback((index: number) => {
+    if (!Number.isFinite(index)) return
+    setChosen((prev) => (prev.includes(index) ? prev : [...prev, index].sort((a, b) => a - b)))
+  }, [])
+
   // The long press that arms the range gesture.
   const handlePointerDown = useCallback(
     (index: number, e: React.PointerEvent) => {
+      if (e.pointerType === 'touch') return // the touch path is separate
+
       anchorIndex.current = index
       dragStartY.current = e.clientY
       rangeArmed.current = false
@@ -165,23 +203,19 @@ export function StanzaSelectorModal({
         setChosen((prev) => (prev.includes(index) ? prev : [...prev, index].sort((a, b) => a - b)))
       }
 
-      if (e.pointerType === 'mouse') {
-        // A mouse has no scroll to compete with, but a plain click must still
-        // toggle one box — so the mouse arms the range gesture on *movement*,
-        // not on press. The click that ends a drag is swallowed by the
-        // `rangeGesture` flag.
-        mouseArm.current = arm
-        return
-      }
-
-      longPressTimer.current = setTimeout(arm, LONG_PRESS_MS)
+      // A mouse has no scroll to compete with, but a plain click must still
+      // toggle one box — so the mouse arms the range gesture on *movement*,
+      // not on press. The click that ends a drag is swallowed by the
+      // `rangeGesture` flag.
+      mouseArm.current = arm
     },
     [],
   )
 
   const handlePointerMove = useCallback((e: React.PointerEvent) => {
+    if (e.pointerType === 'touch') return // the touch path is separate
     if (longPressTimer.current) {
-      // A touch that has drifted is a scroll, not a long press.
+      // A pointer that has drifted is a scroll, not a long press.
       if (Math.abs(e.clientY - dragStartY.current) > DRAG_SLOP_PX) {
         clearTimeout(longPressTimer.current)
         longPressTimer.current = null
@@ -199,15 +233,10 @@ export function StanzaSelectorModal({
       }
     }
 
-    // Range mode: the box under the finger extends the run. The event's target
-    // is the element under the finger, and `elementFromPoint` covers the case
-    // where the pointer has been captured and the target is stale.
-    const target = (e.target as HTMLElement | null)?.closest?.('[data-stanza-index]') as HTMLElement | null
-    const under = target ?? (document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-stanza-index]') as HTMLElement | null)
+    // Range mode: the box under the pointer extends the run.
+    const under = boxAtPoint(e.clientX, e.clientY) ?? boxWithin(e.target)
     if (!under) return
-    const index = Number(under.dataset.stanzaIndex)
-    if (!Number.isFinite(index)) return
-    setChosen((prev) => (prev.includes(index) ? prev : [...prev, index].sort((a, b) => a - b)))
+    selectStanza(Number(under.dataset.stanzaIndex))
   }, [])
 
   const handlePointerUp = useCallback(() => {
@@ -217,11 +246,110 @@ export function StanzaSelectorModal({
     }
     mouseArm.current = null
     // A range gesture ends with a click event as well, and that click must
+    // not toggle the box the pointer happened to lift on.
+    rangeGesture.current = rangeArmed.current
+    rangeArmed.current = false
+    setRangeMode(false)
+  }, [])
+
+  /**
+   * The touch path.
+   *
+   * Touch is handled with touch events rather than pointer events, for two
+   * reasons that both bite on a phone:
+   *
+   *  - A touch pointer is implicitly captured by the element that received the
+   *    pointerdown, so every later `pointermove` is retargeted to the box the
+   *    finger started on. The event's target says where the gesture began,
+   *    not where the finger is now.
+   *  - A touch that moves is a scroll, and the browser cancels the pointer
+   *    stream when it takes the gesture for scrolling. The touch events keep
+   *    coming, and a `preventDefault` on them stops the scroll once the long
+   *    press has armed the range selection.
+   *
+   * The long press is what distinguishes the two gestures: a touch that stays
+   * still for 400 ms becomes a range selection, and a touch that moves first
+   * is a scroll.
+   */
+  const handleTouchStart = useCallback(
+    (e: React.TouchEvent) => {
+      const touch = e.touches[0]
+      if (!touch) return
+      dragStartY.current = touch.clientY
+      rangeArmed.current = false
+      rangeGesture.current = false
+      anchorIndex.current = null
+
+      // The anchor is the box the touch went down on. The event's target is
+      // that box — a touch's target does not change during the gesture — so
+      // it is the reliable answer here, with the position as the fallback.
+      const under = boxWithin(e.target) ?? boxAtPoint(touch.clientX, touch.clientY)
+      if (under) anchorIndex.current = Number(under.dataset.stanzaIndex)
+
+      longPressTimer.current = setTimeout(() => {
+        longPressTimer.current = null
+        rangeArmed.current = true
+        setRangeMode(true)
+        const index = anchorIndex.current
+        if (index != null && Number.isFinite(index)) selectStanza(index)
+      }, LONG_PRESS_MS)
+    },
+    [selectStanza],
+  )
+
+  const handleTouchEnd = useCallback(() => {
+    if (longPressTimer.current) {
+      clearTimeout(longPressTimer.current)
+      longPressTimer.current = null
+    }
+    // A range gesture ends with a click event as well, and that click must
     // not toggle the box the finger happened to lift on.
     rangeGesture.current = rangeArmed.current
     rangeArmed.current = false
     setRangeMode(false)
   }, [])
+
+  /**
+   * The touchmove listener, attached natively.
+   *
+   * React attaches its touch listeners passively, so `preventDefault` in an
+   * `onTouchMove` handler is ignored — and the scroll it is meant to stop
+   * would win. A native listener with `passive: false` can prevent it.
+   *
+   * The scroll is stopped only once the long press has armed the range
+   * gesture. Before that the list scrolls, as it should.
+   */
+  useEffect(() => {
+    const el = boxesEl
+    if (!el) return
+
+    const onTouchMove = (e: TouchEvent) => {
+      const touch = e.touches[0]
+      if (!touch) return
+
+      if (longPressTimer.current) {
+        // A touch that has drifted is a scroll, not a long press.
+        if (Math.abs(touch.clientY - dragStartY.current) > DRAG_SLOP_PX) {
+          clearTimeout(longPressTimer.current)
+          longPressTimer.current = null
+        }
+        return
+      }
+      if (!rangeArmed.current) return
+
+      // The range gesture has taken over: the list must not scroll.
+      if (e.cancelable) e.preventDefault()
+
+      const under = boxAtPoint(touch.clientX, touch.clientY) ?? boxWithin(e.target)
+      if (!under) return
+      selectStanza(Number(under.dataset.stanzaIndex))
+    }
+
+    el.addEventListener('touchmove', onTouchMove, { passive: false })
+    return () => {
+      el.removeEventListener('touchmove', onTouchMove)
+    }
+  }, [boxesEl, selectStanza])
 
   useEffect(() => {
     return () => {
@@ -313,10 +441,14 @@ export function StanzaSelectorModal({
           <div
             data-stanza-boxes
             className="flex flex-wrap gap-2 overflow-y-auto"
-            style={{ touchAction: 'pan-y' }}
+            style={{ touchAction: rangeMode ? 'none' : 'pan-y' }}
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerUp}
             onPointerCancel={handlePointerUp}
+            onTouchStart={handleTouchStart}
+            onTouchEnd={handleTouchEnd}
+            onTouchCancel={handleTouchEnd}
+            ref={setBoxesEl}
           >
             {labels.map((label) => {
               const isSelected = chosen.includes(label.index)
@@ -364,28 +496,33 @@ export function StanzaSelectorModal({
         </div>
 
         <div className="flex items-center justify-between gap-2">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => {
-              setChosen([])
-              onConfirm(null)
-              onClose()
-            }}
-          >
-            All stanzas
-          </Button>
+          {/* "All" is offered only when there is a selection to give up. With
+              nothing selected the whole psalm is already what will be sung,
+              and the button would say the same thing as the one beside it. */}
+          {selectedCount > 0 && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setChosen([])
+                onConfirm(null)
+                onClose()
+              }}
+            >
+              All stanzas
+            </Button>
+          )}
           <Button
             variant="default"
             size="sm"
-            disabled={selectedCount === 0}
+            className={selectedCount > 0 ? '' : 'ml-auto'}
             onClick={() => {
-              onConfirm(chosen)
+              onConfirm(selectedCount === 0 ? null : chosen)
               onClose()
             }}
           >
             {selectedCount === 0
-              ? 'Sing'
+              ? 'Sing all stanzas'
               : `Sing ${selectedCount} ${selectedCount === 1 ? 'stanza' : 'stanzas'}`}
           </Button>
         </div>
