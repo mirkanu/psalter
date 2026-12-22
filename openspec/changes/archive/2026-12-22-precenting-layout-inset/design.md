@@ -87,6 +87,13 @@ bottom — a worse defect than the one it was fixing, and one the visible-chrome
 measurement could not see. The probe measures the hidden-chrome case for that
 reason.
 
+**The chrome-hide path is disabled on mobile** — "mobile scroll-hide-UI
+disabled per user request" (`SingingView.tsx`, 2026-09-02) — so the case is
+not reachable on a phone today: scrolling does not hide the chrome, and the
+probe confirms it (`chromeHidesOnScroll: false`). The rule stands anyway: the
+path exists, the code reads as if it is live, and a rule that is wrong in an
+unreachable branch is one that bites the day the branch opens.
+
 ## D7 — The geometry is a module, not a line of JSX
 
 Three cases that have to agree with each other, written in three places, is
