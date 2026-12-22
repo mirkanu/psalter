@@ -86,6 +86,14 @@ A selection SHALL NOT be stored against a psalm. It SHALL be carried in the URL
 of the psalm page that shows it, so that a selection is shareable, survives a
 reload, and belongs to the visit rather than to the psalm.
 
+The URL MAY also carry the selection as a **verse range**, which the system
+resolves to the stanzas it covers. The verse range is an input to the
+selection, not a second kind of selection: what is in force is still a set of
+stanza indices.
+
+When both are present, the explicit stanza indices SHALL win, and choosing a
+selection in the selector SHALL replace the range rather than sit beside it.
+
 #### Scenario: A selection is carried in the URL
 
 - **WHEN** a visitor selects stanzas 2 and 5 of a psalm version
@@ -101,6 +109,23 @@ reload, and belongs to the visit rather than to the psalm.
 
 - **WHEN** a selection is made
 - **THEN** no row recording the selection for that psalm is written
+
+#### Scenario: A selection carried as a verse range
+
+- **WHEN** a psalm page's URL carries a verse range
+- **THEN** the verses that range covers are in force
+- **AND** the label names them
+
+#### Scenario: Both forms are present
+
+- **WHEN** a psalm page's URL carries a verse range and a set of stanza indices
+- **THEN** the stanza indices are in force
+
+#### Scenario: The visitor chooses for themselves
+
+- **WHEN** the visitor chooses a selection in the selector on a psalm page whose URL carries a verse range
+- **THEN** the URL carries the choice
+- **AND** the verse range is no longer in the address
 
 ### Requirement: A verse range resolves to the stanzas it covers
 

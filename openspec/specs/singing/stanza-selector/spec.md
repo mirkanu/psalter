@@ -55,6 +55,9 @@ The sing view's top bar label that names the current selection SHALL open the
 Stanza Selector when the visitor taps it, carrying the selection currently in
 force so that the visitor can change it.
 
+The selection in force may have been carried as a verse range; the selector
+SHALL show the stanzas that range resolves to as the current selection.
+
 #### Scenario: Reopening the selector from the top bar
 
 - **WHEN** a visitor taps the top bar's selection label
@@ -66,6 +69,11 @@ force so that the visitor can change it.
 - **WHEN** a visitor changes the selection in the Stanza Selector opened from the top bar
 - **THEN** the psalm is shown with the new selection
 - **AND** the label names the new selection
+
+#### Scenario: The selection was carried as a verse range
+
+- **WHEN** the psalm page's URL carries a verse range and the visitor opens the selector from the top bar
+- **THEN** the stanzas that range covers are shown as the current selection
 
 ### Requirement: The Stanza Selector offers a typed verse range
 
