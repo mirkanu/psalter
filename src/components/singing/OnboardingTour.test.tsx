@@ -370,7 +370,7 @@ describe('OnboardingTour (Phase 20-01, D-15/D-16; Phase 21 D-02 drops firstVisit
       await new Promise((r) => setTimeout(r, 100))
     })
     expect(
-      screen.getByText(/Tap to specify the stanzas you want to sing/),
+      screen.getByText(/Tap to specify the verses you want to sing/),
     ).toBeTruthy()
     // And the flag step comes after that.
     fireEvent.click(screen.getByRole('button', { name: /Next →/ }))
@@ -440,7 +440,7 @@ describe('OnboardingTour (Phase 20-01, D-15/D-16; Phase 21 D-02 drops firstVisit
       await new Promise((r) => setTimeout(r, 100))
     })
     expect(
-      screen.getByText(/Tap to specify the stanzas you want to sing/),
+      screen.getByText(/Tap to specify the verses you want to sing/),
     ).toBeTruthy()
     // The tune steps follow it — the tune-fit flag, then the tune name.
     fireEvent.click(screen.getByRole('button', { name: /Next →/ }))
@@ -470,7 +470,7 @@ describe('OnboardingTour (Phase 20-01, D-15/D-16; Phase 21 D-02 drops firstVisit
     const marker = document.querySelector('[data-tour-stanza-step]')
     expect(marker).not.toBeNull()
     expect(
-      screen.getByText(/Tap to specify the stanzas you want to sing/),
+      screen.getByText(/Tap to specify the verses you want to sing/),
     ).toBeTruthy()
     // A one-off step: no step counter, no "Skip tour".
     expect(screen.queryByRole('button', { name: /Skip tour/ })).toBeNull()

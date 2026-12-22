@@ -44,7 +44,7 @@ async function touch(type, points) {
 }
 
 const boxCentre = async (index) => {
-  const box = page.locator(`[data-stanza-index="${index}"]`);
+  const box = page.locator(`[data-verse-index="${index}"]`);
   const b = await box.boundingBox();
   if (!b) throw new Error(`no box for stanza ${index}`);
   return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
@@ -52,9 +52,9 @@ const boxCentre = async (index) => {
 
 const selected = () =>
   page.evaluate(() =>
-    Array.from(document.querySelectorAll("[data-stanza-index]"))
+    Array.from(document.querySelectorAll("[data-verse-index]"))
       .filter((el) => el.getAttribute("aria-pressed") === "true")
-      .map((el) => el.getAttribute("data-stanza-index")),
+      .map((el) => el.getAttribute("data-verse-index")),
   );
 
 const report = { url };
@@ -65,8 +65,8 @@ await page.locator("[data-psalm-box]").first().click();
 await page.waitForTimeout(1500);
 
 const labels = await page.evaluate(() =>
-  Array.from(document.querySelectorAll("[data-stanza-index]")).map((el) => ({
-    index: el.getAttribute("data-stanza-index"),
+  Array.from(document.querySelectorAll("[data-verse-index]")).map((el) => ({
+    index: el.getAttribute("data-verse-index"),
     label: el.textContent,
   })),
 );

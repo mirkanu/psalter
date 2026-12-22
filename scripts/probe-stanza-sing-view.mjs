@@ -56,7 +56,7 @@ report.stillOnPsalm1 = /\/psalms\/1$/.test(page.url()) || /\/psalms\/1\?/.test(p
 await page.screenshot({ path: `${shots}/picker-opens-selector.png` });
 
 // 2. Choosing stanzas opens the psalm with them.
-const boxes = page.locator("[data-stanza-index]");
+const boxes = page.locator("[data-verse-index]");
 if ((await boxes.count()) > 0) {
   await boxes.nth(0).click();
   await page.waitForTimeout(200);

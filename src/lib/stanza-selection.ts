@@ -69,6 +69,19 @@ export type VerseRangeParse =
   | { ok: true; start: number; end: number }
   | { ok: false; reason: 'not-a-range' | 'no-such-verses' }
 
+/** One range of verses: `start` to `end`, inclusive. */
+export interface VerseRange {
+  start: number
+  end: number
+}
+
+/**
+ * A parsed list of Bible-verse ranges, or the reason it could not be parsed.
+ */
+export type VerseRangesParse =
+  | { ok: true; ranges: VerseRange[] }
+  | { ok: false; reason: 'not-a-range' | 'no-such-verses' }
+
 const RANGE_RE = /^\s*(\d+)\s*[-–—]\s*(\d+)\s*$/
 
 /**
@@ -101,6 +114,35 @@ export function parseVerseRange(input: string | null | undefined): VerseRangePar
 }
 
 /**
+ * Parses a typed list of Bible-verse ranges.
+ *
+ * A list is ranges separated by commas: `1-3, 5` is verses 1 to 3 and verse 5.
+ * Each part is a range in its own right — two numbers separated by a dash, or
+ * a single number. An empty part, or a part that is not a range, makes the
+ * whole list not a range.
+ *
+ * The comma is there because the field's keypad is a numeric one, and a
+ * numeric keypad has no dash either — so the field offers both characters as
+ * buttons of its own, and a list is the other thing a comma can mean.
+ */
+export function parseVerseRanges(input: string | null | undefined): VerseRangesParse {
+  const trimmed = (input ?? '').trim()
+  if (!trimmed) return { ok: false, reason: 'not-a-range' }
+
+  const parts = trimmed.split(',').map((p) => p.trim())
+  if (parts.some((p) => p === '')) return { ok: false, reason: 'not-a-range' }
+
+  const ranges: VerseRange[] = []
+  for (const part of parts) {
+    const parsed = parseVerseRange(part)
+    if (!parsed.ok) return { ok: false, reason: 'not-a-range' }
+    ranges.push({ start: parsed.start, end: parsed.end })
+  }
+
+  return { ok: true, ranges }
+}
+
+/**
  * The Bible verses a psalm version carries, across all of its stanzas.
  */
 export function versesInLabels(labels: StanzaLabel[]): number[] {
@@ -117,20 +159,29 @@ export function versesInLabels(labels: StanzaLabel[]): number[] {
  * A stanza is selected when it carries any verse in the range. A range that
  * names no verse in the psalm resolves to nothing — never to everything, and
  * never silently to nothing without saying so.
+ *
+ * A list of ranges (`1-3, 5`) resolves to the union of what each range
+ * covers.
  */
 export function resolveVerseRangeToStanzas(
   range: string | null | undefined,
   labels: StanzaLabel[],
 ): { ok: true; stanzas: number[]; verses: number[] } | { ok: false; reason: 'not-a-range' | 'no-such-verses' } {
-  const parsed = parseVerseRange(range)
+  const parsed = parseVerseRanges(range)
   if (!parsed.ok) return { ok: false, reason: parsed.reason }
 
   const available = versesInLabels(labels)
-  const inRange = available.filter((v) => v >= parsed.start && v <= parsed.end)
+  const inRange = available.filter((v) =>
+    parsed.ranges.some((r) => v >= r.start && v <= r.end),
+  )
   if (inRange.length === 0) return { ok: false, reason: 'no-such-verses' }
 
   const stanzas = labels
-    .filter((label) => label.spans.some((span) => span.verse >= parsed.start && span.verse <= parsed.end))
+    .filter((label) =>
+      label.spans.some((span) =>
+        parsed.ranges.some((r) => span.verse >= r.start && span.verse <= r.end),
+      ),
+    )
     .map((label) => label.index)
 
   return { ok: true, stanzas, verses: inRange }

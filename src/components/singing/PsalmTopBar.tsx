@@ -201,7 +201,7 @@ export function PsalmTopBar({
               <button
                 type="button"
                 onClick={onOpenStanzaSelector}
-                aria-label={`Select stanzas to sing — currently ${stanzaSelectionLabel}`}
+                aria-label={`Select verses to sing — currently ${stanzaSelectionLabel}`}
                 data-tour-target="stanza-selection"
                 className="text-xs text-muted-foreground whitespace-nowrap shrink-0 hover:text-foreground transition-colors"
               >

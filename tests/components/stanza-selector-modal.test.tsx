@@ -1,15 +1,19 @@
 // @vitest-environment jsdom
-// The Stanza Selector.
+// The verse selector.
 //
-// Four behaviour contracts:
-//   1. It names the psalm it is choosing stanzas for, and each box is
-//      labelled with the verse range that stanza carries.
+// Behaviour contracts:
+//   1. It names the psalm it is choosing verses for, and each box is
+//      labelled with the verse range it carries — without a `v.` prefix,
+//      because the heading above the grid already says "Verses".
 //   2. The typed verse range shows which stanzas it resolves to, and says so
 //      when the range names no verse in the psalm or is not a range at all.
-//   3. A vertical drag over the box list selects nothing — the list still
-//      scrolls.
+//      A list of ranges — "1-3, 5" — is understood, and the dash and the
+//      comma are offered as buttons because a numeric keypad has neither.
+//   3. A swipe selects the whole run between the first box and the last one
+//      swiped; a plain vertical swipe selects nothing.
 //   4. The skip-in-future preference persists, and can be undone from the
 //      selector.
+//   5. The grid shows placeholder boxes while the verses are loading.
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import React from 'react'
 import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react'
@@ -56,35 +60,36 @@ afterEach(() => {
   cleanup()
 })
 
-describe('the Stanza Selector', () => {
-  it('names the psalm it is choosing stanzas for', () => {
+describe('the verse selector', () => {
+  it('names the psalm it is choosing verses for', () => {
     renderModal()
-    expect(screen.getByText(/Select Stanzas for Psalm 1/i)).toBeTruthy()
+    expect(screen.getByText(/Select verses for Psalm 1/i)).toBeTruthy()
   })
 
-  it('labels every box with the verse range that stanza carries', () => {
+  it('labels every box with the verse range it carries, without a prefix', () => {
     renderModal()
-    for (const label of labels) {
-      expect(screen.getByRole('button', { name: label.label })).toBeTruthy()
+    // Psalm 1's six stanzas: v. 1a, vv. 1b-2, v. 3a, vv. 3b-4, v. 5, v. 6.
+    for (const range of ['1a', '1b-2', '3a', '3b-4', '5', '6']) {
+      expect(screen.getByRole('button', { name: range })).toBeTruthy()
     }
+    expect(screen.queryByRole('button', { name: 'v. 1a' })).toBeNull()
+  })
+
+  it('calls the grid "Verses"', () => {
+    renderModal()
+    expect(screen.getByText('Verses')).toBeTruthy()
+    expect(screen.queryByText('Stanzas')).toBeNull()
+  })
+
+  it('always explains the hold-and-swipe gesture', () => {
+    renderModal()
+    expect(screen.getByText(/Hold and swipe to select a range/i)).toBeTruthy()
   })
 
   it('shows which stanzas a typed range resolves to', () => {
     renderModal()
     fireEvent.change(screen.getByLabelText(/Verse range/i), { target: { value: '1-3' } })
-    expect(screen.getByText(/Selects 4 stanzas/i)).toBeTruthy()
-  })
-
-  it('offers All when a selection is in force, and the whole psalm when none is', () => {
-    renderModal()
-    // With nothing selected, the one action is to sing the whole psalm.
-    expect(screen.getByRole('button', { name: /Sing all stanzas/i })).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'All stanzas' })).toBeNull()
-
-    // With a selection, the way back to the whole psalm is offered too.
-    fireEvent.click(screen.getByRole('button', { name: 'v. 1a' }))
-    expect(screen.getByRole('button', { name: 'All stanzas' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: /Sing 1 stanza/i })).toBeTruthy()
+    expect(screen.getByText(/Selects 4 verses/i)).toBeTruthy()
   })
 
   it('offers the resolved range as a selection', () => {
@@ -93,12 +98,28 @@ describe('the Stanza Selector', () => {
 
     // The stanzas the range covers are marked, and the visitor can choose
     // them.
-    expect(screen.getByRole('button', { name: 'v. 1a' }).getAttribute('data-stanza-resolved')).toBe('')
-    expect(screen.getByRole('button', { name: 'v. 6' }).getAttribute('data-stanza-resolved')).toBeNull()
+    expect(screen.getByRole('button', { name: '1a' }).getAttribute('data-verse-resolved')).toBe('')
+    expect(screen.getByRole('button', { name: '6' }).getAttribute('data-verse-resolved')).toBeNull()
 
-    fireEvent.click(screen.getByRole('button', { name: /Choose these stanzas/i }))
-    expect(screen.getByRole('button', { name: 'v. 1a' }).getAttribute('aria-pressed')).toBe('true')
-    expect(screen.getByRole('button', { name: 'v. 6' }).getAttribute('aria-pressed')).toBe('false')
+    fireEvent.click(screen.getByRole('button', { name: /Choose these verses/i }))
+    expect(screen.getByRole('button', { name: '1a' }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByRole('button', { name: '6' }).getAttribute('aria-pressed')).toBe('false')
+  })
+
+  it('understands a list of ranges', () => {
+    renderModal()
+    fireEvent.change(screen.getByLabelText(/Verse range/i), { target: { value: '1,5' } })
+    // Verse 1 is carried by stanzas 1 and 2, verse 5 by stanza 5.
+    expect(screen.getByText(/Selects 3 verses/i)).toBeTruthy()
+  })
+
+  it('offers the dash and the comma, which a numeric keypad has neither of', () => {
+    renderModal()
+    const field = screen.getByLabelText(/Verse range/i) as HTMLInputElement
+
+    fireEvent.click(screen.getByRole('button', { name: /Insert a dash/i }))
+    fireEvent.click(screen.getByRole('button', { name: /Insert a comma/i }))
+    expect(field.value).toBe('-,')
   })
 
   it('says so when a range names no verse in the psalm', () => {
@@ -113,39 +134,46 @@ describe('the Stanza Selector', () => {
     expect(screen.getByText(/not a verse range/i)).toBeTruthy()
   })
 
-  it('selects nothing when a vertical drag crosses the boxes', async () => {
+  it('selects nothing when a vertical swipe crosses the boxes', async () => {
     renderModal()
-    const boxes = screen.getByRole('button', { name: 'v. 1a' })
-
+    const boxes = screen.getByRole('button', { name: '1a' })
     fireEvent.touchStart(boxes, { touches: [{ clientX: 10, clientY: 100 }] })
     // The touch has drifted before the long press fires, so it is a scroll.
     fireEvent.touchMove(boxes, { touches: [{ clientX: 10, clientY: 260 }] })
     fireEvent.touchEnd(boxes, { changedTouches: [{ clientX: 10, clientY: 260 }] })
 
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: 'v. 1a' }).getAttribute('aria-pressed')).toBe('false')
+      expect(screen.getByRole('button', { name: '1a' }).getAttribute('aria-pressed')).toBe('false')
     })
   })
 
-  it('selects a run when a long press is followed by a drag across the boxes', async () => {
+  it('selects the whole run between the first box and the last one swiped', async () => {
     renderModal()
-    const first = screen.getByRole('button', { name: 'v. 1a' })
-    const third = screen.getByRole('button', { name: 'v. 3a' })
+    const first = screen.getByRole('button', { name: '1a' })
+    const third = screen.getByRole('button', { name: '3a' })
 
     // The finger goes down on the first box and stays there: the long press
     // arms the range gesture.
     fireEvent.touchStart(first, { touches: [{ clientX: 10, clientY: 100 }] })
     await waitFor(() => {
-      expect(screen.getByText(/Drag across the stanzas/i)).toBeTruthy()
+      expect(screen.getByRole('button', { name: '1a' }).getAttribute('aria-pressed')).toBe('true')
     })
 
-    // The finger moves to the third box.
+    // The finger moves to the third box. The box between them is selected
+    // too — a swipe means the whole run.
     fireEvent.touchMove(third, { touches: [{ clientX: 10, clientY: 300 }] })
     fireEvent.touchEnd(third, { changedTouches: [{ clientX: 10, clientY: 300 }] })
 
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: 'v. 3a' }).getAttribute('aria-pressed')).toBe('true')
+      expect(screen.getByRole('button', { name: '1b-2' }).getAttribute('aria-pressed')).toBe('true')
+      expect(screen.getByRole('button', { name: '3a' }).getAttribute('aria-pressed')).toBe('true')
     })
+  })
+
+  it('shows placeholder boxes while the verses are loading', () => {
+    renderModal({ loading: true })
+    expect(document.querySelectorAll('[data-verse-skeleton]').length).toBeGreaterThan(0)
+    expect(screen.queryByRole('button', { name: '1a' })).toBeNull()
   })
 
   it('persists the skip-in-future preference', async () => {

@@ -198,6 +198,9 @@ psalter's.** This section records the behaviour and the three rules that govern 
   8.6.8.6) — see `scottish-psalter-structure.md` §3. A Bible-verse range is an *input* to
   the choice, not the choice itself: typing a range selects the whole of every stanza the
   range touches, because a verse that runs past a stanza boundary cannot be sung in half.
+- **The visitor chooses verses.** The interface says "verses" throughout — the selector's
+  title, the grid's heading, the boxes — because a verse is what a visitor knows and a
+  stanza is the model's word (see `scottish-psalter-structure.md` §3c).
 - **The choice is carried in the URL**, as `?stanzas=2,5` — the indices of the selected
   stanzas within the psalm version. It is not stored against the psalm, and it is not stored
   against the visitor. It survives a reload and can be shared; it does not follow the visitor
@@ -207,10 +210,10 @@ psalter's.** This section records the behaviour and the three rules that govern 
   selected. It is there on every psalm page, so the way back into the selector is always in
   the same place, and tapping it reopens the selector with the current choice shown.
 
-**Three ways in.** The Stanza Selector opens from the psalm listing (tapping a psalm number),
+**Three ways in.** The verse selector opens from the psalm listing (tapping a psalm number),
 from the sing view's own psalm picker, and from the top bar's label. In the first two the
 selector stands *between* the tap and the psalm: the psalm is not opened until the visitor
-chooses. The visitor can also choose never to see it again — the "skip the stanza selector
+chooses. The visitor can also choose never to see it again — the "skip the verse selector
 when opening a psalm" checkbox is a device-level preference in `localStorage`, not a setting
 on the psalm.
 
@@ -232,8 +235,18 @@ behaviour is, what it costs, and what would reopen the question.
 **What iOS Safari actually does.** It collapses the bottom URL bar when the **document**
 scrolls. It does not collapse it when content scrolls inside a fixed-height region. The sing
 view is the second kind of page: an app-like surface whose region is
-`h-[calc(100dvh - 104px - var(--psalter-top-inset) - var(--psalter-top-gap))]` with `overflow-hidden`
-(`src/components/singing/SingingView.tsx`), with the notation scrolling inside it.
+`h-[calc(100dvh - 104px - var(--psalter-top-inset) - var(--psalter-precent-inset, 0px))]`
+with `overflow-hidden` (`src/components/singing/SingingView.tsx`), with the notation scrolling
+inside it.
+
+**The precenting bar is chrome too (2026-12-22).** The precenting route stacks a green bar
+above the sing view's top bar, and the region's height has to subtract it — it is chrome
+stacked above the region, exactly as the site header and the top bar are. It is carried as
+`--psalter-precent-inset`, which the precenting page sets and every other page leaves at
+zero. Without it, the region's bottom ran 36 px past the viewport, under the fixed bottom
+bar: the last line of the lyrics was covered, and the document itself became scrollable by
+36 px — which is the thing this section says must not happen. The measurement is
+re-runnable with `node scripts/probe-precenting-layout.mjs`.
 
 **Measured**, on the preview at 390×844, with `node scripts/measure-document-scroll.mjs`:
 

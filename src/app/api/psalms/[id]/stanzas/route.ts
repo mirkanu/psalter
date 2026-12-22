@@ -86,6 +86,8 @@ export async function GET(
       stanzas: labels.map((l) => ({
         index: l.index,
         label: l.label,
+        // The bare verse range the selector's boxes show: `1a`, `1b-2`.
+        verseRange: l.verseRange,
         // The spans are what the selector's verse-range field resolves
         // against: a stanza carries the verses it holds, and the lettered
         // part of a verse that runs past the stanza boundary.

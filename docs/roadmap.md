@@ -296,7 +296,43 @@ of each other; **#192 first**, because it is the larger user-visible win.
    to a visitor; the query behind them stays, because the report reads it. The
    admin menu those three pages need is issue **#278**.*
 
-### Workstream 6 — Larger work, later
+### Workstream 6 — The verse selector
+
+*Planned as three OpenSpec changes: one delivered, two in flight.*
+
+**#284** — a visitor cannot choose which stanzas of a psalm to sing. The site's
+only verse-selection surface was the precenting set's free-text `verse_range`,
+which is display-only. Change:
+`openspec/changes/archive/2026-12-22-stanza-selector/` — **delivered and
+archived** (2026-12-22). The selection is a set of stanza indices carried in
+`?stanzas=2,5`, the labels are derived and never stored, and the notation
+renderer is untouched: the filter happens upstream of it.
+
+Two changes followed, both planned on 2026-12-22 from what the operator found
+while using it:
+
+1. **#289** — in precenting mode the bottom line of the lyrics is covered by
+   the bottom bar. The sing view's region is a fixed height that subtracts the
+   chrome stacked above it — the site header and the top bar — and the precenting
+   route stacks a third piece of chrome above that: the green precenting bar,
+   36 px, whose height was never subtracted. The region's bottom ran 36 px past
+   the viewport, and the document became scrollable by the same 36 px, which
+   breaks the sing view's own rule that its document does not scroll
+   (`docs/research/visitor-workflows.md` §5). Change:
+   `openspec/changes/precenting-layout-inset/` — the bar's height carried as
+   `--psalter-precent-inset`, subtracted by the region's arithmetic and by the
+   route's loading skeleton.
+2. **#290** — the verse selector's own seven: the interface says "stanza" where
+   the visitor knows verses, the verse-range field cannot be typed on a numeric
+   keypad, a psalm with many stanzas does not lay out, the drag gesture is
+   undiscoverable, a swipe selects only the boxes the finger crossed, and the
+   grid takes half a second to appear empty. Change:
+   `openspec/changes/verse-selector-polish/`.
+
+The two are independent: the layout fix is in the sing view's geometry, the
+polish is in the modal's copy and gestures, and neither needs the other.
+
+### Workstream 7 — Larger work, later
 
 - **#22** — expand admin inline-edit to cover all tune and psalm metadata.
 - **#20** — full audit of syllable-to-note alignment across approved tunes,

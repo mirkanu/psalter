@@ -82,6 +82,7 @@ export function useStanzaSelectorLauncher(options: {
         stanzas?: Array<{
           index: number
           label: string
+          verseRange?: string
           spans?: Array<{ verse: number; part: string | null }>
           firstVerse: number
           lastVerse: number
@@ -91,6 +92,7 @@ export function useStanzaSelectorLauncher(options: {
           (data.stanzas ?? []).map((s) => ({
             index: s.index,
             label: s.label,
+            verseRange: s.verseRange ?? s.label.replace(/^v{1,2}\.?\s*/, ''),
             spans: s.spans ?? [],
             firstVerse: s.firstVerse,
             lastVerse: s.lastVerse,

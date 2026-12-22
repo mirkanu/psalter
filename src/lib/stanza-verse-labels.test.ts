@@ -10,18 +10,22 @@ function stanza(index: number, lines: Array<[number | null, string]>): Structure
   }
 }
 
+/**
+ * Psalm 1, the live row (psalm_versions.id 149, CM). The verse refs sit on
+ * lines 1, 3, 1, 2, 1, 2 of the six stanzas.
+ */
+const psalmOneLyrics = (): StructuredLyrics => [
+  stanza(0, [[1, 'That man hath perfect blessedness,'], [null, 'who walketh not astray'], [null, 'In counsel of ungodly men,'], [null, "nor stands in sinners' way,"]]),
+  stanza(1, [[null, "Nor sitteth in the scorner's chair:"], [null, 'But placeth his delight'], [2, 'Upon God\u2019s law, and meditates'], [null, 'on his law day and night.']]),
+  stanza(2, [[3, 'He shall be like a tree that grows'], [null, 'near planted by a river,'], [null, 'Which in his season yields his fruit,'], [null, 'and his leaf fadeth never:']]),
+  stanza(3, [[null, 'And all he doth shall prosper well'], [null, 'The wicked are not so;'], [4, 'But like they are unto the chaff,'], [null, 'which wind drives to and fro.']]),
+  stanza(4, [[5, 'In judgment therefore shall not stand'], [null, 'such as ungodly are;'], [null, "Nor in th' assembly of the just"], [null, 'shall wicked men appear.']]),
+  stanza(5, [[6, 'For why? the way of godly men'], [null, 'unto the Lord is known:'], [null, 'Whereas the way of wicked men'], [null, 'shall quite be overthrown.']]),
+]
+
 describe('deriveStanzaLabels', () => {
   it('labels Psalm 1: six stanzas, verses split into lettered parts', () => {
-    // The live row (psalm_versions.id 149, CM). Verse refs sit on lines
-    // 1, 3, 1, 2, 1, 2 of the six stanzas.
-    const lyrics: StructuredLyrics = [
-      stanza(0, [[1, 'That man hath perfect blessedness,'], [null, 'who walketh not astray'], [null, 'In counsel of ungodly men,'], [null, "nor stands in sinners' way,"]]),
-      stanza(1, [[null, "Nor sitteth in the scorner's chair:"], [null, 'But placeth his delight'], [2, 'Upon God\u2019s law, and meditates'], [null, 'on his law day and night.']]),
-      stanza(2, [[3, 'He shall be like a tree that grows'], [null, 'near planted by a river,'], [null, 'Which in his season yields his fruit,'], [null, 'and his leaf fadeth never:']]),
-      stanza(3, [[null, 'And all he doth shall prosper well'], [null, 'The wicked are not so;'], [4, 'But like they are unto the chaff,'], [null, 'which wind drives to and fro.']]),
-      stanza(4, [[5, 'In judgment therefore shall not stand'], [null, 'such as ungodly are;'], [null, "Nor in th' assembly of the just"], [null, 'shall wicked men appear.']]),
-      stanza(5, [[6, 'For why? the way of godly men'], [null, 'unto the Lord is known:'], [null, 'Whereas the way of wicked men'], [null, 'shall quite be overthrown.']]),
-    ]
+    const lyrics = psalmOneLyrics()
 
     const labels = deriveStanzaLabels(lyrics)
     expect(labels.map((l) => l.label)).toEqual([
@@ -33,6 +37,20 @@ describe('deriveStanzaLabels', () => {
       'v. 6',
     ])
     expect(labels.map((l) => l.index)).toEqual([1, 2, 3, 4, 5, 6])
+  })
+
+  it('also carries the bare verse range, without the prefix', () => {
+    // The selector's boxes show this: the heading above the grid already
+    // says "Verses", so the prefix would be noise there.
+    const labels = deriveStanzaLabels(psalmOneLyrics())
+    expect(labels.map((l) => l.verseRange)).toEqual([
+      '1a',
+      '1b-2',
+      '3a',
+      '3b-4',
+      '5',
+      '6',
+    ])
   })
 
   it('labels a stanza that carries two whole verses', () => {

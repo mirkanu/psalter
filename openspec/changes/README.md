@@ -8,9 +8,29 @@ readable without inferring it.
 Each workstream in the roadmap gets its own change here. A change names the tracker
 items it covers, and its tasks carry those identifiers.
 
-**No change is in flight.** The last one — `tune-fit-feedback-and-usage` — was
-implemented, previewed, verified and archived on 2026-12-22. The next batch is yet
-to be planned.
+**Two changes are in flight**, both planned on 2026-12-22 from what the operator
+found while using the verse selector that shipped that morning.
+
+## Workstream 6 — The verse selector
+
+| Change | Covers | Depends on |
+|---|---|---|
+| [`precenting-layout-inset`](precenting-layout-inset/) | #289 — in precenting mode the bottom line of the lyrics is covered by the bottom bar, because the sing view's fixed-height region does not subtract the precenting bar's 36 px | nothing |
+| [`verse-selector-polish`](verse-selector-polish/) | #290 — the verse selector's own seven: the interface says "stanza" where the visitor knows verses, the range field cannot be typed on a numeric keypad, a psalm with many stanzas does not lay out, the drag gesture is undiscoverable, a swipe selects only the boxes the finger crossed, and the grid takes half a second to appear empty | nothing |
+
+**The map.** The two are independent: the layout fix is in the sing view's
+geometry, the polish is in the modal's copy and gestures, and neither change
+needs the other. They are two changes because they are two outcomes — *the
+precenting route's lyrics are not covered* and *the selector works on a
+phone* — and each could be reviewed, verified and reverted on its own.
+
+**The order of preference.** `precenting-layout-inset` first. It is a smaller
+change, it is a defect rather than an enhancement, and it is the one the
+operator met while precenting.
+
+The change before them — `stanza-selector`, the feature itself — is delivered
+and archived at
+`archive/2026-12-22-stanza-selector/`.
 
 ## Workstream 5 — Recordings
 
