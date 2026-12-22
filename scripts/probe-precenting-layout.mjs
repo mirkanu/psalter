@@ -2,15 +2,18 @@
 //
 //   node scripts/probe-precenting-layout.mjs <url>
 //
-// The precenting mode adds a green bar above the sing view's top bar. The
-// sing view's region is a fixed height that subtracts the site header and
-// the top bar — but not the precenting bar — so the region is that much
-// taller than the space it has, and its bottom runs under the fixed bottom
-// bar.
+// The precenting mode adds a green bar above the sing view's chrome. The sing
+// view's region is a fixed height that subtracts the site header and the top
+// bar — but not the precenting bar — so the region is that much taller than
+// the space it has, and its bottom runs under the fixed bottom bar.
 //
-// This probe measures the geometry directly: where the lyrics end, where the
+// This probe measures the geometry directly: where the region ends, where the
 // bottom bar begins, and how the two move when a bar the height of the
-// precenting bar is inserted above the sing view.
+// precenting bar is inserted above the sing view's chrome.
+//
+// It measures twice: with the chrome showing, and with the chrome hidden —
+// the sing view grows into the space the header and the top bar left, and the
+// precenting bar is still on screen, so the region has to start below it.
 
 import { chromium } from "/home/gsd/infra/node_modules/playwright/index.mjs";
 
@@ -45,7 +48,11 @@ const measure = () =>
     const rect = (el) => {
       if (!el) return null;
       const r = el.getBoundingClientRect();
-      return { top: Math.round(r.top), bottom: Math.round(r.bottom), height: Math.round(r.height) }
+      return {
+        top: Math.round(r.top),
+        bottom: Math.round(r.bottom),
+        height: Math.round(r.height),
+      };
     };
     return {
       viewport: window.innerHeight,
@@ -65,20 +72,36 @@ await page.waitForTimeout(2500);
 report.withoutPrecentingBar = await measure();
 await page.screenshot({ path: "/tmp/stanza-shots/precenting-before.png" });
 
-// Now simulate the precenting bar: the same 36px strip, and the same
-// `--psalter-precent-inset` the precenting page carries.
+// Now simulate the precenting bar: the same 36px strip, in the same place —
+// above the sing view's chrome — and the same `--psalter-precent-inset` the
+// precenting page carries.
 await page.evaluate(() => {
+  const header = document.querySelector("[data-scroll-hidden]");
   const main = document.querySelector("main[data-notation-region]");
   const bar = document.createElement("div");
   bar.id = "probe-precenting-bar";
   bar.style.height = "36px";
   bar.style.background = "rgb(220 252 231)";
-  main?.parentElement?.insertBefore(bar, main);
+  (header ?? main)?.parentElement?.insertBefore(bar, header ?? main);
+  // The property is set on the wrapper the precenting page renders, which
+  // carries both the bar and the sing view — so the region inherits it.
   main?.parentElement?.style.setProperty("--psalter-precent-inset", "36px");
 });
 await page.waitForTimeout(800);
 report.withPrecentingBar = await measure();
 await page.screenshot({ path: "/tmp/stanza-shots/precenting-after.png" });
+
+// With the chrome hidden: the region grows into the space the header and the
+// top bar left, and the precenting bar is still on screen.
+await page.evaluate(() => {
+  const scroller = document.querySelector(
+    "main[data-notation-region] .overflow-y-auto",
+  );
+  if (scroller) scroller.scrollTop = scroller.scrollHeight;
+});
+await page.waitForTimeout(1200);
+report.withPrecentingBarAndChromeHidden = await measure();
+await page.screenshot({ path: "/tmp/stanza-shots/precenting-chrome-hidden.png" });
 
 await browser.close();
 console.log(JSON.stringify(report, null, 2));
