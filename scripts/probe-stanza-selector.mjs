@@ -110,7 +110,7 @@ for (const { name, width, height } of widths) {
   await page.waitForTimeout(1200);
   await page.locator("[data-psalm-box]").first().click();
   await page.waitForTimeout(1500);
-  await page.getByRole("button", { name: /All stanzas/ }).click();
+  await page.getByRole("button", { name: /Sing all stanzas/ }).click();
   await page.waitForTimeout(2500);
   entry.urlAfterAll = page.url();
   entry.labelAfterAll = await page

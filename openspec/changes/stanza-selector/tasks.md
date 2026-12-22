@@ -34,6 +34,37 @@
 
 ## 6. Verification on the preview
 
-- [ ] 6.1 Run the full test suite and the type check, and confirm the failures are the same failures `master` reports. Verify by running `npm test` and `node scripts/repro-typecheck.mjs` and comparing against `master`.
-- [ ] 6.2 Deploy to the preview and check the sing view, the selector and the listing at 390, 768 and 1440 px, including the drag gesture on a touch device. Verify with screenshots at all three widths and a driven touch gesture.
-- [ ] 6.3 Open a pull request against `master` describing what changed, what was measured and what was verified, and close the branch once the pull request lands.
+- [x] 6.1 Run the full test suite and the type check, and confirm the failures are the same failures `master` reports. Verify by running `npm test` and `node scripts/repro-typecheck.mjs` and comparing against `master`.
+- [x] 6.2 Deploy to the preview and check the sing view, the selector and the listing at 390, 768 and 1440 px, including the drag gesture on a touch device. Verify with screenshots at all three widths and a driven touch gesture.
+- [x] 6.3 Open a pull request against `master` describing what changed, what was measured and what was verified, and close the branch once the pull request lands.
+
+## 7. The outcome
+
+The change is merged (`master` at `9aeb555d`). The pull requests are #285 (the
+change) and #286 (the drag gesture on a touch screen, which the preview caught
+and the unit tests could not).
+
+**What was verified, and where.**
+
+| Claim | Evidence |
+|---|---|
+| Every stanza of every psalm version is labelled | `npm run check:stanza-labels` — 182 versions, 0 failures |
+| The sing view shows only the selected stanzas | `tests/components/stanza-selection.test.tsx`; the preview probe reports two stanzas of Psalm 1's six rendered for `?stanzas=2,5` |
+| The top bar's label reads `all vv.` with no selection | the same component test; the preview probe reports `all vv.` |
+| The precenting set's verse range selects stanzas | the same component test |
+| The selector opens from the listing, before the psalm | `src/components/PsalmListingGrid.stanza-selector.test.tsx`; the preview probe reports the selector's title and that the psalm had not been opened |
+| The selector's verse-range field resolves and offers its selection | `tests/components/stanza-selector-modal.test.tsx`; `scripts/probe-stanza-range.mjs` reports `Selects 4 stanzas: v. 1a, vv. 1b-2, v. 3a, vv. 3b-4` for `1-3` |
+| A range that names no verse, and text that is not a range, are reported | the same component test and probe |
+| The drag selects a run; a plain vertical drag does not | `scripts/probe-stanza-drag.mjs`, driving real touch events through CDP: the long-press drag selected stanzas 1, 2 and 3; the plain vertical drag selected none |
+| The counter reads `Page x/y` | `tests/components/page-counter.test.tsx`; the preview probe reports `Page 1 / 2` |
+| The skip preference persists and opens the psalm directly | `tests/components/stanza-selector-modal.test.tsx`; `scripts/probe-stanza-skip.mjs` |
+| The sing view's psalm picker opens the selector | `scripts/probe-stanza-sing-view.mjs` — `Select Stanzas for Psalm 2`, with Psalm 1 still open |
+| The test suite and the type check are no worse than `master` | the failure sets were diffed against `master` and are identical |
+
+**Screenshots** are in `/tmp/stanza-shots/` — the selector at 390, 768 and
+1440 px, the drag gesture, the range interpretation, and the sing view with
+and without a selection.
+
+**What is left to the operator.** The change is on the preview
+(`https://psalter-beta.gsdlabs.dev`), not on production. Production needs the
+operator's explicit word, after they have tested it on the preview.
