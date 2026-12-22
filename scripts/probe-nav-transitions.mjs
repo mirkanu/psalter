@@ -29,6 +29,7 @@
 //        [--tap-hold ms] [--rounds n] [--arm on|off|both] [--tile base]
 
 import { chromium } from 'playwright'
+import { cloudflareAccessHeaders } from './cloudflare-access-headers.mjs'
 
 const argv = process.argv.slice(2)
 const positional = argv.filter((a) => !a.startsWith('--'))
@@ -50,6 +51,7 @@ const ARMS = armArg === 'both' ? ['on', 'off'] : [armArg]
 
 const browser = await chromium.launch()
 const context = await browser.newContext({ viewport: { width: 390, height: 844 } })
+    extraHTTPHeaders: cloudflareAccessHeaders(),
 await context.addInitScript(() => {
   try {
     localStorage.setItem('psalter.tour.initialDone', 'true')

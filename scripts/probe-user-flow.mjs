@@ -10,12 +10,14 @@
 // server-side cost; run it against prod and beta and compare.
 
 import { chromium } from 'playwright'
+import { cloudflareAccessHeaders } from './cloudflare-access-headers.mjs'
 
 const url = process.argv[2] ?? 'https://psalter.cprc.co.uk/psalms'
 const label = process.argv[3] ?? 'prod'
 
 const browser = await chromium.launch()
 const context = await browser.newContext({ viewport: { width: 390, height: 844 } })
+    extraHTTPHeaders: cloudflareAccessHeaders(),
 
 // The onboarding tour shows on a first visit and covers the viewport with a
 // pointer-events-auto overlay, so clicks on the listing hit the overlay

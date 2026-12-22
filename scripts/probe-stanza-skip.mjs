@@ -7,11 +7,12 @@
 // the top bar's label — where the preference can be undone.
 
 import { chromium } from "/home/gsd/infra/node_modules/playwright/index.mjs";
+import { cloudflareAccessHeaders } from './cloudflare-access-headers.mjs'
 
 const url = process.argv[2] ?? "https://psalter-beta.gsdlabs.dev";
 
 const browser = await chromium.launch();
-const context = await browser.newContext({
+const context = await browser.newContext({ extraHTTPHeaders: cloudflareAccessHeaders(),
   viewport: { width: 390, height: 844 },
   hasTouch: true,
   isMobile: true,
@@ -31,7 +32,7 @@ await page.addInitScript(() => {
 const report = { url };
 
 // 1. The visitor ticks the box, and the preference is stored.
-await page.goto(`${url}/psalms`, { waitUntil: "networkidle" });
+await page.goto(`${url}/psalms`, { waitUntil: "domcontentloaded" });
 await page.waitForTimeout(1200);
 await page.locator("[data-psalm-box]").first().click();
 await page.waitForTimeout(1500);
@@ -44,7 +45,7 @@ report.stored = await page.evaluate(() =>
 // 2. The next tap on a psalm number opens the psalm directly.
 await page.keyboard.press("Escape");
 await page.waitForTimeout(600);
-await page.goto(`${url}/psalms`, { waitUntil: "networkidle" });
+await page.goto(`${url}/psalms`, { waitUntil: "domcontentloaded" });
 await page.waitForTimeout(1200);
 await page.locator("[data-psalm-box]").first().click();
 await page.waitForTimeout(2500);

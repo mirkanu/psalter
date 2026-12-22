@@ -10,6 +10,7 @@
 // that long before it moves.
 
 import { chromium } from "/home/gsd/infra/node_modules/playwright/index.mjs";
+import { cloudflareAccessHeaders } from './cloudflare-access-headers.mjs'
 
 const url = process.argv[2] ?? "https://psalter-beta.gsdlabs.dev";
 const shots = process.argv[3] ?? "/tmp/stanza-shots";
@@ -17,7 +18,7 @@ const shots = process.argv[3] ?? "/tmp/stanza-shots";
 const LONG_PRESS_MS = 400;
 
 const browser = await chromium.launch({ args: ["--disable-blink-features=AutomationControlled"] });
-const context = await browser.newContext({
+const context = await browser.newContext({ extraHTTPHeaders: cloudflareAccessHeaders(),
   viewport: { width: 390, height: 844 },
   hasTouch: true,
   isMobile: true,
@@ -59,7 +60,7 @@ const selected = () =>
 
 const report = { url };
 
-await page.goto(`${url}/psalms`, { waitUntil: "networkidle" });
+await page.goto(`${url}/psalms`, { waitUntil: "domcontentloaded" });
 await page.waitForTimeout(1200);
 await page.locator("[data-psalm-box]").first().click();
 await page.waitForTimeout(1500);
@@ -91,7 +92,7 @@ report.labels = labels;
 }
 
 // 2. A plain vertical drag selects nothing.
-await page.reload({ waitUntil: "networkidle" });
+await page.reload({ waitUntil: "domcontentloaded" });
 await page.waitForTimeout(1200);
 await page.locator("[data-psalm-box]").first().click();
 await page.waitForTimeout(1500);

@@ -4,12 +4,13 @@
 //   node scripts/probe-selector-loading.mjs <url>
 
 import { chromium } from "/home/gsd/infra/node_modules/playwright/index.mjs";
+import { cloudflareAccessHeaders } from './cloudflare-access-headers.mjs'
 
 const url = process.argv[2] ?? "https://psalter-beta.gsdlabs.dev";
 const shots = process.argv[3] ?? "/tmp/stanza-shots";
 
 const browser = await chromium.launch({ args: ["--disable-blink-features=AutomationControlled"] });
-const context = await browser.newContext({
+const context = await browser.newContext({ extraHTTPHeaders: cloudflareAccessHeaders(),
   viewport: { width: 390, height: 844 },
   hasTouch: true,
   isMobile: true,
@@ -34,7 +35,7 @@ await page.route("**/api/psalms/*/stanzas*", async (route) => {
   await route.continue();
 });
 
-await page.goto(`${url}/psalms`, { waitUntil: "networkidle" });
+await page.goto(`${url}/psalms`, { waitUntil: "domcontentloaded" });
 await page.evaluate(() => {
   document.querySelector('[aria-label="Psalm 1"]')?.click();
 });

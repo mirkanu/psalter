@@ -12,6 +12,7 @@
 // Usage: node scripts/probe-stale-cache.mjs [url] [label] [idleSeconds]
 
 import { chromium } from 'playwright'
+import { cloudflareAccessHeaders } from './cloudflare-access-headers.mjs'
 
 const url = process.argv[2] ?? 'https://psalter.cprc.co.uk/psalms'
 const label = process.argv[3] ?? 'prod'
@@ -19,6 +20,7 @@ const IDLE = Number(process.argv[4] ?? 330)
 
 const browser = await chromium.launch()
 const context = await browser.newContext({ viewport: { width: 390, height: 844 } })
+    extraHTTPHeaders: cloudflareAccessHeaders(),
 await context.addInitScript(() => {
   try {
     localStorage.setItem('psalter.tour.initialDone', 'true')

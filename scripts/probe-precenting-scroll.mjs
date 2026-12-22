@@ -14,13 +14,14 @@
 // geometry before and after.
 
 import { chromium } from "/home/gsd/infra/node_modules/playwright/index.mjs";
+import { cloudflareAccessHeaders } from './cloudflare-access-headers.mjs'
 
 const url = process.argv[2] ?? "https://psalter-beta.gsdlabs.dev";
 const psalm = process.argv[3] ?? "1";
 const mode = process.argv[4] ?? "lyrics";
 
 const browser = await chromium.launch({ args: ["--disable-blink-features=AutomationControlled"] });
-const context = await browser.newContext({
+const context = await browser.newContext({ extraHTTPHeaders: cloudflareAccessHeaders(),
   viewport: { width: 390, height: 844 },
   hasTouch: true,
   isMobile: true,
@@ -89,7 +90,7 @@ const measure = () =>
 
 const report = { url, psalm, mode };
 
-await page.goto(`${url}/psalms/${psalm}`, { waitUntil: "networkidle" });
+await page.goto(`${url}/psalms/${psalm}`, { waitUntil: "domcontentloaded" });
 await page.waitForTimeout(3000);
 report.withoutPrecentingBar = await measure();
 

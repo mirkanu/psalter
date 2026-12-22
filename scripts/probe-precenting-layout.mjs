@@ -16,11 +16,12 @@
 // precenting bar is still on screen, so the region has to start below it.
 
 import { chromium } from "/home/gsd/infra/node_modules/playwright/index.mjs";
+import { cloudflareAccessHeaders } from './cloudflare-access-headers.mjs'
 
 const url = process.argv[2] ?? "https://psalter-beta.gsdlabs.dev";
 
 const browser = await chromium.launch({ args: ["--disable-blink-features=AutomationControlled"] });
-const context = await browser.newContext({
+const context = await browser.newContext({ extraHTTPHeaders: cloudflareAccessHeaders(),
   viewport: { width: 390, height: 844 },
   hasTouch: true,
   isMobile: true,
@@ -67,7 +68,7 @@ const measure = () =>
 
 const report = { url };
 
-await page.goto(`${url}/psalms/1`, { waitUntil: "networkidle" });
+await page.goto(`${url}/psalms/1`, { waitUntil: "domcontentloaded" });
 await page.waitForTimeout(2500);
 report.withoutPrecentingBar = await measure();
 await page.screenshot({ path: "/tmp/stanza-shots/precenting-before.png" });

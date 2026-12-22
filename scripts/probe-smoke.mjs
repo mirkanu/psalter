@@ -6,12 +6,14 @@
 // Usage: node scripts/probe-smoke.mjs [url] [label]
 
 import { chromium } from 'playwright'
+import { cloudflareAccessHeaders } from './cloudflare-access-headers.mjs'
 
 const url = process.argv[2] ?? 'https://psalter-beta.gsdlabs.dev'
 const label = process.argv[3] ?? 'beta'
 
 const browser = await chromium.launch()
 const context = await browser.newContext({ viewport: { width: 390, height: 844 } })
+    extraHTTPHeaders: cloudflareAccessHeaders(),
 await context.addInitScript(() => {
   try {
     localStorage.setItem('psalter.tour.initialDone', 'true')

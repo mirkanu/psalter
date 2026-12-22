@@ -15,6 +15,7 @@
 // 390, 768 and 1440 px.
 
 import { chromium } from "/home/gsd/infra/node_modules/playwright/index.mjs";
+import { cloudflareAccessHeaders } from './cloudflare-access-headers.mjs'
 
 const url = process.argv[2] ?? "https://psalter-beta.gsdlabs.dev";
 const shots = process.argv[3] ?? "/tmp/stanza-shots";
@@ -28,7 +29,7 @@ const browser = await chromium.launch({ args: ["--disable-blink-features=Automat
 
 /** A fresh context per width, with the tour seen and the staff view on. */
 async function newPage(width, height) {
-  const context = await browser.newContext({
+  const context = await browser.newContext({ extraHTTPHeaders: cloudflareAccessHeaders(),
     viewport: { width, height },
     userAgent:
       "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
@@ -52,7 +53,7 @@ for (const { name, width, height } of widths) {
   const entry = {};
 
   // 1. The listing — tapping a psalm number opens the selector.
-  await page.goto(`${url}/psalms`, { waitUntil: "networkidle" });
+  await page.goto(`${url}/psalms`, { waitUntil: "domcontentloaded" });
   await page.waitForTimeout(1200);
 
   const tile = page.locator('[data-psalm-box]').first();
@@ -106,7 +107,7 @@ for (const { name, width, height } of widths) {
   entry.counter = counter?.trim() ?? null;
 
   // 4. All opens the psalm whole.
-  await page.goto(`${url}/psalms`, { waitUntil: "networkidle" });
+  await page.goto(`${url}/psalms`, { waitUntil: "domcontentloaded" });
   await page.waitForTimeout(1200);
   await page.locator("[data-psalm-box]").first().click();
   await page.waitForTimeout(1500);
