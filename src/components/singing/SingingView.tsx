@@ -25,6 +25,7 @@ import { deriveStanzaLabels } from '@/lib/stanza-verse-labels'
 import { readSkipStanzaSelector } from '@/lib/stanza-selector-preference'
 import {
   STANZA_PARAM,
+  VERSE_RANGE_PARAM,
   filterStanzasBySelection,
   resolveSelection,
 } from '@/lib/stanza-selection'
@@ -210,6 +211,11 @@ export function SingingView({
   const searchParams = useSearchParams()
   const tuneParam = searchParams?.get('tune') ?? null
   const stanzasParam = searchParams?.get(STANZA_PARAM) ?? null
+  // A verse range in the address — `?verses=1-6` — is the selection's other
+  // form: the daily reading plan opens a psalm on the verses of that day.
+  // It is an input to the selection, not a second kind of it; the stanzas it
+  // resolves to are what is in force.
+  const versesParam = searchParams?.get(VERSE_RANGE_PARAM) ?? null
 
   // The stanza selection in force on this psalm.
   //
@@ -224,14 +230,19 @@ export function SingingView({
     () => deriveStanzaLabels(lyricsStructured),
     [lyricsStructured],
   )
+  // The verse range in force: the one in the address, or the precenting set
+  // item's stored range. `?stanzas=` outranks both — `resolveSelection`
+  // reads it first.
+  const verseRangeInForce = versesParam ?? precentingVerseRange ?? null
+
   const stanzaSelection = useMemo(
     () =>
       resolveSelection({
         labels: stanzaLabels,
         paramValue: stanzasParam,
-        verseRange: precentingVerseRange ?? null,
+        verseRange: verseRangeInForce,
       }),
-    [stanzaLabels, stanzasParam, precentingVerseRange],
+    [stanzaLabels, stanzasParam, verseRangeInForce],
   )
 
   /**
@@ -249,9 +260,9 @@ export function SingingView({
     // A precenting set item's stored range that names no verse of this psalm
     // keeps its own text, so the precentor can see that their range did not
     // land rather than being told nothing is selected.
-    if (precentingVerseRange) return `vv.${precentingVerseRange}`
+    if (verseRangeInForce) return `vv.${verseRangeInForce}`
     return stanzaSelection.description
-  }, [stanzaSelection, precentingVerseRange])
+  }, [stanzaSelection, verseRangeInForce])
   // The stanzas the sing view shows. With no selection in force, every
   // stanza of the psalm is shown, as before.
   const selectedLyricsStructured = useMemo(
@@ -803,6 +814,12 @@ export function SingingView({
    * The selection is carried in the URL as `?stanzas=`, so it survives a
    * reload, can be shared, and belongs to the visit rather than to the psalm.
    * Choosing "all" removes the parameter.
+   *
+   * A verse range in the address — `?verses=1-6`, which the daily reading
+   * plan uses — is *dropped* when the visitor chooses: the choice is theirs
+   * now, and the day's suggestion has done its job. Leaving it in the
+   * address would leave two things in it, of which only one would be in
+   * force.
    */
   const handleStanzaConfirm = useCallback(
     (selection: number[] | null) => {
@@ -812,6 +829,7 @@ export function SingingView({
       } else {
         params.delete(STANZA_PARAM)
       }
+      params.delete(VERSE_RANGE_PARAM)
       const query = params.toString()
       router.replace(query ? `${pathname}?${query}` : pathname)
     },

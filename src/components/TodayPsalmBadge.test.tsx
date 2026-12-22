@@ -26,7 +26,24 @@ describe('TodayPsalmBadge (quick task 260821-p2y)', () => {
     expect(container.textContent).toContain('Psalm 92:9-15')
     const anchor = container.querySelector('a')
     expect(anchor).not.toBeNull()
-    expect(anchor?.getAttribute('href')).toBe('/psalms/92')
+    // The link carries the day's verses, so the psalm opens on them.
+    expect(anchor?.getAttribute('href')).toBe('/psalms/92?verses=9-15')
+  })
+
+  it('opens the psalm whole when the day has no range', () => {
+    const { container } = render(
+      <TodayPsalmBadge
+        reading={
+          {
+            psalmId: 92,
+            startingVerse: null,
+            endingVerse: null,
+            psalm: { id: 92 },
+          } as unknown as DailyReadingWithPsalm
+        }
+      />,
+    )
+    expect(container.querySelector('a')?.getAttribute('href')).toBe('/psalms/92')
   })
 
   it('matches the ExploreHighlights pill font size (text-xs) and border chrome', () => {

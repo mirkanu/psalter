@@ -255,6 +255,13 @@ Underneath, the selection is still a set of stanza indices, because a stanza is
 the smallest unit that can be sung. A typed verse range resolves to whole
 stanzas; the range is an input, and the stanzas are what is chosen.
 
+**A range may carry the selection in the address** — `?verses=1-6` — and the
+daily reading plan uses it. The plan knows the day's *verses*
+(`daily_readings.starting_verse` and `ending_verse`) and not the day's
+stanzas: which stanzas cover verses 3–7 depends on the psalm version's own
+text. So the day's link carries the range, and the psalm page resolves it
+against its own text, exactly as it resolves a range the visitor types.
+
 ---
 
 ## 4. Syllabification Principles

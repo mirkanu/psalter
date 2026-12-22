@@ -4,7 +4,7 @@ import { useState } from "react"
 import Link from '@/components/Link'
 import { Button } from "@/components/ui/button"
 import { ChevronLeft, ChevronRight } from "lucide-react"
-import { formatPsalmRef, calendarDateToDayOfYear } from "@/lib/daily"
+import { formatPsalmRef, calendarDateToDayOfYear, dailyPsalmHref } from "@/lib/daily"
 
 /** Structural subset of DailyReadingWithPsalm that DailyCalendarClient reads:
  *  dayNumber + psalmId + verse range + psalm.id. Lets the page wire in the
@@ -136,7 +136,11 @@ export function DailyCalendarClient({ readings, todayDay }: DailyCalendarClientP
             return (
               <Link
                 key={day}
-                href={`/psalms/${psalmId}`}
+                href={dailyPsalmHref(
+                  psalmId,
+                  reading!.startingVerse,
+                  reading!.endingVerse,
+                )}
                 aria-label={`Day ${dayOfYear}, ${monthLabel} ${day}: Psalm ${psalmRef}`}
                 aria-current={isToday ? "date" : undefined}
                 className={cellClass}

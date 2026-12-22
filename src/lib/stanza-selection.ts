@@ -25,6 +25,16 @@ import type { StructuredLyrics } from './lyrics-structured'
 /** The query parameter a selection is carried in. */
 export const STANZA_PARAM = 'stanzas'
 
+/**
+ * The query parameter a selection may be carried as a verse range.
+ *
+ * `?verses=1-6` is an input to the selection, not a second kind of it: the
+ * range is resolved to the stanzas it covers, and what is in force is still a
+ * set of stanza indices. The daily reading plan uses it — the plan knows the
+ * day's verses, and the psalm's own text says which stanzas those are.
+ */
+export const VERSE_RANGE_PARAM = 'verses'
+
 /** The label shown when nothing is selected. */
 export const ALL_VERSES_LABEL = 'all vv.'
 

@@ -205,6 +205,12 @@ psalter's.** This section records the behaviour and the three rules that govern 
   stanzas within the psalm version. It is not stored against the psalm, and it is not stored
   against the visitor. It survives a reload and can be shared; it does not follow the visitor
   to the next psalm, and choosing stanzas for one psalm never affects another.
+- **A verse range may carry the choice too**, as `?verses=1-6`. It is an *input* to the
+  choice, not a second kind of it: the range resolves to the stanzas it covers, and those
+  stanzas are what is in force. The daily reading plan uses it — the plan knows the day's
+  verses and not the day's stanzas, and the psalm's own text says which stanzas those are —
+  so a day's link opens the psalm on that day's verses. `?stanzas=` outranks `?verses=`, and
+  choosing in the selector replaces the range rather than sitting beside it.
 - **The label in the top bar names the choice.** Between the psalm's name and the tune's
   name, the top bar shows the verses the selected stanzas carry — `all vv.` when nothing is
   selected. It is there on every psalm page, so the way back into the selector is always in
@@ -216,6 +222,12 @@ selector stands *between* the tap and the psalm: the psalm is not opened until t
 chooses. The visitor can also choose never to see it again — the "skip the verse selector
 when opening a psalm" checkbox is a device-level preference in `localStorage`, not a setting
 on the psalm.
+
+**The daily plan opens the psalm on the day's verses.** Each of the 365 days carries a psalm
+and a range of verses, and the plan's links carry that range: `/psalms/50?verses=1-8`. The
+calendar cell, the day's own page and the homepage's "today's psalm" badge all build the
+address the same way (`dailyPsalmHref` in `src/lib/daily.ts`), so a visitor reaches the same
+psalm by any of the three routes. A day with no range opens its psalm whole.
 
 **A precenting set's verse range is a selection.** `set_items.verse_range` was stored but
 never used. It now resolves to the stanzas it covers, so `/precent/[id]/sing/[pos]` shows

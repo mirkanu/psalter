@@ -3,6 +3,7 @@ import Link from '@/components/Link'
 import { notFound } from "next/navigation"
 import type { Metadata } from "next"
 import { fetchDailyReading } from "@/db/queries/daily"
+import { dailyPsalmHref } from "@/lib/daily"
 
 interface PageProps {
   params: Promise<{ day: string }>
@@ -39,7 +40,9 @@ export default async function DailyDayPage({ params }: PageProps) {
       </h1>
       {psalmId ? (
         <p className="text-lg">
-          <Link href={`/psalms/${psalmId}`} className="text-primary hover:underline font-medium active:bg-muted active:translate-y-px transition-all duration-75">
+          <Link
+            href={dailyPsalmHref(psalmId, reading.startingVerse, reading.endingVerse)}
+            className="text-primary hover:underline font-medium active:bg-muted active:translate-y-px transition-all duration-75">
             Psalm {psalmId} — {psalmTitle}
           </Link>
         </p>
