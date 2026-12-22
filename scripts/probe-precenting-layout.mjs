@@ -93,6 +93,11 @@ await page.screenshot({ path: "/tmp/stanza-shots/precenting-after.png" });
 
 // With the chrome hidden: the region grows into the space the header and the
 // top bar left, and the precenting bar is still on screen.
+//
+// The chrome-hide path is disabled on mobile — "mobile scroll-hide-UI
+// disabled per user request" (SingingView.tsx, 2026-09-02) — so scrolling
+// does not reach it. The probe reports whether it did, and the rule it would
+// follow is unit-tested in src/lib/sing-view-region.test.ts.
 await page.evaluate(() => {
   const scroller = document.querySelector(
     "main[data-notation-region] .overflow-y-auto",
@@ -101,6 +106,11 @@ await page.evaluate(() => {
 });
 await page.waitForTimeout(1200);
 report.withPrecentingBarAndChromeHidden = await measure();
+report.chromeHidesOnScroll = await page.evaluate(() => {
+  const main = document.querySelector("main[data-notation-region]");
+  const style = main?.getAttribute("style") ?? "";
+  return style.includes("margin-top") || style.includes("marginTop");
+});
 await page.screenshot({ path: "/tmp/stanza-shots/precenting-chrome-hidden.png" });
 
 await browser.close();
