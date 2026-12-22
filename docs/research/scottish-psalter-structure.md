@@ -203,6 +203,39 @@ the quiet waters by.
 
 The full Psalm 23 lyric (verses 1–6 in 6 stanzas, with similar mid-stanza splits in other stanzas) is the canonical test case for the alignment engine. **Ground-truth visual reference for Psalm 23 + Crimond:** Eleanor Gow's published arrangement (image saved at `/tmp/reference-ps23.png`, user-confirmed correct 2026-05-30) and Dieuwe de Boer's MusicXML rendering at [metricalpsalter.com](https://metricalpsalter.com/) (sing-tested by user, exact match). See [lyric-to-note-alignment.md](./lyric-to-note-alignment.md) §7 for the full verified reference catalogue and §8 for the per-syllable per-note mapping.
 
+### 3a. The stanza-label rule
+
+A stanza is named by the **verse range it carries**, and the name is *derived*, never stored. The derivation lives in `src/lib/stanza-verse-labels.ts` (`deriveStanzaLabels`), and the selection logic that consumes it lives in `src/lib/stanza-selection.ts`.
+
+The rule, in order:
+
+1. **A stanza that carries one whole verse** is named for that verse alone: `v. 3`.
+2. **A stanza that carries several whole verses** is named for the range: `vv. 1-2`.
+3. **A verse that runs past the end of a stanza is lettered**, from `a`, and the lettered part is named with the part it is: `v. 1a`. The remainder of that verse, in the next stanza, is `v. 1b` — and if that stanza also carries the next whole verse, the two are named together: `vv. 1b-2`.
+
+The letter is a *position* within the verse, not a part of the verse's number: `1a` is the first part of verse 1, `1b` the second.
+
+**Worked example — Psalm 1** (`psalm_versions.id = 149`, six stanzas):
+
+| Stanza | Label | Why |
+|--------|-------|-----|
+| 1 | `v. 1a` | verse 1 starts here and runs past the end of the stanza |
+| 2 | `vv. 1b-2` | the rest of verse 1, plus the whole of verse 2 |
+| 3 | `v. 3a` | verse 3 starts here and runs past the end of the stanza |
+| 4 | `vv. 3b-4` | the rest of verse 3, plus the whole of verse 4 |
+| 5 | `v. 5` | one whole verse |
+| 6 | `v. 6` | one whole verse |
+
+**Worked example — Psalm 119, section 1 (`119:1-8`)**: `v. 161 · vv. 162-163 · v. 164 · vv. 165-166 · v. 167 · v. 168`. A Psalm 119 section is its own psalm version with its own stanzas, so its labels run on from the section's first verse rather than from 1.
+
+The live-data check over every `psalm_versions` row is `npm run check:stanza-labels` (`scripts/label-check.ts`). It confirms that every stanza of every version receives a label — 182 versions, 0 failures.
+
+### 3b. What a "page" is, and what a "stanza" is
+
+The sing view paginates the notation **three stanzas to a page** (`CYCLES_PER_PAGE = 3` in `NotationRenderer.tsx`). The counter in the bottom bar and in the renderer's pagination groups therefore counts *pages*, not stanzas — a psalm of six stanzas has two pages. It is labelled `Page x/y`, and was `Stanza x/y` until the counter was renamed (2026-12-22), because the old name counted the wrong thing.
+
+The distinction matters wherever the two numbers appear together: the Stanza Selector counts **stanzas**, and the counter counts **pages**.
+
 ---
 
 ## 4. Syllabification Principles

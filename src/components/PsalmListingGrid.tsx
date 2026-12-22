@@ -9,6 +9,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { PsalmNumberBox } from "./PsalmNumberBox"
 import { buildSnippet, mergePsalmSearchResults, type PsalmSearchHit } from "@/lib/search-utils"
 import { verseRangeToLetter } from "@/lib/psalm-slugs"
+import { readSkipStanzaSelector } from "@/lib/stanza-selector-preference"
 
 export interface PsalmRow {
   id: number
@@ -96,9 +97,27 @@ interface PsalmListingGridProps {
    * to visit is a request the visitor did not ask for.
    */
   selectionHref?: (psalm: PsalmRow) => string | null
+  /**
+   * Opens the Stanza Selector for a psalm before the psalm is opened.
+   *
+   * The tile stays a link — the psalm pages are crawlable through it — and
+   * the click is intercepted instead of navigating. A modified click
+   * (middle-click, ctrl-click) is left to the browser.
+   */
+  onSelectWithStanzas?: (psalm: PsalmRow) => void
+  /**
+   * The URL whose response lists a psalm's stanzas, when the surface stands
+   * the Stanza Selector between the tap and the psalm.
+   *
+   * The data is warmed on the pointer signal, alongside the psalm's own route
+   * payload. It is separate from `onSelectWithStanzas` because a surface may
+   * warm the data without intercepting the click — the sing view's psalm
+   * picker opens the selector itself, and only wants the data ready.
+   */
+  stanzaDataHref?: (psalm: PsalmRow) => string | null
 }
 
-export function PsalmListingGrid({ psalms, onSelect, hideExport, selectionHref }: PsalmListingGridProps) {
+export function PsalmListingGrid({ psalms, onSelect, hideExport, selectionHref, onSelectWithStanzas, stanzaDataHref }: PsalmListingGridProps) {
   const [query, setQuery] = useState('')
   // PSEL-01: session-only, deliberately NOT persisted across mounts — every fresh
   // mount (reload, re-navigation, or a freshly opened PsalmPickerModal) must start
@@ -327,6 +346,42 @@ export function PsalmListingGrid({ psalms, onSelect, hideExport, selectionHref }
   const clampedIndex = Math.min(selectedIndex, Math.max(0, filteredPsalms.length - 1))
   const selectedPsalm = filteredPsalms[clampedIndex] ?? null
 
+  /**
+   * The URL whose response lists a psalm's stanzas — the data the Stanza
+   * Selector needs before it can show them. It is warmed on the pointer
+   * signal, alongside the psalm's own route payload.
+   *
+   * The caller may name its own URL (the sing view's psalm picker does, so
+   * that the data is warmed for a surface that opens the selector itself);
+   * otherwise the standard one is used.
+   */
+  function stanzasDataHref(psalm: PsalmRow): string | null {
+    if (stanzaDataHref) return stanzaDataHref(psalm)
+    if (!onSelectWithStanzas) return null
+    const version = psalm.versionId ? `?version=${psalm.versionId}` : ''
+    return `/api/psalms/${psalm.id}/stanzas${version}`
+  }
+
+  /**
+   * A tap on a psalm tile, when the Stanza Selector stands between the tap
+   * and the psalm.
+   *
+   * A modified click — middle-click, ctrl-click, cmd-click — is the
+   * browser's: those open the psalm in a new tab or a new window, which is
+   * exactly what a link is for, and they are left alone.
+   *
+   * A visitor who has chosen to skip the selector gets the psalm directly,
+   * which is what the preference is for.
+   */
+  function handleStanzaTap(event: React.MouseEvent<HTMLAnchorElement>, psalm: PsalmRow) {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    if (event.button !== 0) return
+    if (readSkipStanzaSelector()) return
+
+    event.preventDefault()
+    onSelectWithStanzas?.(psalm)
+  }
+
   function handleKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
     if (e.key === 'Enter' && selectedPsalm) {
       if (onSelect) { onSelect(selectedPsalm); return }
@@ -393,6 +448,8 @@ export function PsalmListingGrid({ psalms, onSelect, hideExport, selectionHref }
             query={trimmedQuery}
             onClick={onSelect ? () => onSelect(psalm) : undefined}
             prefetchHref={onSelect ? (selectionHref?.(psalm) ?? null) : null}
+            onLinkClick={onSelectWithStanzas ? (event) => handleStanzaTap(event, psalm) : undefined}
+            prefetchDataHref={stanzasDataHref(psalm)}
           />
         ))}
       </div>
@@ -427,6 +484,8 @@ export function PsalmListingGrid({ psalms, onSelect, hideExport, selectionHref }
             query={trimmedQuery}
             onClick={onSelect ? () => onSelect(entries[0]) : undefined}
             prefetchHref={onSelect ? (selectionHref?.(entries[0]) ?? null) : null}
+            onLinkClick={onSelectWithStanzas ? (event) => handleStanzaTap(event, entries[0]) : undefined}
+            prefetchDataHref={stanzasDataHref(entries[0])}
           />
         )
       } else {
@@ -485,6 +544,8 @@ export function PsalmListingGrid({ psalms, onSelect, hideExport, selectionHref }
                       query={trimmedQuery}
                       onClick={onSelect ? () => onSelect(psalm) : undefined}
                       prefetchHref={onSelect ? (selectionHref?.(psalm) ?? null) : null}
+                      onLinkClick={onSelectWithStanzas ? (event) => handleStanzaTap(event, psalm) : undefined}
+                      prefetchDataHref={stanzasDataHref(psalm)}
                     />
                   )
                 })}

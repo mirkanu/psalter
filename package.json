@@ -20,7 +20,8 @@
     "test": "vitest",
     "check:recordings": "tsx scripts/check-tune-recordings.ts",
     "find:recordings": "tsx scripts/find-tune-recordings.ts",
-    "repair:recordings": "tsx scripts/repair-tune-recordings.ts"
+    "repair:recordings": "tsx scripts/repair-tune-recordings.ts",
+    "check:stanza-labels": "tsx scripts/label-check.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.95.2",

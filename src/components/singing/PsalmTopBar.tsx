@@ -31,6 +31,16 @@ interface Props {
   precentingNextHref?: string | null
   /** Precenting mode: verse range from the set item (e.g. "1-6"), shown between psalm label and tune. */
   precentingVerseRange?: string | null
+  /**
+   * The label naming the stanza selection in force — "all vv." when nothing is
+   * selected, otherwise the range of verses the selected stanzas carry.
+   *
+   * It is present on every psalm page, whether or not a selection is in force,
+   * so that the way back into the Stanza Selector is always in the same place.
+   */
+  stanzaSelectionLabel?: string | null
+  /** Opens the Stanza Selector for this psalm. */
+  onOpenStanzaSelector?: () => void
   /** For multi-version psalms (a/b), all versions with slugs and current marker. */
   versionSiblings?: { slug: string; displayLabel: string; isCurrent: boolean }[]
   /** Task 3 (04.9.14-01): scroll-hide navigation. When true, the bar slides
@@ -67,6 +77,8 @@ export function PsalmTopBar({
   precentingPrevHref,
   precentingNextHref,
   precentingVerseRange,
+  stanzaSelectionLabel = null,
+  onOpenStanzaSelector,
   versionSiblings,
   hidden = false,
 }: Props) {
@@ -174,11 +186,37 @@ export function PsalmTopBar({
           >
             {label}
           </button>
-          {precentingVerseRange && (
+          {/*
+            The stanza-selection label. It is present on every psalm page —
+            "all vv." when nothing is selected — so that the way back into the
+            Stanza Selector is always in the same place. It sits between the
+            psalm's name and the tune's name, which is where the precenting
+            set's verse range has always been shown.
+
+            A precenting set's stored range is shown through the same slot: the
+            resolved stanzas' own verse range is what the label names.
+          */}
+          {stanzaSelectionLabel ? (
+            onOpenStanzaSelector ? (
+              <button
+                type="button"
+                onClick={onOpenStanzaSelector}
+                aria-label={`Select stanzas to sing — currently ${stanzaSelectionLabel}`}
+                data-tour-target="stanza-selection"
+                className="text-xs text-muted-foreground whitespace-nowrap shrink-0 hover:text-foreground transition-colors"
+              >
+                {stanzaSelectionLabel}
+              </button>
+            ) : (
+              <span className="text-xs text-muted-foreground whitespace-nowrap shrink-0">
+                {stanzaSelectionLabel}
+              </span>
+            )
+          ) : precentingVerseRange ? (
             <span className="text-xs text-muted-foreground whitespace-nowrap shrink-0">
               vv.&thinsp;{precentingVerseRange}
             </span>
-          )}
+          ) : null}
           {onOpenTuneSwitcher ? (
             <button
               type="button"

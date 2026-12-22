@@ -24,6 +24,18 @@ interface PsalmNumberBoxProps {
   className?: string
   onClick?: () => void
   /**
+   * Intercepts the tile's own link click, without replacing the link.
+   *
+   * The Stanza Selector opens *before* a psalm, so a tap on a psalm tile in
+   * the listing must not navigate. The tile stays a link — the psalm pages
+   * are crawlable through it — and the click is intercepted instead.
+   *
+   * The handler receives the raw event so it can let a modified click
+   * (middle-click, ctrl-click) through to the browser, which is what a link
+   * is for.
+   */
+  onLinkClick?: (event: React.MouseEvent<HTMLAnchorElement>) => void
+  /**
    * The route the `onClick` selection leads to, when it leads anywhere.
    *
    * The link form always knows its own href, so it needs no hint. The button
@@ -33,6 +45,11 @@ interface PsalmNumberBoxProps {
    * says where the selection goes — and says nothing when it goes nowhere.
    */
   prefetchHref?: string | null
+  /**
+   * A second thing to warm alongside the route — the data the Stanza Selector
+   * needs before it can list that psalm's stanzas.
+   */
+  prefetchDataHref?: string | null
 }
 
 function formatLabel(label: string): string {
@@ -46,14 +63,16 @@ function labelSizeClass(label: string): string {
   return 'text-xs'
 }
 
-export function PsalmNumberBox({ psalm, isTopResult, showFirstLine, showMeter, showRecommendedTune, snippet, query, className, onClick, prefetchHref }: PsalmNumberBoxProps) {
+export function PsalmNumberBox({ psalm, isTopResult, showFirstLine, showMeter, showRecommendedTune, snippet, query, className, onClick, onLinkClick, prefetchHref, prefetchDataHref }: PsalmNumberBoxProps) {
   const meterLabel = showMeter ? abbreviateMeter(psalm.meter) : null
   // The link form knows where it goes; the button form has to be told. Only
   // one of the two can be true for a given render, but the hook cannot be
   // conditional, so the target is computed first and the hook is called once.
   const linkHref = `/psalms/${psalm.slug}`
   const prefetchTarget = onClick ? (prefetchHref ?? null) : linkHref
-  const { onPointerDown, onFocus } = useTapImminentPrefetch(prefetchTarget)
+  const { onPointerDown, onFocus } = useTapImminentPrefetch(prefetchTarget, {
+    dataHref: prefetchDataHref ?? null,
+  })
   // Gap 4b: a displayed meter must occupy real layout space. The old compact branch painted it in an
   // absolutely positioned span, which contributes zero height, so the box could never grow and the text
   // landed on top of the psalm number. Any box that shows a meter now uses the flow-layout branch.
@@ -130,6 +149,7 @@ export function PsalmNumberBox({ psalm, isTopResult, showFirstLine, showMeter, s
       href={linkHref}
       onPointerDown={onPointerDown}
       onFocus={onFocus}
+      onClick={onLinkClick}
       className={baseClasses}
       aria-label={`Psalm ${label}`}
       aria-current={isHighlighted ? "true" : undefined}

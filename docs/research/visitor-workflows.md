@@ -160,7 +160,8 @@ tour's final step could not answer, and it is the behaviour a visitor would want
 - The **inline Music Notes view is the only one that paginates** the psalm into groups of
   stanzas (`staffPaginationActive = viewMode === 'staff' && !showOriginal`,
   `src/components/singing/SingingView.tsx`). Its position is the group of stanzas the
-  visitor is on, shown as `Stanza N / M` in the bottom bar.
+  visitor is on, shown as `Page N / M` in the bottom bar — it counts **pages** of three
+  stanzas, not stanzas (see `scottish-psalter-structure.md` §3b).
 - **The other views show the whole psalm** — Lyrics Only, Legacy, and the split layouts all
   show every verse, so there is no position to display and nothing to navigate between.
 - **Switching back returns the visitor to the group of stanzas they were on.** The page
@@ -176,15 +177,49 @@ Measured on the preview at 390×844, with `node scripts/probe-view-switch-positi
 
 | Psalm | On arrival | After moving on | In Lyrics Only | Back in Music Notes |
 |---|---|---|---|---|
-| 1 | Stanza 1 / 2 | Stanza 2 / 2 | — (no position shown) | **Stanza 2 / 2** |
-| 23 | Stanza 1 / 2 | Stanza 2 / 2 | — (no position shown) | **Stanza 2 / 2** |
-| 119 | Stanza 1 / 2 | Stanza 2 / 2 | — (no position shown) | **Stanza 2 / 2** |
+| 1 | Page 1 / 2 | Page 2 / 2 | — (no position shown) | **Page 2 / 2** |
+| 23 | Page 1 / 2 | Page 2 / 2 | — (no position shown) | **Page 2 / 2** |
+| 119 | Page 1 / 2 | Page 2 / 2 | — (no position shown) | **Page 2 / 2** |
 
 The probe is in the repository so the behaviour can be re-measured rather than trusted:
 
 ```sh
 node scripts/probe-view-switch-position.mjs https://psalter-beta.gsdlabs.dev/psalms/1
 ```
+
+---
+
+## 4a. Choosing which stanzas to sing (2026-12-22)
+
+**A visitor can choose which stanzas of a psalm they sing, and the choice is theirs, not the
+psalter's.** This section records the behaviour and the three rules that govern it.
+
+- **The choice is made in stanzas.** A stanza is one unit of the metre (a CM stanza is
+  8.6.8.6) — see `scottish-psalter-structure.md` §3. A Bible-verse range is an *input* to
+  the choice, not the choice itself: typing a range selects the whole of every stanza the
+  range touches, because a verse that runs past a stanza boundary cannot be sung in half.
+- **The choice is carried in the URL**, as `?stanzas=2,5` — the indices of the selected
+  stanzas within the psalm version. It is not stored against the psalm, and it is not stored
+  against the visitor. It survives a reload and can be shared; it does not follow the visitor
+  to the next psalm, and choosing stanzas for one psalm never affects another.
+- **The label in the top bar names the choice.** Between the psalm's name and the tune's
+  name, the top bar shows the verses the selected stanzas carry — `all vv.` when nothing is
+  selected. It is there on every psalm page, so the way back into the selector is always in
+  the same place, and tapping it reopens the selector with the current choice shown.
+
+**Three ways in.** The Stanza Selector opens from the psalm listing (tapping a psalm number),
+from the sing view's own psalm picker, and from the top bar's label. In the first two the
+selector stands *between* the tap and the psalm: the psalm is not opened until the visitor
+chooses. The visitor can also choose never to see it again — the "skip the stanza selector
+when opening a psalm" checkbox is a device-level preference in `localStorage`, not a setting
+on the psalm.
+
+**A precenting set's verse range is a selection.** `set_items.verse_range` was stored but
+never used. It now resolves to the stanzas it covers, so `/precent/[id]/sing/[pos]` shows
+the stanzas the precentor asked for, and the top bar names them.
+
+The selection is applied by filtering the structured lyrics *upstream* of the notation
+renderer, so the renderer is unchanged and the alignment work is unaffected.
 
 ---
 

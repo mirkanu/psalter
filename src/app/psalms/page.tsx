@@ -28,7 +28,7 @@ export default async function PsalmsPage() {
           Browse all 150 psalms of the Scottish Psalter.
         </p>
       </div>
-      <PsalmListingGridClient psalms={listRows} />
+      <PsalmListingGridClient psalms={listRows} withStanzaSelector />
     </div>
   )
 }

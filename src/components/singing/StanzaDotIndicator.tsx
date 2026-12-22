@@ -27,7 +27,7 @@ export function StanzaDotIndicator({ current, total }: StanzaDotIndicatorProps) 
       data-stanza-dot-indicator
       role="status"
       aria-live="polite"
-      aria-label={`Stanza group ${current} of ${total}`}
+      aria-label={`Page ${current} of ${total}`}
       className="fixed bottom-[calc(env(safe-area-inset-bottom)+8px)] right-3 z-30 flex items-center gap-1.5 rounded-full border border-border bg-background/85 backdrop-blur-sm px-2 py-1"
     >
       {total > 8 ? (

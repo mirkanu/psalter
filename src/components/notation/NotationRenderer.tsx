@@ -139,7 +139,7 @@ export interface NotationRendererProps {
   tunePageMode?: boolean
   /**
    * Fired whenever stanza navigation changes. `current` is reported 1-indexed
-   * (`cyclePage + 1`) so consumers can render directly as `Stanza ${current} / ${total}`.
+   * (`cyclePage + 1`) so consumers can render directly as `Page ${current} / ${total}`.
    * Fired once on mount with the initial values, and on every subsequent change.
    * Optional — when omitted the renderer behaves exactly as before.
    */
@@ -803,7 +803,7 @@ export function NotationRenderer({
 
   // Report stanza nav up to parent (SingingView reads this to drive the
   // GlassBottomBar centre indicator). 1-indexed `current` so consumers can
-  // render `Stanza ${current} / ${total}` without re-deriving.
+  // render `Page ${current} / ${total}` without re-deriving.
   useEffect(() => {
     onStanzaChange?.(cyclePage + 1, totalStanzaPages)
   }, [cyclePage, totalStanzaPages, onStanzaChange])
@@ -1197,7 +1197,7 @@ export function NotationRenderer({
         ← Prev
       </Button>
       <span className="text-xs text-muted-foreground px-1">
-        {`Stanzas ${cyclePage + 1}/${totalStanzaPages}`}
+        {`Pages ${cyclePage + 1}/${totalStanzaPages}`}
       </span>
       <Button
         variant="outline"
@@ -2964,7 +2964,7 @@ export function NotationRenderer({
           ← Prev
         </Button>
         <span className="text-sm text-muted-foreground">
-          {`Stanzas ${cyclePage + 1}/${totalStanzaPages}`}
+          {`Pages ${cyclePage + 1}/${totalStanzaPages}`}
         </span>
         <Button onClick={next} disabled={atEnd} aria-label="Next page">
           Next →
