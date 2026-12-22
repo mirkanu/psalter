@@ -24,7 +24,7 @@ const widths = [
   { name: "1440", width: 1440, height: 900 },
 ];
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({ args: ["--disable-blink-features=AutomationControlled"] });
 
 /** A fresh context per width, with the tour seen and the staff view on. */
 async function newPage(width, height) {

@@ -19,7 +19,7 @@ import { chromium } from "/home/gsd/infra/node_modules/playwright/index.mjs";
 
 const url = process.argv[2] ?? "https://psalter-beta.gsdlabs.dev";
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({ args: ["--disable-blink-features=AutomationControlled"] });
 const context = await browser.newContext({
   viewport: { width: 390, height: 844 },
   hasTouch: true,
