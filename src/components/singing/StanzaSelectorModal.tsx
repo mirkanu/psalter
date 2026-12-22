@@ -136,6 +136,10 @@ export function StanzaSelectorModal({
   // portal, and the element does not exist at the first render — the
   // listener has to be attached when the element arrives.
   const [boxesEl, setBoxesEl] = useState<HTMLDivElement | null>(null)
+  // The verse-range field, so the dash and comma buttons can hand the focus
+  // back to it — and with it the keyboard, which a tap on a button would
+  // otherwise close on iOS.
+  const rangeRef = useRef<HTMLInputElement | null>(null)
 
   useEffect(() => {
     if (open) {
@@ -438,6 +442,7 @@ export function StanzaSelectorModal({
             </label>
             <Input
               id="verse-range"
+              ref={rangeRef}
               value={range}
               onChange={(e) => setRange(e.target.value)}
               placeholder="Verses, e.g. 1-3"
@@ -445,7 +450,20 @@ export function StanzaSelectorModal({
               inputMode="numeric"
             />
             {/* A numeric keypad has no dash and no comma, and a range needs
-                both — so the two characters are offered as buttons. */}
+                both — so the two characters are offered as buttons.
+
+                iOS offers no way to put a character on the numeric keypad: it
+                has digits, and in some locales a decimal separator, and no
+                API to add anything else. So the buttons are the whole
+                answer on a phone.
+
+                The buttons must not take the focus: a tap on a button
+                blurs the field, and a blurred field loses the keyboard —
+                which on iOS means the visitor taps a dash, the keyboard
+                closes, and the digits they were about to type have nowhere
+                to go. `onMouseDown`'s default is the focus change, so
+                preventing it keeps the field — and the keyboard — where they
+                are. */}
             <div className="flex items-center gap-2">
               <Button
                 type="button"
@@ -454,7 +472,11 @@ export function StanzaSelectorModal({
                 className="h-8 min-w-10 px-2"
                 aria-label="Insert a dash"
                 data-insert-dash
-                onClick={() => appendToRange('-')}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => {
+                  appendToRange('-')
+                  rangeRef.current?.focus()
+                }}
               >
                 –
               </Button>
@@ -465,7 +487,11 @@ export function StanzaSelectorModal({
                 className="h-8 min-w-10 px-2"
                 aria-label="Insert a comma"
                 data-insert-comma
-                onClick={() => appendToRange(',')}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => {
+                  appendToRange(',')
+                  rangeRef.current?.focus()
+                }}
               >
                 ,
               </Button>
@@ -487,12 +513,21 @@ export function StanzaSelectorModal({
               </p>
             )}
             {interpretation?.kind === 'resolved' && (
+              /* Choosing the range is choosing the verses: the button
+                 applies the selection and closes the selector, which opens
+                 the psalm — the same as the footer's button. Setting the
+                 selection and leaving the modal open made the visitor
+                 choose twice, which is what the operator found. */
               <Button
                 variant="outline"
                 size="sm"
                 className="w-fit"
                 data-apply-range
-                onClick={() => setChosen(interpretation.stanzas)}
+                onClick={() => {
+                  setChosen(interpretation.stanzas)
+                  onConfirm(interpretation.stanzas)
+                  onClose()
+                }}
               >
                 Choose these verses
               </Button>

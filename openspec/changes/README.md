@@ -8,20 +8,32 @@ readable without inferring it.
 Each workstream in the roadmap gets its own change here. A change names the tracker
 items it covers, and its tasks carry those identifiers.
 
-**No change is in flight.** The last two — `precenting-layout-inset` and
-`verse-selector-polish` — were implemented, previewed, verified and archived on
-2026-12-22. The next batch is yet to be planned.
+**Two changes are in flight**, both planned on 2026-12-22 from what the
+operator found while using the two that shipped that morning.
 
 ## Workstream 6 — The verse selector
+
+| Change | Covers | Depends on |
+|---|---|---|
+| [`precenting-region-height`](precenting-region-height/) | #296 — in precenting mode the lyrics can no longer be scrolled: the first fix exported the bar's height from a `'use client'` module, so the server got a client reference, the invalid custom property made the region's `calc()` invalid, and the region grew to the height of its content | nothing |
+| [`verse-selector-apply-and-keyboard`](verse-selector-apply-and-keyboard/) | #297 — the dash and the comma beside the verse-range field close the keyboard, and "Choose these verses" does not open the psalm | nothing |
+
+**The map.** The two are independent: the first is in the precenting route's
+layout, the second in the selector's typed range, and neither needs the other.
+
+The changes before them — `precenting-layout-inset` and `verse-selector-polish`
+— were implemented, previewed, verified and archived on 2026-12-22.
+
+### Delivered
 
 | Change | Covers | Depends on |
 |---|---|---|
 | [`precenting-layout-inset`](archive/2026-12-22-precenting-layout-inset/) | #289 — in precenting mode the bottom line of the lyrics is covered by the bottom bar, because the sing view's fixed-height region does not subtract the precenting bar's 36 px — **delivered and archived** (2026-12-22) | nothing |
 | [`verse-selector-polish`](archive/2026-12-22-verse-selector-polish/) | #290 — the verse selector's own seven: the interface says "stanza" where the visitor knows verses, the range field cannot be typed on a numeric keypad, a psalm with many stanzas does not lay out, the drag gesture is undiscoverable, a swipe selects only the boxes the finger crossed, and the grid takes half a second to appear empty — **delivered and archived** (2026-12-22) | nothing |
 
-**The map.** The two are independent: the layout fix is in the sing view's
-geometry, the polish is in the modal's copy and gestures, and neither change
-needs the other. They are two changes because they are two outcomes — *the
+**The map of the delivered pair.** The two are independent: the layout fix is
+in the sing view's geometry, the polish is in the modal's copy and gestures, and
+neither change needs the other. They are two changes because they are two outcomes — *the
 precenting route's lyrics are not covered* and *the selector works on a
 phone* — and each could be reviewed, verified and reverted on its own.
 

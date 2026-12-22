@@ -93,7 +93,7 @@ describe('the verse selector', () => {
   })
 
   it('offers the resolved range as a selection', () => {
-    renderModal()
+    const { onConfirm } = renderModal()
     fireEvent.change(screen.getByLabelText(/Verse range/i), { target: { value: '1-3' } })
 
     // The stanzas the range covers are marked, and the visitor can choose
@@ -102,8 +102,10 @@ describe('the verse selector', () => {
     expect(screen.getByRole('button', { name: '6' }).getAttribute('data-verse-resolved')).toBeNull()
 
     fireEvent.click(screen.getByRole('button', { name: /Choose these verses/i }))
-    expect(screen.getByRole('button', { name: '1a' }).getAttribute('aria-pressed')).toBe('true')
-    expect(screen.getByRole('button', { name: '6' }).getAttribute('aria-pressed')).toBe('false')
+
+    // Choosing the range is choosing the verses: the selection is applied
+    // and the selector closes, which opens the psalm.
+    expect(onConfirm).toHaveBeenCalledWith([1, 2, 3, 4])
   })
 
   it('understands a list of ranges', () => {
@@ -120,6 +122,18 @@ describe('the verse selector', () => {
     fireEvent.click(screen.getByRole('button', { name: /Insert a dash/i }))
     fireEvent.click(screen.getByRole('button', { name: /Insert a comma/i }))
     expect(field.value).toBe('-,')
+  })
+
+  it('keeps the keyboard open when the dash and the comma are tapped', () => {
+    renderModal()
+
+    // A tap on a button blurs the field, and a blurred field loses the
+    // keyboard — on iOS, the visitor's digits have nowhere to go. The
+    // buttons prevent the default focus change.
+    const dash = screen.getByRole('button', { name: /Insert a dash/i })
+    const comma = screen.getByRole('button', { name: /Insert a comma/i })
+    expect(fireEvent.mouseDown(dash)).toBe(false)
+    expect(fireEvent.mouseDown(comma)).toBe(false)
   })
 
   it('says so when a range names no verse in the psalm', () => {
