@@ -12,7 +12,7 @@ import { chromium } from "/home/gsd/infra/node_modules/playwright/index.mjs";
 const url = process.argv[2] ?? "https://psalter-beta.gsdlabs.dev";
 const shots = process.argv[3] ?? "/tmp/stanza-shots";
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({ args: ["--disable-blink-features=AutomationControlled"] });
 const report = { url, widths: {} };
 
 for (const { name, width, height } of [

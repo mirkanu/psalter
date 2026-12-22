@@ -16,7 +16,7 @@ const shots = process.argv[3] ?? "/tmp/stanza-shots";
 
 const LONG_PRESS_MS = 400;
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({ args: ["--disable-blink-features=AutomationControlled"] });
 const context = await browser.newContext({
   viewport: { width: 390, height: 844 },
   hasTouch: true,
