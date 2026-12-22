@@ -279,7 +279,7 @@ of each other; **#192 first**, because it is the larger user-visible win.
    the input to a recommended-tune revision, and it feeds **#96**
    (`referencedBy` metadata on psalm rows, so unused tunes are visible and
    cheaply evictable).
-   *Change: `openspec/changes/tune-fit-feedback-and-usage/`, with #96.
+   *Change: `openspec/changes/archive/2026-12-22-tune-fit-feedback-and-usage/`, with #96 — **delivered and archived** (2026-12-22).
    **#96 is re-scoped**, and the reason is recorded in that change's design:
    the `referencedBy` JSONB column the issue proposed is obsolete twice over —
    the Neon storage rationale died with Neon, and the reference graph it would
@@ -287,8 +287,8 @@ of each other; **#192 first**, because it is the larger user-visible win.
    the tune list and the tune page. What survives is the visibility half: what
    was really sung (`service_items`), what precentors chose (`set_items`), and
    which tunes nothing references — **69 of the 172** today.*
-   *Status: implemented and merged (PRs #274–#280), deployed to the preview,
-   awaiting the operator's test before production. The reports are read at
+   *Status: implemented and merged (PRs #274–#282), **deployed to production on
+   2026-12-22** with a changelog post, and archived. The reports are read at
    `/admin-only/tune-fit-feedback`; the tunes nothing references are at
    `/admin-only/unreferenced-tunes`. **The usage figures on the public pages were
    withdrawn** at the operator's word (2026-12-21) — "Used in 25 recorded
