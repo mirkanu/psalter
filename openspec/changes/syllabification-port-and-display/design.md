@@ -95,6 +95,33 @@ where it goes if they say yes.
 than upstream's. The comparison report (D4) is what tells us whether that
 matters.
 
+**What the implementation found, and what it did about it.** With the
+patterns missing, the upstream's boundary heuristic is *worse* than the
+dictionary's on many words: it cut "generations" as "ge-nera-ti-ons" and
+"overflowing" as "overf-lo-wing", where the dictionary has "ge-ne-ra-tions"
+and "over-flo-wing". So the port's boundary sources were reordered (this
+was not in the original plan; it is the finding that the comparison report
+forced):
+
+1. **This site's word list** (`project-words.ts`) — the words corrected by
+   hand, in the score. Their count *and* their boundaries.
+2. **The upstream's marked fragments**, plus this site's own marked fragments
+   (`shepherd` → "shep herd", the worked reference in
+   `docs/research/lyric-to-note-alignment.md` §8).
+3. **The dictionary's own boundaries** (`nlp-syllables`), when they give the
+   wanted count. The dictionary knows where an ordinary English word's
+   syllables fall, and this site's word list has already corrected the words
+   it gets wrong.
+4. **The nearest syllables merged**, when the metre asks for fewer syllables
+   than the dictionary found: "generations" asked for three becomes
+   "gene-ra-tions", not a new guess.
+5. **The upstream's vowel-group heuristic**, last — only when the metre asks
+   for *more* syllables than the dictionary found.
+
+With that order, the change under the notes is small and all of it is an
+improvement, and the metre-fitted split keeps the dictionary's boundaries
+wherever the counts agree.
+
 ### D3 — Two questions to ask the splitter, and never a third
 
 **Count-preserving (the inline staff).** For each word, the number of
@@ -114,6 +141,12 @@ and it is display-only: no note is involved.
 *Alternative considered:* fit the inline `w:` lines to the metre as well.
 Rejected for this change — the inline count is pinned by the notes, and a
 metre-fitted count would silently move syllables between notes.
+
+*What this means for the two surfaces.* The counts under the notes and the
+counts in the printed lyrics are not always the same: under the notes the
+count is the count the notes require, and in the lyrics it is the metre's
+count for that line. The spec says so, and the comparison report measures
+how often they differ.
 
 ### D4 — The strategy switch, the permanent record, and the comparison
 
