@@ -59,6 +59,12 @@ and the control SHALL NOT be offered there.
 - **THEN** the settings menu does not offer the syllable split
 - **AND** the lyrics under the notes are unchanged
 
+#### Scenario: The printed split is the one that is sung
+
+- **WHEN** a visitor compares the split in the lyrics with the syllables
+  under the notes in the inline staff
+- **THEN** they are the same syllables of the same words
+
 ### Requirement: The words themselves are unchanged
 
 Turning the split on SHALL only add the boundaries inside a word. No word

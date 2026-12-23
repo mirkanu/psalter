@@ -97,11 +97,19 @@ export function countPreservingPieces(line: string): string[] {
  * abcjs separator — the hyphen is a token separator, not typography.
  */
 export function countPreservingWords(line: string): string[] {
-  const words: string[] = []
+  return countPreservingPiecesByWord(line).map(formatPiecesForAbc)
+}
+
+/**
+ * The syllables of a line, one entry per word: the pieces of each word, in
+ * order, with the elided words dropped.
+ */
+export function countPreservingPiecesByWord(line: string): string[][] {
+  const words: string[][] = []
   for (const word of line.split(/\s+/).filter(Boolean)) {
     const pieces = portedPiecesForWord(word)
     if (pieces.length === 0) continue
-    words.push(formatPiecesForAbc(pieces))
+    words.push(pieces)
   }
   return words
 }

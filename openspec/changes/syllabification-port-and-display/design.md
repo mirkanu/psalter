@@ -122,31 +122,36 @@ With that order, the change under the notes is small and all of it is an
 improvement, and the metre-fitted split keeps the dictionary's boundaries
 wherever the counts agree.
 
-### D3 — Two questions to ask the splitter, and never a third
+### D3 — One question to ask the splitter
 
-**Count-preserving (the inline staff).** For each word, the number of
-syllables the line already has is taken from the current splitter, and the
-ported splitter is asked for that many pieces: `splitMetricalWord(word, n)`.
-The boundaries inside the word improve; the count cannot move, so the
-`w:` line still has one token per note and the alignment is untouched by
-construction. Where the ported splitter cannot produce that many pieces, the
-current split is used for that word.
+**Count-preserving.** For each word, the number of syllables the line already
+has is taken from the current splitter, and the ported splitter is asked for
+that many pieces: `splitMetricalWord(word, n)`. The boundaries inside the word
+improve; the count cannot move, so the `w:` line still has one token per note
+and the alignment is untouched by construction. Where the ported splitter
+cannot produce that many pieces, the current split is used for that word.
 
-**Metre-fitted (the printed lyrics).** Where the split is only printed, the
-line is fitted to the metre's syllable count with the upstream's
-`fitMetricalLine`, using the psalm version's metre, and the words are split
-to the fitted counts. This is the case the upstream splitter was built for,
-and it is display-only: no note is involved.
+This is the path **both** surfaces use: the inline staff, where the count is
+pinned by the notes, and the printed lyrics, where nothing is pinned at all.
+
+*What the implementation found.* The plan had the printed lyrics *fitted* to
+the metre — the upstream splitter's headline feature, and the reason to port
+it. The comparison report showed why that is the wrong answer for this
+corpus: **2,081 of the 8,814 lines do not add up to their metre's count**, so
+fitting a line means dividing a word that is not divided in the singing —
+"thanks" became "tha-nks", "Praise" became "prai-se", and on some lines the
+fit failed outright. A visitor turning the split on wants to see how the word
+is sung, and the honest answer is the syllables the site actually sings.
+
+So the printed lyrics show the count-preserving split, which is the same
+syllables the inline staff prints under the notes. The upstream's fitting
+(`fitMetricalLine`) stays in the ported module — it is part of the ported
+upstream API — but the site does not use it, and the comparison command
+reports the figure that says why.
 
 *Alternative considered:* fit the inline `w:` lines to the metre as well.
-Rejected for this change — the inline count is pinned by the notes, and a
-metre-fitted count would silently move syllables between notes.
-
-*What this means for the two surfaces.* The counts under the notes and the
-counts in the printed lyrics are not always the same: under the notes the
-count is the count the notes require, and in the lyrics it is the metre's
-count for that line. The spec says so, and the comparison report measures
-how often they differ.
+Rejected — the inline count is pinned by the notes, and a metre-fitted count
+would silently move syllables between notes.
 
 ### D4 — The strategy switch, the permanent record, and the comparison
 
@@ -187,6 +192,8 @@ hidden when it does not apply.
 
 The printed form is `shep-herd` — a hyphen with no space. The `w:` line keeps
 abcjs's `shep- herd` convention, which is a token separator, not typography.
+The printed syllables are the ones the site sings: the same syllables the
+inline staff prints under the notes (D3).
 
 *Alternative considered:* always showing the row and marking it
 inapplicable. Rejected — a control that does nothing is a worse answer than

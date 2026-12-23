@@ -1,7 +1,8 @@
 import { syllabifyForAbc } from './syllables/legacy'
 import {
+  countPreservingPieces,
+  countPreservingPiecesByWord,
   countPreservingSplit,
-  fittedSplitForLine,
   formatPiecesForDisplay,
 } from './syllables/switch'
 import { legacyPiecesOfLine } from './syllables/legacy'
@@ -47,16 +48,21 @@ export function syllabifyLineForAbc(line: string): string {
  * The syllables of a line, in the form a reader reads them — with a hyphen
  * and no space.
  *
- * Where the line is fitted to the metre, the count is the metre's; where the
- * metre is unknown, the words are split by their own counts.
+ * These are the syllables the site sings: the count is the count the line
+ * already has, so the printed split and the split under the notes are the
+ * same. The ported splitter can also *fit* a line to its metre's count (see
+ * `src/lib/syllables/metrical-syllables.ts`), but the site does not use that
+ * here: in this corpus the words of a line often do not add up to the metre's
+ * count, and fitting them means dividing a word that is not divided in the
+ * singing ("thanks" → "tha-nks").
  */
-export function syllabifyLineForDisplay(
-  line: string,
-  meter: string | null | undefined,
-  lineIndex: number,
-): string {
+export function syllabifyLineForDisplay(line: string): string {
   if (SYLLABIFIER_STRATEGY === 'ported') {
-    return fittedSplitForLine(line, meter, lineIndex)
+    // One entry per word, so that the words keep their spaces; the syllables
+    // inside a word are joined with a hyphen.
+    return countPreservingPiecesByWord(line)
+      .map((pieces) => formatPiecesForDisplay(pieces))
+      .join(' ')
   }
   return formatPiecesForDisplay(legacyPiecesOfLine(line))
 }

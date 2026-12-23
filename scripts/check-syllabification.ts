@@ -30,6 +30,7 @@ import postgres from 'postgres'
 import { isNotNull } from 'drizzle-orm'
 import * as schema from '../src/db/schema'
 import { syllabifyForAbc, syllabifyLineForAbc, syllabifyLineForDisplay } from '../src/lib/lyrics'
+import { expectedSyllablesByLine } from '../src/lib/meter-syllable-shape'
 import {
   legacySplitOfLine,
   loadLegacySyllabificationRecord,
@@ -78,9 +79,9 @@ async function main() {
     .where(isNotNull(schema.psalmVersions.lyricsStructured))
 
   const underNotes: LineComparison[] = []
-  const inLyrics: LineComparison[] = []
   let recordMismatches = 0
   let lines = 0
+  let linesOffTheMetre = 0
 
   for (const row of rows) {
     for (const [stanzaIndex, stanza] of (row.lyrics ?? []).entries()) {
@@ -92,6 +93,7 @@ async function main() {
         if (legacySplitOfLine(line.text, record) !== legacy) recordMismatches += 1
 
         const current = syllabifyLineForAbc(line.text)
+        const legacyCount = legacy.split(/\s+/).filter(Boolean).length
         underNotes.push({
           psalmVersionId: row.id,
           psalterNumber: row.psalterNumber,
@@ -101,23 +103,19 @@ async function main() {
           text: line.text,
           legacy,
           current,
-          legacyCount: legacy.split(/\s+/).filter(Boolean).length,
+          legacyCount,
           currentCount: current.split(/\s+/).filter(Boolean).length,
         })
 
-        const fitted = syllabifyLineForDisplay(line.text, row.meter, lineIndexInStanza)
-        inLyrics.push({
-          psalmVersionId: row.id,
-          psalterNumber: row.psalterNumber,
-          meter: row.meter,
-          stanzaIndex,
-          lineIndexInStanza,
-          text: line.text,
-          legacy,
-          current: fitted,
-          legacyCount: legacy.split(/\s+/).filter(Boolean).length,
-          currentCount: fitted.split(/\s+/).filter(Boolean).length,
-        })
+        // The line's syllable count against its metre's count for that line.
+        // This is the figure that says why the site does not *fit* the lyrics
+        // to the metre: where the words of a line do not add up to the
+        // metre's count, fitting them means dividing a word that is not
+        // divided in the singing.
+        const expected = expectedSyllablesByLine(row.meter ?? null)?.[lineIndexInStanza]
+        if (expected !== undefined && legacyCount !== expected) {
+          linesOffTheMetre += 1
+        }
       }
     }
   }
@@ -135,7 +133,6 @@ async function main() {
   }
 
   const under = summarise(underNotes)
-  const inPrint = summarise(inLyrics)
 
   const report = {
     generated_at: new Date().toISOString(),
@@ -149,17 +146,21 @@ async function main() {
       agrees_with_the_legacy_splitter: recordMismatches === 0,
       lines_that_disagree: recordMismatches,
     },
-    under_the_notes: {
+    the_split: {
       note:
-        'The count-preserving split — what the inline staff prints under the notes. ' +
-        'The syllable count of a line is pinned by the notes, so countChanged must be 0.',
+        'The split the site now uses, against the split it used before: the ' +
+        'count-preserving split, which is what the inline staff prints under the notes and ' +
+        'what the printed lyrics show when the syllable split is turned on. The syllable count ' +
+        'of a line is pinned by the notes, so countChanged must be 0.',
       ...under,
     },
-    in_the_lyrics: {
+    lines_off_the_metre: {
       note:
-        'The metre-fitted split — what the printed lyrics show when the syllable split is turned on. ' +
-        'The metre decides the count here, so countChanged is expected.',
-      ...inPrint,
+        'Lines whose syllable count is not the count their metre asks for. This is why the ' +
+        'site does not fit the printed lyrics to the metre: fitting a line that does not add up ' +
+        'means dividing a word that is not divided in the singing.',
+      lines: linesOffTheMetre,
+      of: lines,
     },
   }
 
@@ -171,12 +172,10 @@ async function main() {
   console.log(
     `  the permanent record agrees with the legacy splitter on every line: ${recordMismatches === 0}`,
   )
-  console.log('  under the notes (count-preserving):')
+  console.log('  the split the site now uses (count-preserving):')
   console.log(`    lines whose split changed:      ${under.changed}`)
   console.log(`    lines whose COUNT changed:       ${under.countChanged}`)
-  console.log('  in the lyrics (metre-fitted):')
-  console.log(`    lines whose split changed:      ${inPrint.changed}`)
-  console.log(`    lines whose count changed:       ${inPrint.countChanged}`)
+  console.log(`  lines whose syllable count is not their metre's count: ${linesOffTheMetre} of ${lines}`)
 
   if (under.countChanged > 0) {
     console.log('\n  Lines whose count changed under the notes (these must be none):')

@@ -11,10 +11,9 @@ interface StanzaListProps {
    *  plan item (see plan-milestone-2-public-beta.md §lyrics-display). */
   stanzaMeter?: string | null
   /** When true, each line is printed with its syllable split ("shep-herd").
-   *  The split is fitted to the metre's syllable count for that line; where
-   *  the metre is unknown, or the line will not fit, the words are split by
-   *  their own counts. The words themselves never change — only the
-   *  boundaries inside a word. */
+   *  The split is the one the site sings — the same syllables the inline
+   *  staff prints under the notes. The words themselves never change; only
+   *  the boundaries inside a word. */
   showSyllables?: boolean
 }
 
@@ -60,11 +59,9 @@ export function StanzaList({ stanzas, className, stanzaMeter, showSyllables = fa
                 ? ' cm-indent-2'
                 : ' cm-indent-4'
               : ''
-            // The split is fitted to the metre's count for THIS line — the
-            // line's place in the stanza is what says which metre line it is.
-            const text = showSyllables
-              ? syllabifyLineForDisplay(line.text, stanzaMeter, j)
-              : line.text
+            // The syllables the site sings — the same ones the inline staff
+            // prints under the notes.
+            const text = showSyllables ? syllabifyLineForDisplay(line.text) : line.text
             return (
               <div key={j} className={`verse-line${indentClass}`}>
                 <span className="verse-number">

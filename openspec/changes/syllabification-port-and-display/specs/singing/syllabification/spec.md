@@ -12,24 +12,14 @@ previous syllabification is kept, and how the two are compared.
 
 Where the site prints the syllables of a psalm's words, the syllables SHALL
 come from one splitting behaviour, so that the lyrics under the notes and the
-lyrics in the lyrics view are split by the same rule.
+lyrics in the lyrics view are the same syllables of the same words.
 
 #### Scenario: The lyrics under the notes and the lyrics view agree
 
 - **WHEN** a visitor reads a psalm in the inline staff view and then reads the
   same psalm in the lyrics view with the syllable split turned on
-- **THEN** both are split by the same behaviour
-- **AND** where the metre and the notes ask for the same number of syllables
-  in a word, the printed split and the sung split are the same
-
-#### Scenario: The metre and the notes may ask for different counts
-
-- **WHEN** the metre's count for a line and the count the notes require for
-  that line differ
-- **THEN** the split under the notes follows the notes, and the printed split
-  follows the metre
-- **AND** the comparison command reports the lines where the two counts
-  differ
+- **THEN** the syllables shown under the notes and the syllables shown in the
+  lyrics are the same syllables of the same words
 
 #### Scenario: The split is the same wherever it is printed
 
