@@ -370,7 +370,47 @@ the psalm. Two more changes, both planned on 2026-12-22:
 
 **Production is untouched**, and stays that way until the operator says so.
 
-### Workstream 7 — Larger work, later
+### Workstream 7 — The syllabification (the words the site sings)
+
+*OpenSpec change: `openspec/changes/syllabification-port-and-display/` (PR
+#310). Issues **#308** and **#309**.*
+
+The syllables the site prints were split by `nlp-syllables` plus a hand-written
+override table, and were only ever visible under the notes. Two things change:
+
+- **The splitter.** The metrical syllabifier from [Dieuwe de Boer's
+  open-1650](https://github.com/kadencartwright/open-1650) (MIT) is ported into
+  `src/lib/syllables/`. It is given a number of syllables and works out where
+  the boundaries inside a word fall. Only the *code* was taken — none of the
+  upstream corpus, whose underlay layer is CC0-intended but not formally
+  dedicated and whose text is not ours.
+- **A permanent backup.** Every distinct word's split before the change is in
+  `data/syllabification/legacy-word-splits.json`, and the old splitter stays
+  behind one switch. A revert is one edit, and it is exact: the legacy
+  rendering is byte for byte what it was.
+- **A toggle.** The sing view's settings menu gains a **Syllables** row
+  (`Off | On`), remembered on the visitor's device, which prints the split in
+  the lyrics of every view except the inline ones — which already print the
+  syllables under the notes.
+
+The count of a line placed under notes cannot move: the splitter is asked for
+the count the site already has, and `npm run check:syllabification` measures
+that over the whole corpus — **no** line of the 8,814 draws a different
+number of syllables, before the metre or after it, and the letters of every
+line are the same. 112 lines draw their syllables differently, and every one
+of them is a fix ("ever- las- ting" → "ever- last- ing", "she- pherd" →
+"shep- herd").
+
+Where the split is only printed, it is **not** fitted to the metre: 2,219 of
+the 8,814 lines do not add up to their metre's count, and fitting them means
+dividing a word that is not divided in the singing. The lyrics show the
+syllables the site sings.
+
+**Open for the operator:** the hyphenation patterns the upstream splitter uses
+(`hyphenation.en-us`) carry no licence statement, so they are not used — the
+port keeps a seam where a licensed pattern source would go.
+
+### Workstream 8 — Larger work, later
 
 - **#22** — expand admin inline-edit to cover all tune and psalm metadata.
 - **#20** — full audit of syllable-to-note alignment across approved tunes,
@@ -412,4 +452,4 @@ decision — into a workstream, deferred, or closed.
 4. The GitHub issue is closed with what changed, what was measured, what was
    verified, and what was deliberately left out.
 
-**Last updated: 2026-12-20.**
+**Last updated: 2026-12-23.**

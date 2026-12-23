@@ -32,7 +32,7 @@ import { FullscreenOverlay } from './FullscreenOverlay'
 import { StanzaList } from './StanzaList'
 import { BackToNotationButton } from './BackToNotationButton'
 import { splitOnPhraseBreaks, countNoteHeads } from '@/lib/abc-phrases'
-import { syllabifyForAbc } from '@/lib/lyrics'
+import { finalizeWLineText } from '@/lib/lyrics'
 import { buildWLineFromSolfa } from '@/lib/abc-melisma'
 import {
   groupStanzasIntoCycles,
@@ -80,6 +80,10 @@ export interface NotationRendererProps {
   /** When false, hides the "Lyrics only" view mode and omits `w:` lines from
    *  the staff. Used on tune detail pages where lyrics are out of scope. */
   showLyrics?: boolean
+  /** When true, the lyrics print the syllable split ("shep-herd"). The sing
+   *  view's settings menu owns the choice; the inline staff is unaffected
+   *  either way, because it prints the syllables under the notes. */
+  showLyricsSyllables?: boolean
   /** Called whenever the active view mode changes. Used by PsalmTabs to switch
    *  the desktop layout between stacked (Staff/Solfège) and 2-column (Lyrics). */
   onViewModeChange?: (mode: ViewMode) => void
@@ -496,6 +500,7 @@ export function NotationRenderer({
   meterVariant,
   stanzaMeter,
   showLyrics = true,
+  showLyricsSyllables = false,
   // Default w-line emission to `showLyrics` so existing call sites that
   // pass neither flag keep their current behaviour. Tune-page callers
   // pass showLyrics:false + renderWLineUnderStaff:true to emit w: lines
@@ -1420,7 +1425,12 @@ export function NotationRenderer({
           musicForPhrase,
         )
       } else {
-        raw = syllabifyForAbc(text)
+        // The text is already syllabified — by the cycle model, with the
+        // splitter the strategy switch names. The legacy strategy syllabifies
+        // it a second time here, because that is what the site renders today;
+        // the ported splitter's output is already final (see
+        // `finalizeWLineText`).
+        raw = finalizeWLineText(text)
       }
       let tokens = raw.split(/\s+/).filter(Boolean)
 
@@ -1635,7 +1645,7 @@ export function NotationRenderer({
             // wLineForSyllables first would truncate syllables from the end
             // when the second forceMatch reduces to nonMelismaSlots.
             let syllTokens: string[] = rawText.trim()
-              ? syllabifyForAbc(rawText.replace(/\n/g, ' ')).split(/\s+/).filter(Boolean)
+              ? finalizeWLineText(rawText.replace(/\n/g, ' ')).split(/\s+/).filter(Boolean)
               : []
 
             // Force-fit to the exact number of non-melisma note slots.
@@ -1969,7 +1979,7 @@ export function NotationRenderer({
               continue
             }
             if (phrasePositions != null) {
-              const syllableTokens = syllabifyForAbc(text).split(/\s+/).filter(Boolean)
+              const syllableTokens = finalizeWLineText(text).split(/\s+/).filter(Boolean)
               const noteCount = countNoteHeads(cleanedBody)
               const nonMelismaSlots = Math.max(0, noteCount - phrasePositions.length)
               const fitted = forceMatchMeterShape([syllableTokens], [nonMelismaSlots])
@@ -2229,7 +2239,11 @@ export function NotationRenderer({
         {subtitle && (
           <p className="lyrics-subtitle psalm-subtitle italic">{subtitle}</p>
         )}
-        <StanzaList stanzas={stanzas} stanzaMeter={stanzaMeter} />
+        <StanzaList
+          stanzas={stanzas}
+          stanzaMeter={stanzaMeter}
+          showSyllables={showLyricsSyllables}
+        />
       </div>
     ) : null
 
@@ -2352,7 +2366,11 @@ export function NotationRenderer({
         {subtitle && (
           <p className="lyrics-subtitle psalm-subtitle italic">{subtitle}</p>
         )}
-        <StanzaList stanzas={stanzas} stanzaMeter={stanzaMeter} />
+        <StanzaList
+          stanzas={stanzas}
+          stanzaMeter={stanzaMeter}
+          showSyllables={showLyricsSyllables}
+        />
       </div>
     )
   }

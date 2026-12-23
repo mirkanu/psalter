@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import type { Stanza } from '@/lib/lyrics-structured'
+import { syllabifyLineForDisplay } from '@/lib/lyrics'
 
 interface StanzaListProps {
   stanzas: Stanza[]
@@ -9,6 +10,11 @@ interface StanzaListProps {
    *  Other metres leave lines flush-left — non-CM indentation is a future
    *  plan item (see plan-milestone-2-public-beta.md §lyrics-display). */
   stanzaMeter?: string | null
+  /** When true, each line is printed with its syllable split ("shep-herd").
+   *  The split is the one the site sings — the same syllables the inline
+   *  staff prints under the notes. The words themselves never change; only
+   *  the boundaries inside a word. */
+  showSyllables?: boolean
 }
 
 /**
@@ -36,7 +42,7 @@ interface StanzaListProps {
  * (A+/A- controls). No new CSS is introduced by this component beyond the
  * grid-row markup and CM indent modifiers.
  */
-export function StanzaList({ stanzas, className, stanzaMeter }: StanzaListProps): ReactNode {
+export function StanzaList({ stanzas, className, stanzaMeter, showSyllables = false }: StanzaListProps): ReactNode {
   if (!stanzas || stanzas.length === 0) return null
   const isCm = (stanzaMeter ?? '').trim().toUpperCase() === 'CM'
   return (
@@ -53,12 +59,20 @@ export function StanzaList({ stanzas, className, stanzaMeter }: StanzaListProps)
                 ? ' cm-indent-2'
                 : ' cm-indent-4'
               : ''
+            // The syllables the site sings — the same ones the inline staff
+            // prints under the notes. A line whose syllables were set by hand
+            // is printed as the precentors set it.
+            const text = showSyllables
+              ? line.syllables && line.syllables.length > 0
+                ? line.syllables.join(' ')
+                : syllabifyLineForDisplay(line.text)
+              : line.text
             return (
               <div key={j} className={`verse-line${indentClass}`}>
                 <span className="verse-number">
                   {line.bibleVerseRef !== undefined ? line.bibleVerseRef : ''}
                 </span>
-                <span className="verse-text">{line.text}</span>
+                <span className="verse-text">{text}</span>
               </div>
             )
           })}

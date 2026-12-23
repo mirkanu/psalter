@@ -55,6 +55,10 @@ interface Props {
   /** Whether the scanned original is currently shown in place of live abcjs. */
   showOriginal: boolean
   onShowOriginalChange: (next: boolean) => void
+  /** Whether the lyrics print the syllable split ("shep-herd"). Off until the
+   *  visitor asks for it. */
+  lyricsSyllables: boolean
+  onLyricsSyllablesChange: (next: boolean) => void
 }
 
 export function GearPopover({
@@ -74,6 +78,8 @@ export function GearPopover({
   originalScanAvailable,
   showOriginal,
   onShowOriginalChange,
+  lyricsSyllables,
+  onLyricsSyllablesChange,
 }: Props) {
   const router = useRouter()
 
@@ -86,6 +92,9 @@ export function GearPopover({
     viewMode === 'solfege-split'
   const isStaff = viewMode === 'staff' || viewMode === 'staff-split'
   const isSplit = viewMode === 'staff-split' || viewMode === 'solfege-split'
+  // The inline views print the syllables under the notes, so the syllable
+  // split in the lyrics has nothing to do there.
+  const isInlineNotation = viewMode === 'staff' || viewMode === 'solfege'
 
   // Issue #59 point 3 — derive visual 'active' state for the sub-toggles so
   // they still show which family/layout the user is currently in, even from
@@ -528,6 +537,53 @@ export function GearPopover({
             )}
 
         </div>
+
+        {/* Syllables — the syllable split in the lyrics ("shep-herd").
+            Not offered in the inline views: the inline staff already prints
+            the syllables under the notes, so there is nothing for the control
+            to do there. Same "hide a row that does not apply" rule as the
+            Score row above. */}
+        {!isInlineNotation && (
+          <div
+            role="radiogroup"
+            aria-label="Syllable split in the lyrics"
+            data-settings-sub="lyrics-syllables"
+          >
+            <span className="text-xs text-muted-foreground">Syllables:</span>
+            <div className="flex items-center gap-1 mt-1">
+              <button
+                type="button"
+                role="radio"
+                aria-checked={!lyricsSyllables}
+                aria-label="Syllables off"
+                onClick={() => onLyricsSyllablesChange(false)}
+                className={[
+                  'h-8 inline-flex items-center gap-1.5 px-2 rounded-md text-sm active:scale-[0.90] transition-[transform,background,color] duration-75',
+                  !lyricsSyllables
+                    ? 'bg-foreground text-background'
+                    : 'text-muted-foreground hover:bg-muted',
+                ].join(' ')}
+              >
+                <span className="text-xs font-medium">Off</span>
+              </button>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={lyricsSyllables}
+                aria-label="Syllables on"
+                onClick={() => onLyricsSyllablesChange(true)}
+                className={[
+                  'h-8 inline-flex items-center gap-1.5 px-2 rounded-md text-sm active:scale-[0.90] transition-[transform,background,color] duration-75',
+                  lyricsSyllables
+                    ? 'bg-foreground text-background'
+                    : 'text-muted-foreground hover:bg-muted',
+                ].join(' ')}
+              >
+                <span className="text-xs font-medium">On</span>
+              </button>
+            </div>
+          </div>
+        )}
 
         <Separator className="my-2" />
 

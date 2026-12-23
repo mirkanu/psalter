@@ -1,5 +1,5 @@
 import type { Stanza } from './lyrics-structured'
-import { syllabifyForAbc } from './lyrics'
+import { syllabifyLineForAbc, syllabifyPresetSyllablesForAbc } from './lyrics'
 
 /**
  * Stanza-cycle model (D-11, D-12, D-19, D-20).
@@ -118,8 +118,8 @@ export function mapCycleToPhraseSyllableLines(
     for (const l of slice) {
       const syllabified =
         l.syllables && l.syllables.length > 0
-          ? l.syllables.join(' ')
-          : syllabifyForAbc(l.text)
+          ? syllabifyPresetSyllablesForAbc(l.syllables)
+          : syllabifyLineForAbc(l.text)
       // MOBILE-06 / locked decision 3: glue the plain Bible-verse digit to the first
       // syllable (no markup, no separator) — matches serialiseLyrics. A w: line is
       // plain ABC text abcjs renders into its own SVG <text> nodes, so raised/small

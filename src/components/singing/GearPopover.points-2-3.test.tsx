@@ -55,6 +55,8 @@ function renderGearPopover(overrides: RenderOverrides = {}) {
     originalScanAvailable: true,
     showOriginal: false,
     onShowOriginalChange: vi.fn(),
+    lyricsSyllables: false,
+    onLyricsSyllablesChange: vi.fn(),
   }
   return render(<GearPopover {...defaultProps} />)
 }
@@ -126,6 +128,8 @@ describe('GearPopover — issue #59 point 3 (sub-toggles from Lyrics Only)', () 
       originalScanAvailable: true,
       showOriginal: false,
       onShowOriginalChange: vi.fn(),
+      lyricsSyllables: false,
+      onLyricsSyllablesChange: vi.fn(),
     }
     render(<GearPopover {...props} />)
     fireEvent.click(screen.getByRole('radio', { name: 'Staff' }))
@@ -153,6 +157,8 @@ describe('GearPopover — issue #59 point 3 (sub-toggles from Lyrics Only)', () 
       originalScanAvailable: true,
       showOriginal: false,
       onShowOriginalChange: vi.fn(),
+      lyricsSyllables: false,
+      onLyricsSyllablesChange: vi.fn(),
     }
     render(<GearPopover {...props} />)
     fireEvent.click(screen.getByRole('radio', { name: 'Solfege' }))
@@ -180,6 +186,8 @@ describe('GearPopover — issue #59 point 3 (sub-toggles from Lyrics Only)', () 
       originalScanAvailable: true,
       showOriginal: false,
       onShowOriginalChange: vi.fn(),
+      lyricsSyllables: false,
+      onLyricsSyllablesChange: vi.fn(),
     }
     render(<GearPopover {...props} />)
     fireEvent.click(screen.getByRole('radio', { name: 'Staff' }))
@@ -207,6 +215,8 @@ describe('GearPopover — issue #59 point 3 (sub-toggles from Lyrics Only)', () 
       originalScanAvailable: true,
       showOriginal: false,
       onShowOriginalChange: vi.fn(),
+      lyricsSyllables: false,
+      onLyricsSyllablesChange: vi.fn(),
     }
     render(<GearPopover {...props} />)
     fireEvent.click(screen.getByRole('radio', { name: 'Split-Leaf' }))
@@ -235,6 +245,8 @@ describe('GearPopover — issue #59 point 3 (sub-toggles from Lyrics Only)', () 
       originalScanAvailable: true,
       showOriginal: false,
       onShowOriginalChange: vi.fn(),
+      lyricsSyllables: false,
+      onLyricsSyllablesChange: vi.fn(),
     }
     render(<GearPopover {...props} />)
     fireEvent.click(screen.getByRole('radio', { name: 'Inline' }))
@@ -261,6 +273,8 @@ describe('GearPopover — issue #59 point 3 (sub-toggles from Lyrics Only)', () 
       originalScanAvailable: true,
       showOriginal: false,
       onShowOriginalChange: vi.fn(),
+      lyricsSyllables: false,
+      onLyricsSyllablesChange: vi.fn(),
     }
     render(<GearPopover {...props} />)
     fireEvent.click(screen.getByRole('radio', { name: 'Staff' }))
