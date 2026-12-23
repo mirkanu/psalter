@@ -394,12 +394,12 @@ override table, and were only ever visible under the notes. Two things change:
   syllables under the notes.
 
 The count of a line placed under notes cannot move: the splitter is asked for
-the count the line already has, and `npm run check:syllabification` measures
-that over the whole corpus — **no** line of the 8,814 has a different number
-of syllables, and the letters of every line are the same. One line of the
-8,814 draws a different number *under* the notes, and it is a line whose
-syllables do not add up to its metre: the site has to make up the difference,
-and what it makes up depends on the letters the line has.
+the count the site already has, and `npm run check:syllabification` measures
+that over the whole corpus — **no** line of the 8,814 draws a different
+number of syllables, before the metre or after it, and the letters of every
+line are the same. 112 lines draw their syllables differently, and every one
+of them is a fix ("ever- las- ting" → "ever- last- ing", "she- pherd" →
+"shep- herd").
 
 Where the split is only printed, it is **not** fitted to the metre: 2,219 of
 the 8,814 lines do not add up to their metre's count, and fitting them means

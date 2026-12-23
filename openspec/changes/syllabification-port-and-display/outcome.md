@@ -38,21 +38,22 @@ legacy rendering is byte for byte what it was.
 
 | | figure |
 |---|---|
-| lines whose `w:` line changed | 279 |
+| lines whose `w:` line changed | 112 |
 | **lines whose syllable count changed** | **0** |
 | lines whose letters changed | 0 |
-| lines whose syllable count under the notes changed, after the metre | 1 |
+| lines whose syllable count under the notes changed, after the metre | 0 |
 
-The number of syllables in a line is the number the site drew before the
-port, on every line of the corpus: the ported splitter is asked for the count
-the site draws, and the letters of every line are the same.
+Not one line of the corpus draws a different number of syllables — neither
+before the metre nor after it — and the letters of every line are the same.
+`src/lib/syllables/count-preservation.test.ts` asserts all three over the
+whole corpus.
 
-The count **under** the notes — the count after the renderer has fitted the
-line to the number of notes its phrase has — moves on one line of 8,814:
-"and of iniquity", whose syllables do not add up to its metre. The site has to
-make up the difference, and what it makes up depends on the letters the line
-has. The comparison command reports that line, and
-`src/lib/syllables/count-preservation.test.ts` asserts the rest.
+**What the port changes, and what it keeps.** Where the port knows a word
+better than the site's own splitter — this site's word list, or the marked
+fragments from the upstream — the port's boundaries are used; where it does
+not, the site's own rendering is kept. So "shepherd" is now "shep-herd" (the
+marked fragment), "everlasting" is "ever-last-ing", and a word the port has
+no better answer for is drawn exactly as it is today.
 
 Every one of the changes is an improvement:
 
@@ -68,7 +69,7 @@ The printed split, when the visitor turns the control on:
 
 | | figure |
 |---|---|
-| lines whose printed split changed | 222 |
+| lines whose printed split changed | 55 |
 | lines whose printed syllable count changed | 0 |
 | lines whose words changed | 0 |
 

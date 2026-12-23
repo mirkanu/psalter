@@ -559,6 +559,12 @@ export function splitMetricalWord(word: string, desiredCount: number): string[] 
     }
     const mergedProject = mergePieces(projectPieces, desiredCount)
     if (mergedProject) return withTrailingPunctuation(restoreCase(mergedProject, word), word)
+    // The word list knows this word, and it is asked for more syllables than
+    // the word has. The list is never overruled by a dictionary, so the
+    // site's own rendering of the word is kept — the boundaries the site
+    // draws today, rather than a dictionary's.
+    const renderedProject = legacyRenderedPiecesOfWord(word)
+    if (renderedProject.length === desiredCount) return renderedProject
   }
   // In Psalm 2:6 the received edition underlines these three-spoken-syllable
   // words to compress them into two metrical note positions. Keep the initial

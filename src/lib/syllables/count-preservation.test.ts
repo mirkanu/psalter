@@ -64,7 +64,7 @@ describe('the syllables under the notes', () => {
     }
   })
 
-  it('keep their number under the notes, on every line but one', async () => {
+  it('keep their number under the notes, on every line of the corpus', async () => {
     const client = postgres(process.env.DATABASE_URL!, { max: 1 })
     try {
       const db = drizzle(client, { schema })
@@ -96,10 +96,10 @@ describe('the syllables under the notes', () => {
       }
 
       expect(lines).toBeGreaterThan(8000)
-      // The one line that moves is a line whose syllables do not add up to
-      // its metre: the site has to make up the missing ones, and what it
-      // makes up depends on the letters the line has.
-      expect([...new Set(moved)]).toEqual(['and of iniquity'])
+      // Not one line of the corpus draws a different number of syllables
+      // under the notes — not even the lines whose syllables do not add up
+      // to their metre, where the site has to make up the difference.
+      expect([...new Set(moved)]).toEqual([])
     } finally {
       await client.end()
     }
