@@ -79,18 +79,18 @@ the sing view. Every task below carries the item it implements.
 
 ## 5. The control in the settings menu (#309)
 
-- [ ] 5.1 Add the **Syllables** row to `GearPopover` — `Off | On`, in the
+- [x] 5.1 Add the **Syllables** row to `GearPopover` — `Off | On`, in the
   style of the existing Score row — hidden in the inline staff view, wired to
   `SingingView`, and remembered in `localStorage` under
   `psalter-lyrics-syllables`, off by default. Verify: a component test shows
   the row with the current state, the row is absent in the inline staff view,
   and the choice survives a remount.
-- [ ] 5.2 Make `StanzaList` print the metre-fitted split when it is asked to:
+- [x] 5.2 Make `StanzaList` print the metre-fitted split when it is asked to:
   the line is fitted to the psalm version's metre, and a line that will not
   fit falls back to the base counts rather than failing. Verify: a component
   test shows the same words, in the same order, with the same verse numbers
   and the same common-metre indentation, with and without the split.
-- [ ] 5.3 Carry the choice from `SingingView` through `NotationRenderer` to
+- [x] 5.3 Carry the choice from `SingingView` through `NotationRenderer` to
   the lyrics of every sing view except the inline staff. Verify: a test shows
   the Lyrics view, the Legacy view and the split-leaf views splitting the
   words, and the inline staff's `w:` lines unchanged.

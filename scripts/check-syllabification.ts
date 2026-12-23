@@ -53,7 +53,6 @@ interface LineComparison {
   psalterNumber: string | null
   meter: string | null
   stanzaIndex: number
-  lineIndex: number
   lineIndexInStanza: number
   text: string
   legacy: string

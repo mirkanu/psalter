@@ -80,6 +80,10 @@ export interface NotationRendererProps {
   /** When false, hides the "Lyrics only" view mode and omits `w:` lines from
    *  the staff. Used on tune detail pages where lyrics are out of scope. */
   showLyrics?: boolean
+  /** When true, the lyrics print the syllable split ("shep-herd"). The sing
+   *  view's settings menu owns the choice; the inline staff is unaffected
+   *  either way, because it prints the syllables under the notes. */
+  showLyricsSyllables?: boolean
   /** Called whenever the active view mode changes. Used by PsalmTabs to switch
    *  the desktop layout between stacked (Staff/Solfège) and 2-column (Lyrics). */
   onViewModeChange?: (mode: ViewMode) => void
@@ -496,6 +500,7 @@ export function NotationRenderer({
   meterVariant,
   stanzaMeter,
   showLyrics = true,
+  showLyricsSyllables = false,
   // Default w-line emission to `showLyrics` so existing call sites that
   // pass neither flag keep their current behaviour. Tune-page callers
   // pass showLyrics:false + renderWLineUnderStaff:true to emit w: lines
@@ -2229,7 +2234,11 @@ export function NotationRenderer({
         {subtitle && (
           <p className="lyrics-subtitle psalm-subtitle italic">{subtitle}</p>
         )}
-        <StanzaList stanzas={stanzas} stanzaMeter={stanzaMeter} />
+        <StanzaList
+          stanzas={stanzas}
+          stanzaMeter={stanzaMeter}
+          showSyllables={showLyricsSyllables}
+        />
       </div>
     ) : null
 
@@ -2352,7 +2361,11 @@ export function NotationRenderer({
         {subtitle && (
           <p className="lyrics-subtitle psalm-subtitle italic">{subtitle}</p>
         )}
-        <StanzaList stanzas={stanzas} stanzaMeter={stanzaMeter} />
+        <StanzaList
+          stanzas={stanzas}
+          stanzaMeter={stanzaMeter}
+          showSyllables={showLyricsSyllables}
+        />
       </div>
     )
   }

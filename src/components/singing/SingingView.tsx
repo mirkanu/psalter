@@ -24,6 +24,10 @@ import { buildNotationRendererProps } from '@/lib/notation-renderer-props'
 import { deriveStanzaLabels } from '@/lib/stanza-verse-labels'
 import { readSkipStanzaSelector } from '@/lib/stanza-selector-preference'
 import {
+  readLyricsSyllablesPreference,
+  writeLyricsSyllablesPreference,
+} from '@/lib/lyrics-syllables-preference'
+import {
   STANZA_PARAM,
   VERSE_RANGE_PARAM,
   filterStanzasBySelection,
@@ -332,6 +336,10 @@ export function SingingView({
   // whichever applies to the current viewMode.
   const [baseSize, setBaseSize] = useState<number>(18)
   const [lyricsBaseSize, setLyricsBaseSize] = useState<number>(14)
+  // 2026-12-23 (#309): whether the lyrics print the syllable split
+  // ("shep-herd"). Off until the visitor turns it on in the settings menu,
+  // and remembered on their own device.
+  const [lyricsSyllables, setLyricsSyllables] = useState<boolean>(false)
   // 2026-08-23 (row-count knob): A+/A− in Inline Staff mode drives THIS state
   // directly — it sets the row COUNT (added to the meter baseline) rather than
   // font size. The dynamic lyric solver then picks the largest viable font
@@ -408,6 +416,7 @@ export function SingingView({
     setViewMode(hasAnyNotation ? stored : 'lyrics')
     setBaseSize(readStoredSize(STORAGE_SIZE_KEY))
     setLyricsBaseSize(readStoredSize(STORAGE_LYRICS_SIZE_KEY))
+    setLyricsSyllables(readLyricsSyllablesPreference())
     setMounted(true)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -572,6 +581,12 @@ export function SingingView({
     if (!mounted) return
     try { localStorage.setItem(STORAGE_LYRICS_SIZE_KEY, String(lyricsBaseSize)) } catch { /* ignore */ }
   }, [lyricsBaseSize, mounted])
+  // 2026-12-23 (#309): the syllable split in the lyrics is remembered on the
+  // visitor's own device, like the view mode and the sizes.
+  useEffect(() => {
+    if (!mounted) return
+    writeLyricsSyllablesPreference(lyricsSyllables)
+  }, [lyricsSyllables, mounted])
   // Phase 20-02 (D-12): audio persistence. Both keys persist across psalm
   // navigation (prev/next, jump, picker). audioPlayerOpen is gated by the
   // `mounted` flag to prevent stale-snapshot writes during SSR/initial render;
@@ -1615,6 +1630,10 @@ export function SingingView({
             // Phase 11's locked scope (D-02/D-03 cover prop plumbing only), so the override is explicit here.
             abc={abc}
             melismaPositions={activeTune?.melismaPositions ?? null}
+            // 2026-12-23 (#309): the sing view's settings menu owns the
+            // syllable split in the lyrics. The inline staff is unaffected —
+            // it prints the syllables under the notes either way.
+            showLyricsSyllables={lyricsSyllables}
             viewMode={viewMode}
             showOriginal={showOriginal}
             onShowOriginalChange={setShowOriginal}
@@ -1777,6 +1796,8 @@ export function SingingView({
               originalScanAvailable={originalScanAvailable}
               showOriginal={showOriginal}
               onShowOriginalChange={setShowOriginal}
+              lyricsSyllables={lyricsSyllables}
+              onLyricsSyllablesChange={setLyricsSyllables}
             />
           )
         }
@@ -1869,6 +1890,8 @@ export function SingingView({
                 originalScanAvailable={originalScanAvailable}
                 showOriginal={showOriginal}
                 onShowOriginalChange={setShowOriginal}
+                lyricsSyllables={lyricsSyllables}
+                onLyricsSyllablesChange={setLyricsSyllables}
               />
             }
           />
@@ -1900,6 +1923,10 @@ export function SingingView({
             )}
             abc={abc}
             melismaPositions={activeTune?.melismaPositions ?? null}
+            // 2026-12-23 (#309): the sing view's settings menu owns the
+            // syllable split in the lyrics. The inline staff is unaffected —
+            // it prints the syllables under the notes either way.
+            showLyricsSyllables={lyricsSyllables}
             viewMode={viewMode}
             showOriginal={showOriginal}
             onShowOriginalChange={setShowOriginal}

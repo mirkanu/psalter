@@ -30,6 +30,8 @@ function renderGearPopover(overrides: Partial<React.ComponentProps<typeof GearPo
     originalScanAvailable: true,
     showOriginal: false,
     onShowOriginalChange: vi.fn(),
+    lyricsSyllables: false,
+    onLyricsSyllablesChange: vi.fn(),
   }
   return render(<GearPopover {...defaultProps} {...overrides} />)
 }
