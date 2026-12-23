@@ -49,19 +49,19 @@ the sing view. Every task below carries the item it implements.
 
 ## 3. The comparison (#308)
 
-- [ ] 3.1 Add `npm run check:syllabification`: it prints, for every psalm
+- [x] 3.1 Add `npm run check:syllabification`: it prints, for every psalm
   line in the corpus, the current split and the recorded legacy split, and it
   lists separately the lines whose **syllable count** differs. Verify: the
   command runs against the local database, its report is captured, and no row
   in the database is added, changed or removed.
-- [ ] 3.2 Add the comparison's output as a checked-in report under
+- [x] 3.2 Add the comparison's output as a checked-in report under
   `data/syllabification/`, generated from the corpus at a stated date.
   Verify: the report is in the repository and names the date it was taken and
   the splitter it compares against.
 
 ## 4. Adopting the splitter (#308)
 
-- [ ] 4.1 Add the strategy switch in `src/lib/lyrics.ts` — one named constant
+- [x] 4.1 Add the strategy switch in `src/lib/lyrics.ts` — one named constant
   choosing between the legacy splitter and the ported one — and make the
   inline path ask the splitter for the syllable count the notes already
   require, so the count cannot move. Verify: with the switch on the legacy

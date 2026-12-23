@@ -1,14 +1,65 @@
 import { syllabifyForAbc } from './syllables/legacy'
+import {
+  countPreservingSplit,
+  fittedSplitForLine,
+  formatPiecesForDisplay,
+} from './syllables/switch'
+import { legacyPiecesOfLine } from './syllables/legacy'
 
 /**
  * The splitter that decides how a word is sung.
  *
  * It lives in `src/lib/syllables/legacy.ts` — the splitter the site used
  * before the ported metrical syllabifier — and is re-exported here so that
- * the rest of the site keeps one name for it. The strategy switch in
- * `src/lib/syllables/switch.ts` decides which splitter's boundaries are used.
+ * the rest of the site keeps one name for it. The strategy switch below
+ * decides which splitter's boundaries are used.
  */
 export { syllabifyForAbc }
+
+/**
+ * Which splitter's boundaries the site uses.
+ *
+ * - `legacy` — the splitter the site used before 2026-12-23: a dictionary
+ *   segmenter plus this site's own word list.
+ * - `ported` — the metrical splitter ported from open-1650, asked for the
+ *   syllable count the line already has (where the syllables go under notes)
+ *   or fitted to the metre's count (where they are only printed).
+ *
+ * The switch is the rollback: setting it back to `legacy` restores the
+ * previous behaviour exactly, and the permanent record of the previous
+ * syllabification is in `data/syllabification/legacy-word-splits.json`.
+ */
+export type SyllabifierStrategy = 'legacy' | 'ported'
+export const SYLLABIFIER_STRATEGY: SyllabifierStrategy = 'ported'
+
+/**
+ * The syllables of a line, in the form abcjs takes for a `w:` line.
+ *
+ * The count of the line is the count it had before the port: the syllable
+ * count under the notes is pinned by the notes, so a syllable must never
+ * move onto a different note.
+ */
+export function syllabifyLineForAbc(line: string): string {
+  return SYLLABIFIER_STRATEGY === 'ported' ? countPreservingSplit(line) : syllabifyForAbc(line)
+}
+
+/**
+ * The syllables of a line, in the form a reader reads them — with a hyphen
+ * and no space.
+ *
+ * Where the line is fitted to the metre, the count is the metre's; where the
+ * metre is unknown, the words are split by their own counts.
+ */
+export function syllabifyLineForDisplay(
+  line: string,
+  meter: string | null | undefined,
+  lineIndex: number,
+): string {
+  if (SYLLABIFIER_STRATEGY === 'ported') {
+    return fittedSplitForLine(line, meter, lineIndex)
+  }
+  return formatPiecesForDisplay(legacyPiecesOfLine(line))
+}
 
 /**
  * Extracts the first stanza from a multi-stanza psalm lyrics string.

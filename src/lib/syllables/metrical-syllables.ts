@@ -48,6 +48,7 @@
  * until then.
  */
 import { syllable } from 'syllable'
+import { dictionaryPiecesOfWord } from './legacy'
 import { projectPiecesFor, restoreCase } from './project-words'
 
 /**
@@ -86,6 +87,24 @@ const MARKED_FRAGMENT_PATTERNS = new Map<string, string[]>(
     powèr: ['pow', 'èr'],
     prayèr: ['pray', 'èr'],
     'th’avenging': ['th’a', 'veng', 'ing'],
+  }),
+)
+
+/**
+ * This site's own marked fragments: words whose sung syllables the Psalter
+ * settles, added to the upstream's table.
+ *
+ * The upstream's table is kept as it was, because the upstream's corpus is
+ * not this one. These entries are the ones this corpus needs, and they were
+ * checked against the worked reference in
+ * `docs/research/lyric-to-note-alignment.md` §8.
+ */
+const SITE_MARKED_FRAGMENT_PATTERNS = new Map<string, string[]>(
+  Object.entries({
+    // §8: the Crimond rendering of Psalm 23 sings "shep herd" — the 'p'
+    // belongs to the first syllable, and the dictionary's "she pherd" is
+    // wrong.
+    shepherd: ['shep', 'herd'],
   }),
 )
 
@@ -456,6 +475,51 @@ function candidateBoundaries(plain: string): number[] {
 }
 
 /**
+ * Merge the syllables of a word into fewer syllables, keeping the boundaries
+ * as close to the dictionary's as it can.
+ *
+ * The metre decides how many syllables a word takes; the dictionary decides
+ * where they fall. When the metre wants fewer syllables than the dictionary
+ * found, the nearest syllables are merged rather than the word being divided
+ * afresh — "generations" (ge-ne-ra-tions) asked for three syllables becomes
+ * "gene-ra-tions", not a new guess.
+ */
+export function mergePieces(pieces: string[], wanted: number): string[] | null {
+  if (pieces.length <= wanted) return null
+  const merged = [...pieces]
+  while (merged.length > wanted) {
+    let bestIndex = 0
+    let bestLength = Number.POSITIVE_INFINITY
+    for (let index = 0; index < merged.length - 1; index += 1) {
+      const length = merged[index].length + merged[index + 1].length
+      if (length < bestLength) {
+        bestLength = length
+        bestIndex = index
+      }
+    }
+    merged[bestIndex] = merged[bestIndex] + merged[bestIndex + 1]
+    merged.splice(bestIndex + 1, 1)
+  }
+  return merged
+}
+
+/**
+ * Put the word's trailing punctuation back on its last syllable.
+ *
+ * The word list holds the syllables of a word without its punctuation, so a
+ * word like "upon:" comes back from it as "up" and "on" — and the colon has
+ * to go back on the last one.
+ */
+function withTrailingPunctuation(pieces: string[], word: string): string[] {
+  if (pieces.length === 0) return pieces
+  const trailing = word.match(/([.,;:!?]+)$/)?.[1]
+  if (!trailing) return pieces
+  const last = pieces[pieces.length - 1]
+  if (last.endsWith(trailing)) return pieces
+  return [...pieces.slice(0, -1), last + trailing]
+}
+
+/**
  * Divide a word into the number of syllables asked for.
  *
  * The pieces keep the word's own letters and punctuation, in the word's own
@@ -486,11 +550,15 @@ export function splitMetricalWord(word: string, desiredCount: number): string[] 
   const plain = bareWord(word)
   // This site's own word list wins over every other rule here: the pieces in
   // it were chosen by eye, in the score, and they are the syllables as they
-  // are sung. It applies only when the count asked for is the count the list
-  // gives.
+  // are sung. When the metre asks for fewer syllables than the list gives,
+  // the nearest two are merged rather than the word divided afresh.
   const projectPieces = projectPiecesFor(word)
-  if (projectPieces && projectPieces.length === desiredCount) {
-    return restoreCase(projectPieces, word)
+  if (projectPieces) {
+    if (projectPieces.length === desiredCount) {
+      return withTrailingPunctuation(restoreCase(projectPieces, word), word)
+    }
+    const mergedProject = mergePieces(projectPieces, desiredCount)
+    if (mergedProject) return withTrailingPunctuation(restoreCase(mergedProject, word), word)
   }
   // In Psalm 2:6 the received edition underlines these three-spoken-syllable
   // words to compress them into two metrical note positions. Keep the initial
@@ -501,20 +569,29 @@ export function splitMetricalWord(word: string, desiredCount: number): string[] 
     return splitAtNormalizedBoundaries(word, [1])
   }
   const markedKey = word.replace(/[.,;:!?()[\]]+$/gu, '').toLocaleLowerCase()
-  const markedPattern = MARKED_FRAGMENT_PATTERNS.get(markedKey)
+  const markedPattern =
+    SITE_MARKED_FRAGMENT_PATTERNS.get(markedKey) ?? MARKED_FRAGMENT_PATTERNS.get(markedKey)
   if (markedPattern) {
-    if (markedPattern.length !== desiredCount) {
-      throw new Error(
-        `Marked pattern for "${word}" has ${markedPattern.length} parts; expected ${desiredCount}.`,
-      )
+    if (markedPattern.length === desiredCount) {
+      const boundaries: number[] = []
+      let offset = 0
+      for (const fragment of markedPattern.slice(0, -1)) {
+        offset += bareWord(fragment).length
+        boundaries.push(offset)
+      }
+      return splitAtNormalizedBoundaries(word, boundaries)
     }
-    const boundaries: number[] = []
-    let offset = 0
+    // The metre asks for a different number of syllables than the marking
+    // shows: merge the nearest pieces rather than divide the word afresh.
+    const markedBoundaries: number[] = []
+    let markedOffset = 0
     for (const fragment of markedPattern.slice(0, -1)) {
-      offset += bareWord(fragment).length
-      boundaries.push(offset)
+      markedOffset += bareWord(fragment).length
+      markedBoundaries.push(markedOffset)
     }
-    return splitAtNormalizedBoundaries(word, boundaries)
+    const markedPieces = splitAtNormalizedBoundaries(word, markedBoundaries)
+    const mergedMarked = mergePieces(markedPieces, desiredCount)
+    if (mergedMarked) return mergedMarked
   }
 
   const pronouncedEd = word.match(/èd([.,;:!?()[\]]*)$/iu)
@@ -524,6 +601,23 @@ export function splitMetricalWord(word: string, desiredCount: number): string[] 
     const pieces = splitMetricalWord(base, desiredCount - 1)
     pieces.push(pronouncedEd[0])
     return pieces
+  }
+
+  // The dictionary's own boundaries, when they give the wanted number of
+  // syllables. The dictionary knows where an ordinary English word's
+  // syllables fall, and this site's word list has already corrected the
+  // words it gets wrong — so these boundaries are better than anything this
+  // module can work out on its own, and they are the right ones whenever the
+  // count agrees.
+  const dictionary = dictionaryPiecesOfWord(word)
+  if (dictionary.length === desiredCount) {
+    return dictionary
+  }
+  // The metre asks for fewer syllables than the dictionary found: merge the
+  // nearest ones rather than dividing the word afresh.
+  const mergedDictionary = mergePieces(dictionary, desiredCount)
+  if (mergedDictionary) {
+    return mergedDictionary
   }
 
   const hyphenated = hyphenationSource ? hyphenationSource(plain) : []

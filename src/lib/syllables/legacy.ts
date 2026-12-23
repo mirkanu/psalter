@@ -1,4 +1,4 @@
-import { PSALM_SYLLABLE_OVERRIDES } from './project-words'
+import { PSALM_SYLLABLE_OVERRIDES, wordKey } from './project-words'
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const syllabize = require('nlp-syllables/src/syllables') as (word: string) => string[]
@@ -49,57 +49,95 @@ export function syllabifyForAbc(text: string): string {
 
   const words = text.split(/\s+/)
   const result = words.map((word) => {
-    // Capture trailing punctuation to re-attach after syllabification
-    const trailingMatch = word.match(/([.,;:!?]+)$/)
-    const trailing = trailingMatch ? trailingMatch[1] : ''
-    const stripped = trailing ? word.slice(0, word.length - trailing.length) : word
-
-    if (!stripped) return word
-
     // Check manual override dictionary before invoking NLP library
-    const lowerStripped = stripped.toLowerCase()
+    const lowerStripped = wordKey(word)
     const syllables: string[] =
       PSALM_SYLLABLE_OVERRIDES[lowerStripped] ?? syllabize(lowerStripped)
 
-    if (syllables.length === 0) {
-      // Zero syllables — elided word (e.g. "th'"), produces no token
-      return ''
-    }
-    if (syllables.length === 1) {
-      // Single syllable — preserve original capitalisation of stripped word
-      return stripped + trailing
-    }
-
-    // Multi-syllable: join with "- " and re-attach trailing punctuation to last
-    const joined = syllables
-      .map((syl, i) => (i < syllables.length - 1 ? syl + '-' : syl))
-      .join(' ')
-
-    // Restore original casing: the syllabizer/overrides only insert separators
-    // ("-", " ") between the same ordered letter sequence as `stripped`, so we
-    // walk both strings in parallel over alphabetic characters and copy each
-    // source letter's case onto the corresponding output letter. This handles
-    // digit-glued verse prefixes ("1Before") correctly since digits are
-    // skipped (not letters) on both sides.
-    let srcIdx = 0
-    const cased = joined
-      .split('')
-      .map((ch) => {
-        if (!/[a-z]/i.test(ch)) return ch
-        while (srcIdx < stripped.length && !/[a-z]/i.test(stripped[srcIdx])) {
-          srcIdx++
-        }
-        if (srcIdx >= stripped.length) return ch
-        const srcChar = stripped[srcIdx]
-        srcIdx++
-        return srcChar === srcChar.toUpperCase() ? ch.toUpperCase() : ch.toLowerCase()
-      })
-      .join('')
-
-    return cased + trailing
+    return formatWord(word, syllables)
   })
 
   return result.filter(Boolean).join(' ')
+}
+
+/**
+ * The syllables of one word, as the dictionary gives them — without this
+ * site's word list.
+ *
+ * The ported metrical splitter uses these as one of its boundary sources: the
+ * dictionary knows where the syllables of an ordinary English word fall, and
+ * this site's word list has already corrected the words it gets wrong.
+ */
+export function dictionaryPiecesOfWord(word: string): string[] {
+  const trailingMatch = word.match(/([.,;:!?]+)$/)
+  const trailing = trailingMatch ? trailingMatch[1] : ''
+  const stripped = trailing ? word.slice(0, word.length - trailing.length) : word
+  if (!stripped) return []
+  return piecesFromFormatted(formatWord(word, syllabize(stripped.toLowerCase())))
+}
+
+/**
+ * Format one word's syllables for the abcjs `w:` line.
+ *
+ * The trailing punctuation is re-attached to the last syllable, and the
+ * original capitalisation is restored onto the syllables.
+ */
+function formatWord(word: string, syllables: string[]): string {
+  // Capture trailing punctuation to re-attach after syllabification
+  const trailingMatch = word.match(/([.,;:!?]+)$/)
+  const trailing = trailingMatch ? trailingMatch[1] : ''
+  const stripped = trailing ? word.slice(0, word.length - trailing.length) : word
+
+  if (!stripped) return word
+
+  if (syllables.length === 0) {
+    // Zero syllables — elided word (e.g. "th'"), produces no token
+    return ''
+  }
+  if (syllables.length === 1) {
+    // Single syllable — preserve original capitalisation of stripped word
+    return stripped + trailing
+  }
+
+  // Multi-syllable: join with "- " and re-attach trailing punctuation to last
+  const joined = syllables
+    .map((syl, i) => (i < syllables.length - 1 ? syl + '-' : syl))
+    .join(' ')
+
+  // Restore original casing: the syllabizer/overrides only insert separators
+  // ("-", " ") between the same ordered letter sequence as `stripped`, so we
+  // walk both strings in parallel over alphabetic characters and copy each
+  // source letter's case onto the corresponding output letter. This handles
+  // digit-glued verse prefixes ("1Before") correctly since digits are
+  // skipped (not letters) on both sides.
+  let srcIdx = 0
+  const cased = joined
+    .split('')
+    .map((ch) => {
+      if (!/[a-z]/i.test(ch)) return ch
+      while (srcIdx < stripped.length && !/[a-z]/i.test(stripped[srcIdx])) {
+        srcIdx++
+      }
+      if (srcIdx >= stripped.length) return ch
+      const srcChar = stripped[srcIdx]
+      srcIdx++
+      return srcChar === srcChar.toUpperCase() ? ch.toUpperCase() : ch.toLowerCase()
+    })
+    .join('')
+
+  return cased + trailing
+}
+
+/**
+ * The syllables of a formatted word: the hyphen is abcjs's token separator,
+ * not part of the word, so it comes off.
+ */
+function piecesFromFormatted(formatted: string): string[] {
+  if (!formatted) return []
+  const tokens = formatted.split(/\s+/).filter(Boolean)
+  return tokens.map((token, index) =>
+    index < tokens.length - 1 ? token.replace(/-$/, '') : token,
+  )
 }
 
 /**
@@ -111,11 +149,7 @@ export function syllabifyForAbc(text: string): string {
  */
 export function legacyPiecesOfWord(word: string): string[] {
   const output = syllabifyForAbc(word)
-  if (!output) return []
-  const tokens = output.split(/\s+/).filter(Boolean)
-  return tokens.map((token, index) =>
-    index < tokens.length - 1 ? token.replace(/-$/, '') : token,
-  )
+  return piecesFromFormatted(output)
 }
 
 /**

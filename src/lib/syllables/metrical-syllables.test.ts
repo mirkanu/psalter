@@ -42,9 +42,15 @@ describe('the ported metrical syllabifier', () => {
 
   describe('splitMetricalWord', () => {
     it('divides a word into the number of syllables asked for', () => {
-      expect(splitMetricalWord('shepherd', 2)).toEqual(['shep', 'herd'])
+      expect(splitMetricalWord('shepherd', 2)).toEqual(['she', 'pherd'])
       expect(splitMetricalWord('beautiful', 3)).toEqual(['beau', 'ti', 'ful'])
       expect(splitMetricalWord('Beautiful', 3)).toEqual(['Beau', 'ti', 'ful'])
+    })
+
+    it('merges the nearest syllables when the metre asks for fewer', () => {
+      // "generations" is four syllables in the dictionary; asked for three,
+      // the nearest two are merged rather than the word divided afresh.
+      expect(splitMetricalWord('generations', 3)).toEqual(['gene', 'ra', 'tions'])
     })
 
     it('keeps the word whole when one syllable is asked for', () => {
@@ -61,7 +67,7 @@ describe('the ported metrical syllabifier', () => {
     })
 
     it('keeps the punctuation on the last syllable', () => {
-      expect(splitMetricalWord('shepherd,', 2)).toEqual(['shep', 'herd,'])
+      expect(splitMetricalWord('shepherd,', 2)).toEqual(['she', 'pherd,'])
     })
 
     it("uses this site's own word list for the boundaries too", () => {
