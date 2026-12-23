@@ -6,19 +6,19 @@ the sing view. Every task below carries the item it implements.
 
 ## 1. The permanent record of the current syllabification (#308)
 
-- [ ] 1.1 Write `scripts/snapshot-legacy-syllabification.ts`: it reads every
+- [x] 1.1 Write `scripts/snapshot-legacy-syllabification.ts`: it reads every
   distinct word in the corpus from `psalm_versions.lyrics_structured`, splits
   each with the current splitter, and writes
   `data/syllabification/legacy-word-splits.json` — the word, its split, the
   splitter it was taken from and the date. Verify: the file is written, the
   word count is reported, and ten words spot-checked against
   `syllabifyForAbc` match.
-- [ ] 1.2 Write the reader that rebuilds a line's legacy split from that
+- [x] 1.2 Write the reader that rebuilds a line's legacy split from that
   record alone, with no dependency on `nlp-syllables` and none on the current
   implementation, and verify it reproduces the same split as the current
   splitter for every line of Psalm 23 and Psalm 148 (a common-metre psalm and
   a non-common-metre one) — a test asserts the two agree word for word.
-- [ ] 1.3 Commit the record before any splitter code lands, and verify the
+- [x] 1.3 Commit the record before any splitter code lands, and verify the
   file is in the repository and that `git log` shows it was committed on its
   own, ahead of the port.
 
