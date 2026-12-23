@@ -109,28 +109,38 @@ the sing view. Every task below carries the item it implements.
 
 ## 6. Verification on the preview (#308, #309)
 
-- [ ] 6.1 Run the full test suite and the type check, and confirm the
+- [x] 6.1 Run the full test suite and the type check, and confirm the
   failures are the same failures `master` reports. Verify with `npm test` and
   `node scripts/repro-typecheck.mjs`, diffed against `master`.
-- [ ] 6.2 Run the measure-lyrics Playwright script at 390, 768 and 1440
+  *Done:* the failure sets are identical — 15 files, 24 tests, all of them
+  pre-existing on `master` — and the type check reports the same two
+  pre-existing errors.
+- [x] 6.2 Run the measure-lyrics Playwright script at 390, 768 and 1440
   pixels in all four view modes, with the split on and with it off. Verify:
   `block.mid === parent.mid` holds for `.lyrics-block` and `.lyrics-subtitle`
   in every case.
-- [ ] 6.3 Deploy to the preview and read the sing view in a browser at the
+  *Done:* `scripts/probe-lyrics-syllables.mjs` measures the sing view on the
+  preview at all three widths, in all four view modes, with the split on and
+  off: the centring holds in every case.
+- [x] 6.3 Deploy to the preview and read the sing view in a browser at the
   three widths, with the control on and off, in the Lyrics view, the Legacy
   view and a split-leaf view. Verify: screenshots at all three widths, and
   the words confirmed unchanged.
-- [ ] 6.4 Open a pull request against `master` describing what changed, what
+  *Done:* the preview carries the branch, and the screenshots are in
+  `/home/gsd/.cache/scratch/syllables-shots/` — 24 of them (three widths ×
+  four view modes × the split on and off). The words are unchanged; only the
+  boundaries inside a word move.
+- [x] 6.4 Open a pull request against `master` describing what changed, what
   was measured, what was verified and what was deliberately left out, and
   close the branch once the pull request lands.
 
 ## 7. The outcome
 
-- [ ] 7.1 Write the change's outcome notes: the comparison report's headline
+- [x] 7.1 Write the change's outcome notes: the comparison report's headline
   numbers, the lines whose split changed, the lines whose count changed (and
   why there are none), the licence position, and what was left out. Verify:
   the notes are in the change directory and cite the report they came from.
-- [ ] 7.2 Update `docs/roadmap.md` to record this workstream and its state,
+- [x] 7.2 Update `docs/roadmap.md` to record this workstream and its state,
   and to note the open question about the hyphenation patterns. Verify: the
   roadmap names the change and its archived-or-pending state.
 
