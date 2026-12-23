@@ -30,7 +30,6 @@ import postgres from 'postgres'
 import { isNotNull } from 'drizzle-orm'
 import * as schema from '../src/db/schema'
 import { syllabifyForAbc, syllabifyLineForAbc, syllabifyLineForDisplay } from '../src/lib/lyrics'
-import { countPreservingWords, fittedWordsForLine } from '../src/lib/syllables/switch'
 import {
   legacySplitOfLine,
   loadLegacySyllabificationRecord,
