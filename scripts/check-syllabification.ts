@@ -37,7 +37,7 @@ import * as schema from '../src/db/schema'
 import { expectedSyllablesByLine } from '../src/lib/meter-syllable-shape'
 import { forceMatchMeterShape } from '../src/lib/force-match-meter-shape'
 import { syllabifyForAbc } from '../src/lib/syllables/legacy'
-import { legacyPiecesOfWord } from '../src/lib/syllables/legacy'
+import { legacyRenderedPiecesOfWord } from '../src/lib/syllables/legacy'
 import {
   countPreservingPiecesByWord,
   displayWordsForLine,
@@ -204,7 +204,7 @@ async function main() {
         const legacyPieces = text
           .split(/\s+/)
           .filter(Boolean)
-          .map((word) => legacyPiecesOfWord(word))
+          .map((word) => legacyRenderedPiecesOfWord(word))
         const currentPieces = countPreservingPiecesByWord(text)
         inLyrics.push({
           psalmVersionId: row.id,

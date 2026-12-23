@@ -69,6 +69,11 @@ be offered there.
 - **AND** where the notes merge two syllables into one note, the printed split
   keeps them apart, because the words are printed as they are written
 
+#### Scenario: A line whose syllables were set by hand
+
+- **WHEN** a line's syllables were set by hand by the precentors
+- **THEN** the printed split is the hand-setting, as it was written
+
 ### Requirement: The words themselves are unchanged
 
 Turning the split on SHALL only add the boundaries inside a word. No word
@@ -80,6 +85,8 @@ indentation SHALL be unchanged.
 - **WHEN** a visitor compares the lyrics with the split on and with it off
 - **THEN** the same words are shown, in the same order, with the same verse
   numbers
+- **AND** every word is spelled as the site spells it under the notes, even
+  where the site's own word list respells it
 
 #### Scenario: An elided word is still printed
 

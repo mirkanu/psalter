@@ -163,3 +163,21 @@ export function legacyPiecesOfLine(line: string): string[] {
   }
   return pieces
 }
+
+/**
+ * The syllables of a word, as the site *draws* them: the legacy splitter
+ * applied twice.
+ *
+ * The renderer used to syllabify a line twice — the cycle model syllabified
+ * it, and the renderer syllabified that again — and the second pass is not
+ * idempotent: it re-splits the fragments the first pass produced, so
+ * "in- iq- ui- ties" becomes "in- iq- u- i- ties" (five fragments for a
+ * four-syllable word).
+ *
+ * This is the count the site draws today, and it is the count the ported
+ * splitter is asked for: the number of syllables under the notes may not
+ * move.
+ */
+export function legacyRenderedPiecesOfWord(word: string): string[] {
+  return legacyPiecesOfWord(syllabifyForAbc(word))
+}

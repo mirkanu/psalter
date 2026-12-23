@@ -63,10 +63,10 @@ the sing view. Every task below carries the item it implements.
 
 - [x] 4.1 Add the strategy switch in `src/lib/lyrics.ts` — one named constant
   choosing between the legacy splitter and the ported one — and make the
-  inline path ask the splitter for the syllable count the notes already
-  require, so the count cannot move. Verify: with the switch on the legacy
-  splitter, the comparison reports no change anywhere and the existing
-  syllable tests pass.
+  inline path ask the splitter for the syllable count the line already has,
+  so the count cannot move. Verify: with the switch on the legacy splitter,
+  the comparison reports no change anywhere and the existing syllable tests
+  pass.
 - [x] 4.2 Check the ported splitter against the worked reference in
   `docs/research/lyric-to-note-alignment.md` §8 (Psalm 23, Crimond, nle by
   nle and note by note): the syllables and their notes are unchanged, and any
@@ -76,6 +76,12 @@ the sing view. Every task below carries the item it implements.
   Verify: the comparison reports **no** line whose syllable count changed, the
   Psalm 23 / Crimond check in 4.2 still passes, and the full test suite is no
   worse than `master`.
+  *Changed while the work was done:* the count the splitter is asked for is
+  the number of syllables the site draws under the notes today — the legacy
+  splitter applied twice, which is what the renderer does — and not the
+  legacy splitter's first pass. The legacy's second pass invents fragments
+  ("in- iq- u- i- ties" for a four-syllable word), and the count under the
+  notes has to be the count the site draws.
 
 ## 5. The control in the settings menu (#309)
 
@@ -85,13 +91,19 @@ the sing view. Every task below carries the item it implements.
   `psalter-lyrics-syllables`, off by default. Verify: a component test shows
   the row with the current state, the row is absent in the inline staff view,
   and the choice survives a remount.
-- [x] 5.2 Make `StanzaList` print the metre-fitted split when it is asked to:
-  the line is fitted to the psalm version's metre, and a line that will not
-  fit falls back to the base counts rather than failing. Verify: a component
-  test shows the same words, in the same order, with the same verse numbers
-  and the same common-metre indentation, with and without the split.
+- [x] 5.2 Make `StanzaList` print the split when it is asked to: the
+  syllables the site sings, in the form a reader reads them, with the words
+  kept apart and no word lost. Verify: a component test shows the same words,
+  in the same order, with the same verse numbers and the same common-metre
+  indentation, with and without the split.
+  *Changed while the work was done:* the split is **not** fitted to the
+  metre. 2,081 of the 8,814 lines do not add up to their metre's count, and
+  fitting them means dividing a word that is not divided in the singing
+  ("thanks" became "tha-nks"). The printed split is the syllables the site
+  sings, and a line whose syllables were set by hand is printed as the
+  precentors set it.
 - [x] 5.3 Carry the choice from `SingingView` through `NotationRenderer` to
-  the lyrics of every sing view except the inline staff. Verify: a test shows
+  the lyrics of every sing view except the inline ones. Verify: a test shows
   the Lyrics view, the Legacy view and the split-leaf views splitting the
   words, and the inline staff's `w:` lines unchanged.
 

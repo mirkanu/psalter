@@ -26,6 +26,15 @@ lyrics in the lyrics view are the same syllables of the same words.
 - **WHEN** the sing view prints the split of a word in more than one place
 - **THEN** every place prints the same syllables for that word
 
+#### Scenario: A tune drawn from the solfège scan
+
+- **WHEN** a tune is drawn from its solfège scan, and the syllables under the
+  notes are taken from the site's own splitter rather than from the current
+  one
+- **THEN** the reason is recorded: those syllables feed the melisma positions
+  the precentors approved, and changing them would move a syllable onto a
+  different note
+
 ### Requirement: A split never changes how many syllables a line has
 
 Where syllables are placed under notes, the number of syllables in the line
@@ -49,7 +58,8 @@ splitting MAY change where the boundaries inside a word fall.
 
 - **WHEN** a line's syllables do not add up to the number of notes its phrase
   has, and the site has to make up the difference
-- **THEN** the site makes it up the way it always did
+- **THEN** the site makes it up the way it always did — from the letters the
+  line has
 - **AND** the comparison command reports every line where the number of
   syllables under the notes is not the number the notes require
 

@@ -83,18 +83,21 @@ export function syllabifyLineForDisplay(line: string): string {
 /**
  * The syllables of a line whose syllables were set by hand.
  *
- * A few lines in the corpus carry their own syllable list — the precenters'
- * own hand-setting, which the dictionary sometimes gets wrong. Those lines
- * are not re-split by the ported splitter: the hand-setting is the record of
- * how the line is sung, and re-splitting it would change the number of
- * syllables under the notes.
+ * A few lines in the corpus carry their own syllable list — the precentors'
+ * own hand-setting, which the dictionary sometimes gets wrong. The
+ * hand-setting is the record of how those lines are sung, so the ported
+ * strategy uses it as it is written: the hyphens in it are the boundaries
+ * between the syllables, and they become abcjs's token separator.
  *
- * The legacy splitter is applied to the hand-setting, because that is the
- * form the site renders today.
+ * The legacy strategy leaves it as it is, because the renderer used to
+ * syllabify it a second time — and that second pass is part of what the
+ * site draws today.
  */
 export function syllabifyPresetSyllablesForAbc(syllables: string[]): string {
   const joined = syllables.join(' ')
-  return SYLLABIFIER_STRATEGY === 'ported' ? syllabifyForAbc(joined) : joined
+  if (SYLLABIFIER_STRATEGY !== 'ported') return joined
+  // abcjs's separator: a hyphen and then a space.
+  return joined.replace(/-/g, '- ')
 }
 
 /**

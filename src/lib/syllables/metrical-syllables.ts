@@ -48,7 +48,7 @@
  * until then.
  */
 import { syllable } from 'syllable'
-import { dictionaryPiecesOfWord } from './legacy'
+import { dictionaryPiecesOfWord, legacyRenderedPiecesOfWord } from './legacy'
 import { projectPiecesFor, restoreCase } from './project-words'
 
 /**
@@ -618,6 +618,16 @@ export function splitMetricalWord(word: string, desiredCount: number): string[] 
   const mergedDictionary = mergePieces(dictionary, desiredCount)
   if (mergedDictionary) {
     return mergedDictionary
+  }
+
+  // The metre asks for MORE syllables than the dictionary found. The site's
+  // own splitter has an answer for that case — it is the second pass the
+  // renderer used to apply, and it is how the site draws the word today — so
+  // that answer is kept rather than a boundary invented here. The vowel-group
+  // heuristic below is the last resort, for a count the site has never drawn.
+  const rendered = legacyRenderedPiecesOfWord(word)
+  if (rendered.length === desiredCount) {
+    return rendered
   }
 
   const hyphenated = hyphenationSource ? hyphenationSource(plain) : []

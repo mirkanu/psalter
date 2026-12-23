@@ -245,18 +245,33 @@ rather than ours.
 1. **This site's word list wins.** A word in `project-words.ts` is never
    re-split by a dictionary: its count *and* its boundaries are the ones that
    were found by eye.
-2. **A split never changes a line's syllable count.** Where the syllables are
-   placed under notes, the count asked of the splitter is the count the notes
-   require, so the boundaries may improve but no syllable moves. Where the
-   split is only printed — the lyrics, with the syllable split turned on — the
-   line is fitted to the metre's count instead, which is what the ported
-   splitter is for.
+2. **A split never changes a line's syllable count.** The count asked of the
+   splitter is the count the line already has — the number of syllables the
+   site draws under the notes — so the boundaries inside a word may improve
+   but no syllable moves onto a different note. The same count is asked for
+   the printed split (the lyrics, with the syllable split turned on), so the
+   lyrics and the notes are read the same way.
+
+**The printed split is not fitted to the metre.** The ported splitter can fit
+a line to its metre's count, and that part of the upstream is kept — but the
+site does not use it, because in this corpus the words of a line often do not
+add up to their metre's count (2,081 of the 8,814 lines do not), and fitting
+them means dividing a word that is not divided in the singing. What the
+visitor reads in the lyrics is what the site sings.
+
+**The site syllabifies a line twice, and the second pass matters.** The cycle
+model syllabifies the line and the renderer syllabified that again; the second
+pass re-splits the fragments the first pass produced ("in- iq- ui- ties"
+becomes "in- iq- u- i- ties"), and it can change the number of syllables in
+the line. The ported splitter is applied once — its output is the final
+split — and the legacy strategy keeps the second pass, so the legacy
+rendering is byte for byte what it was.
 
 ---
 
 ## 11. Errata history
 
-- **2026-12-23** — §10 added: the ported metrical splitter, its licences, and the two rules the site follows (the word list wins; a split never changes a line's syllable count).
+- **2026-12-23** — §10 added: the ported metrical splitter, its licences, and the two rules the site follows (the word list wins; a split never changes a line's syllable count). Corrected the same day: the count asked of the splitter is the count the line already has (not the count the notes require), the printed split is not fitted to the metre, and the renderer's second syllabification pass is recorded.
 - **2026-05-30** — Initial creation. Supersedes the dot-pair-based melisma theory in `scottish-psalter-structure.md` §"Extended final phrases" (2026-05-28), which was based on the (incorrect) assumption that the solfège `.` dot marks melisma. The dot is rhythm-only; the underline marks melisma.
 
 ---

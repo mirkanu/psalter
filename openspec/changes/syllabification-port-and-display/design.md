@@ -142,7 +142,7 @@ pinned by the notes, and the printed lyrics, where nothing is pinned at all.
 *What the implementation found.* The plan had the printed lyrics *fitted* to
 the metre — the upstream splitter's headline feature, and the reason to port
 it. The comparison report showed why that is the wrong answer for this
-corpus: **2,081 of the 8,814 lines do not add up to their metre's count**, so
+corpus: **2,219 of the 8,814 lines do not add up to their metre's count**, so
 fitting a line means dividing a word that is not divided in the singing —
 "thanks" became "tha-nks", "Praise" became "prai-se", and on some lines the
 fit failed outright. A visitor turning the split on wants to see how the word
@@ -191,13 +191,18 @@ has fitted the line to them.
 | | figure |
 |---|---|
 | lines whose `w:` line changed | 279 |
-| lines whose syllable count changed before the metre | 167 |
-| **lines whose syllable count changed after the metre** | **1** |
+| **lines whose syllable count changed** | **0** |
 | lines whose letters changed | 0 |
+| lines whose syllable count under the notes changed, after the metre | 1 |
+| lines whose printed split changed | 222 |
+| lines whose printed syllable count changed | 0 |
 
-The one line is "and of iniquity", whose syllables do not add up to its
-metre: the site has to make up the difference, and what it makes up depends
-on the boundaries inside the words. The comparison command reports it, and
+The number of syllables in a line does not change on any line, and the
+letters of every line are the same. The count under the notes — the count
+after the renderer has fitted the line to the number of notes its phrase has
+— moves on one line: "and of iniquity", whose syllables do not add up to its
+metre. The site has to make up the difference, and what it makes up depends
+on the letters the line has. The comparison command reports it, and
 `src/lib/syllables/count-preservation.test.ts` asserts the rest.
 
 *Alternative considered:* make the legacy strategy's second pass part of the

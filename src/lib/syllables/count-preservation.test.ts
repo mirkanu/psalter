@@ -33,7 +33,38 @@ const tokens = (text: string) => text.split(/\s+/).filter(Boolean)
 const legacyWLine = (text: string) => syllabifyForAbc(syllabifyForAbc(text))
 
 describe('the syllables under the notes', () => {
-  it('keep their number, on every line of the corpus', async () => {
+  it('keep the number the line has, on every line of the corpus', async () => {
+    const client = postgres(process.env.DATABASE_URL!, { max: 1 })
+    try {
+      const db = drizzle(client, { schema })
+      const rows = await db.select().from(psalmVersions).where(isNotNull(psalmVersions.lyricsStructured))
+
+      const moved: string[] = []
+      let lines = 0
+
+      for (const row of rows) {
+        for (const stanza of ((row.lyricsStructured as unknown[]) ?? [])) {
+          for (const line of (stanza as { lines?: { text?: string }[] }).lines ?? []) {
+            const text = line.text
+            if (!text) continue
+            lines += 1
+            const legacy = tokens(legacyWLine(text)).length
+            const ported = tokens(countPreservingSplit(text)).length
+            if (legacy !== ported) moved.push(text)
+          }
+        }
+      }
+
+      expect(lines).toBeGreaterThan(8000)
+      // The number of syllables in a line is the number the site drew before
+      // the port: not one line of the corpus has a different number.
+      expect([...new Set(moved)]).toEqual([])
+    } finally {
+      await client.end()
+    }
+  })
+
+  it('keep their number under the notes, on every line but one', async () => {
     const client = postgres(process.env.DATABASE_URL!, { max: 1 })
     try {
       const db = drizzle(client, { schema })
@@ -66,8 +97,8 @@ describe('the syllables under the notes', () => {
 
       expect(lines).toBeGreaterThan(8000)
       // The one line that moves is a line whose syllables do not add up to
-      // its metre: the site has to invent the missing ones, and what it
-      // invents depends on the boundaries inside the words.
+      // its metre: the site has to make up the missing ones, and what it
+      // makes up depends on the letters the line has.
       expect([...new Set(moved)]).toEqual(['and of iniquity'])
     } finally {
       await client.end()

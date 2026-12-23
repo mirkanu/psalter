@@ -1,24 +1,21 @@
 /**
- * The two ways of asking the ported splitter for a split.
+ * The one way the site asks the ported splitter for a split.
  *
- * - **Count-preserving.** The splitter is asked for the number of syllables
- *   the line already has, so the boundaries inside a word improve but the
- *   count cannot move. This is the path the inline staff uses, where the
- *   syllable count is pinned by the notes: a syllable must never move onto
- *   a different note.
- * - **Metre-fitted.** The line is fitted to the syllable count its metre
- *   asks for, and the words are split to suit. This is the path the printed
- *   lyrics use, where no note is involved and the count is the metre's to
- *   give.
+ * **Count-preserving.** The splitter is asked for the number of syllables
+ * the line already has — the number the site draws under the notes today —
+ * so the boundaries inside a word improve but the count cannot move. This
+ * is the path both surfaces use: the inline staff, where the syllable count
+ * is pinned by the notes (a syllable must never move onto a different
+ * note), and the printed lyrics, which show the same syllables.
+ *
+ * The ported splitter can also *fit* a line to its metre's count
+ * (`fitMetricalLine` in `metrical-syllables.ts`), and that part of the
+ * upstream is kept — but the site does not use it: in this corpus the words
+ * of a line often do not add up to the metre's count, and fitting them means
+ * dividing a word that is not divided in the singing.
  */
-import { expectedSyllablesByLine } from '@/lib/meter-syllable-shape'
-import { legacyPiecesOfWord } from './legacy'
-import {
-  fitMetricalLine,
-  groupMetricalTokens,
-  metricalSyllableCount,
-  splitMetricalWord,
-} from './metrical-syllables'
+import { legacyRenderedPiecesOfWord } from './legacy'
+import { splitMetricalWord } from './metrical-syllables'
 
 /**
  * Join the syllables of a word with the abcjs separator: a hyphen after the
@@ -61,19 +58,24 @@ export function formatPiecesForDisplay(pieces: string[]): string {
 
 /**
  * The syllables of one word, with the boundaries the ported splitter chooses
- * and the count the legacy splitter gave it.
+ * and the count the site draws today.
  *
- * Where the ported splitter cannot make that many pieces, the legacy split
- * is kept: the count matters more than the boundaries.
+ * The count is the site's own: the number of syllables the legacy splitter
+ * puts under the notes for this word, after the renderer's second pass. The
+ * number of syllables under the notes may not move, so the ported splitter
+ * is asked for that many pieces. Where it cannot produce that many, the
+ * site's own split is kept: the count matters more than the boundaries.
  */
 export function portedPiecesForWord(word: string): string[] {
-  const legacyPieces = legacyPiecesOfWord(word)
-  if (legacyPieces.length === 0) return []
+  const rendered = legacyRenderedPiecesOfWord(word)
+  if (rendered.length === 0) return []
   try {
-    return splitMetricalWord(word, legacyPieces.length)
+    const pieces = splitMetricalWord(word, rendered.length)
+    if (pieces.length === rendered.length) return pieces
   } catch {
-    return legacyPieces
+    /* the site keeps its own split */
   }
+  return rendered
 }
 
 /**
@@ -114,11 +116,15 @@ export function displayWordsForLine(line: string): string[] {
  * The words are kept apart here too: the legacy splitter's pieces are
  * joined word by word, so that "shep-herd" does not become one run of
  * hyphens across the whole line.
+ *
+ * The pieces are the ones the site draws under the notes — the legacy
+ * splitter applied twice — so that the printed split and the notes agree in
+ * the rollback as well.
  */
 export function legacyDisplayWordsForLine(line: string): string[] {
   const words: string[] = []
   for (const word of line.split(/\s+/).filter(Boolean)) {
-    const pieces = legacyPiecesOfWord(word)
+    const pieces = legacyRenderedPiecesOfWord(word)
     words.push(formatPiecesForDisplay(pieces.length === 0 ? [word] : pieces))
   }
   return words
@@ -153,68 +159,4 @@ export function countPreservingPiecesByWord(line: string): string[][] {
  */
 export function countPreservingSplit(line: string): string {
   return countPreservingWords(line).join(' ')
-}
-
-/**
- * The syllables of a line, fitted to the metre's count for that line — one
- * entry per word, in the form a reader reads them.
- *
- * The line is fitted when the metre is known and the fit succeeds. When the
- * metre is unknown, or the line will not fit, the words are split by their
- * own counts instead — a psalm with an unusual metre still prints.
- */
-export function fittedWordsForLine(
-  line: string,
-  meter: string | null | undefined,
-  lineIndex: number,
-  contextPrefix = 'psalm',
-): string[] {
-  const words = line.split(/\s+/).filter(Boolean)
-  if (words.length === 0) return []
-
-  const expected = expectedSyllablesByLine(meter ?? null)?.[lineIndex]
-  const counts = (() => {
-    if (expected === undefined) return null
-    try {
-      return fitMetricalLine(words, expected, `${contextPrefix}.line-${lineIndex}`).counts
-    } catch {
-      return null
-    }
-  })()
-
-  if (counts) {
-    try {
-      return groupMetricalTokens(words, counts).map((group) =>
-        formatPiecesForDisplay(group.fragments),
-      )
-    } catch {
-      // fall through to the base counts
-    }
-  }
-
-  // The base counts: what each word is on its own.
-  const out: string[] = []
-  for (const word of words) {
-    const count = metricalSyllableCount(word)
-    if (count === 0) continue
-    try {
-      out.push(formatPiecesForDisplay(splitMetricalWord(word, count)))
-    } catch {
-      out.push(formatPiecesForDisplay(legacyPiecesOfWord(word)))
-    }
-  }
-  return out
-}
-
-/**
- * The syllables of a line, fitted to the metre, in the form a reader reads
- * them.
- */
-export function fittedSplitForLine(
-  line: string,
-  meter: string | null | undefined,
-  lineIndex: number,
-  contextPrefix = 'psalm',
-): string {
-  return fittedWordsForLine(line, meter, lineIndex, contextPrefix).join(' ')
 }

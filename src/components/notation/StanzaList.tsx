@@ -60,8 +60,13 @@ export function StanzaList({ stanzas, className, stanzaMeter, showSyllables = fa
                 : ' cm-indent-4'
               : ''
             // The syllables the site sings — the same ones the inline staff
-            // prints under the notes.
-            const text = showSyllables ? syllabifyLineForDisplay(line.text) : line.text
+            // prints under the notes. A line whose syllables were set by hand
+            // is printed as the precentors set it.
+            const text = showSyllables
+              ? line.syllables && line.syllables.length > 0
+                ? line.syllables.join(' ')
+                : syllabifyLineForDisplay(line.text)
+              : line.text
             return (
               <div key={j} className={`verse-line${indentClass}`}>
                 <span className="verse-number">

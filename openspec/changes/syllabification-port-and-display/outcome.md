@@ -39,20 +39,20 @@ legacy rendering is byte for byte what it was.
 | | figure |
 |---|---|
 | lines whose `w:` line changed | 279 |
-| lines whose syllable count changed, before the metre | 167 |
-| **lines whose syllable count changed, after the metre** | **1** |
+| **lines whose syllable count changed** | **0** |
 | lines whose letters changed | 0 |
+| lines whose syllable count under the notes changed, after the metre | 1 |
 
-The 167 lines are the ones where the site's own second syllabification pass
-had invented a fragment: "in- iq- u- i- ties" for a four-syllable word. The
-ported splitter drops the invented fragment — "in- iq- ui- ties" — and the
-letters of the line are the same either way.
+The number of syllables in a line is the number the site drew before the
+port, on every line of the corpus: the ported splitter is asked for the count
+the site draws, and the letters of every line are the same.
 
-The count that matters is the one **after** the metre has had its say, because
-that is the count that decides which syllable sits under which note. It moves
-on **one** line of 8,814: "and of iniquity", whose syllables do not add up to
-its metre. The site has to make up the difference, and what it makes up
-depends on the boundaries inside the words.
+The count **under** the notes — the count after the renderer has fitted the
+line to the number of notes its phrase has — moves on one line of 8,814:
+"and of iniquity", whose syllables do not add up to its metre. The site has to
+make up the difference, and what it makes up depends on the letters the line
+has. The comparison command reports that line, and
+`src/lib/syllables/count-preservation.test.ts` asserts the rest.
 
 Every one of the changes is an improvement:
 
@@ -68,17 +68,25 @@ The printed split, when the visitor turns the control on:
 
 | | figure |
 |---|---|
-| lines whose printed split changed | 55 |
+| lines whose printed split changed | 222 |
 | lines whose printed syllable count changed | 0 |
 | lines whose words changed | 0 |
 
-No word is dropped, added or respelled: only the boundaries inside a word
-move. An elided word — "th'" — is printed as it is written, because it has no
-syllable of its own in the singing and the words of a line never change.
+No word is dropped or added: only the boundaries inside a word move. An
+elided word — "th'" — is printed as it is written, because it has no syllable
+of its own in the singing and the words of a line never change. A line whose
+syllables were set by hand by the precentors is printed as they set it.
+
+**One known respelling, and it is the site's own.** Thirteen `-eth` forms are
+in this site's word list with a spelling that drops a letter — "liveth" is
+`live` + `eth` — and the printed split shows that spelling, because the notes
+show it too. It is pre-existing (the notes have always drawn it that way) and
+the word list is the congregation's own record, so it is left alone here and
+noted instead: it is a change for the word list, not for the splitter.
 
 **The printed split is not fitted to the metre.** The plan had it fitted —
 the upstream splitter's headline feature, and the reason to port it — but
-**2,081 of the 8,814 lines do not add up to their metre's count**, so fitting
+**2,219 of the 8,814 lines do not add up to their metre's count**, so fitting
 them means dividing a word that is not divided in the singing: "thanks"
 became "tha-nks" and "Praise" became "prai-se". The printed split is the
 syllables the site actually sings, which is what a visitor asking for it
@@ -104,9 +112,16 @@ wants to see.
   Boer slur algorithm and the metre-shape machinery.
 - The upstream's underlay data, and its historical pronunciation decisions:
   the ported tables are a starting point, not an editorial ruling.
-- The melisma editor's own syllables. It is a development tool, it is not
-  part of the sing view, and the positions it stores are counted in tokens,
-  which the port does not change.
+- The melisma editor's own syllables, and the **solfège scan path's** syllables
+  (`src/lib/abc-melisma.ts`). Those syllables feed the melisma positions the
+  precentors approved, and changing them would move a syllable onto a
+  different note. A tune drawn from its solfège scan therefore keeps the
+  site's own splitter; every other tune, and the printed lyrics, use the
+  ported one.
+- The site's own fitting step, which makes up the syllables a line is short
+  of its metre — it does so from the letters the line has, and on one line of
+  8,814 that means a different number of syllables under the notes. It is a
+  separate concern, and the change reports the line rather than hiding it.
 - The study page, the precenting portal's other surfaces, and the psalm
   listing.
 
