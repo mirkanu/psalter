@@ -1,11 +1,9 @@
 import { syllabifyForAbc } from './syllables/legacy'
 import {
-  countPreservingPieces,
-  countPreservingPiecesByWord,
   countPreservingSplit,
-  formatPiecesForDisplay,
+  displayWordsForLine,
+  legacyDisplayWordsForLine,
 } from './syllables/switch'
-import { legacyPiecesOfLine } from './syllables/legacy'
 
 /**
  * The splitter that decides how a word is sung.
@@ -45,6 +43,24 @@ export function syllabifyLineForAbc(line: string): string {
 }
 
 /**
+ * The final text of a `w:` line, for text that has already been syllabified.
+ *
+ * The renderer used to syllabify the line a second time: the cycle model
+ * syllabified it, and the renderer syllabified that again. The second pass is
+ * part of what the site renders today — it re-splits the fragments the first
+ * pass produced — so the legacy strategy keeps it, and the legacy rendering
+ * is byte for byte what it was before the port.
+ *
+ * The ported splitter does not get a second pass. Its output is already the
+ * final split, and running the legacy splitter over it would re-split the
+ * fragments and change the number of syllables in the line — which is the one
+ * thing the syllables under the notes may never do.
+ */
+export function finalizeWLineText(text: string): string {
+  return SYLLABIFIER_STRATEGY === 'ported' ? text : syllabifyForAbc(text)
+}
+
+/**
  * The syllables of a line, in the form a reader reads them — with a hyphen
  * and no space.
  *
@@ -57,14 +73,28 @@ export function syllabifyLineForAbc(line: string): string {
  * singing ("thanks" → "tha-nks").
  */
 export function syllabifyLineForDisplay(line: string): string {
-  if (SYLLABIFIER_STRATEGY === 'ported') {
-    // One entry per word, so that the words keep their spaces; the syllables
-    // inside a word are joined with a hyphen.
-    return countPreservingPiecesByWord(line)
-      .map((pieces) => formatPiecesForDisplay(pieces))
-      .join(' ')
-  }
-  return formatPiecesForDisplay(legacyPiecesOfLine(line))
+  const words =
+    SYLLABIFIER_STRATEGY === 'ported'
+      ? displayWordsForLine(line)
+      : legacyDisplayWordsForLine(line)
+  return words.join(' ')
+}
+
+/**
+ * The syllables of a line whose syllables were set by hand.
+ *
+ * A few lines in the corpus carry their own syllable list — the precenters'
+ * own hand-setting, which the dictionary sometimes gets wrong. Those lines
+ * are not re-split by the ported splitter: the hand-setting is the record of
+ * how the line is sung, and re-splitting it would change the number of
+ * syllables under the notes.
+ *
+ * The legacy splitter is applied to the hand-setting, because that is the
+ * form the site renders today.
+ */
+export function syllabifyPresetSyllablesForAbc(syllables: string[]): string {
+  const joined = syllables.join(' ')
+  return SYLLABIFIER_STRATEGY === 'ported' ? syllabifyForAbc(joined) : joined
 }
 
 /**

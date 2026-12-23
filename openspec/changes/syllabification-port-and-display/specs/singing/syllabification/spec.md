@@ -29,9 +29,8 @@ lyrics in the lyrics view are the same syllables of the same words.
 ### Requirement: A split never changes how many syllables a line has
 
 Where syllables are placed under notes, the number of syllables in the line
-SHALL be the number the notes require. The splitting MAY change where the
-boundaries inside a word fall, but SHALL NOT change the number of syllables
-in the line, so that a syllable never moves onto a different note.
+SHALL NOT change, so that a syllable never moves onto a different note. The
+splitting MAY change where the boundaries inside a word fall.
 
 #### Scenario: A word is split differently, the line keeps its count
 
@@ -45,6 +44,14 @@ in the line, so that a syllable never moves onto a different note.
 - **WHEN** a psalm is sung with the inline staff
 - **THEN** every syllable printed under the staff sits under the note it is
   sung on, exactly as it did before this change
+
+#### Scenario: A line whose syllables do not add up to its metre
+
+- **WHEN** a line's syllables do not add up to the number of notes its phrase
+  has, and the site has to make up the difference
+- **THEN** the site makes it up the way it always did
+- **AND** the comparison command reports every line where the number of
+  syllables under the notes is not the number the notes require
 
 ### Requirement: A word that cannot be split is left whole
 
@@ -89,6 +96,8 @@ database.
 - **THEN** it reports, for every psalm line, whether the split changed and
   what it changed from and to
 - **AND** it reports the lines whose syllable count changed, separately
+- **AND** it reports the lines whose syllable count under the notes is not the
+  number the notes require
 
 #### Scenario: The comparison does not write
 

@@ -3,16 +3,21 @@
  * Compare the syllabification the site uses now with the one it used before
  * the ported splitter — over every psalm line in the corpus.
  *
- * Two comparisons are made, because the site asks the splitter two different
- * questions:
+ * Three comparisons are made, because the site asks the splitter three
+ * different questions:
  *
- * - **Under the notes** — the count-preserving split. The count of a line is
- *   pinned by the notes, so this comparison must show **no** line whose
- *   syllable count changed. A line whose count changed here would mean a
- *   syllable had moved onto a different note.
- * - **In the lyrics** — the metre-fitted split, which is what the printed
- *   lyrics use when the syllable split is turned on. Here the count *may*
- *   move: the metre decides it.
+ * - **Under the notes, before the metre has its say** — the `w:` line the
+ *   renderer draws. The legacy splitter is applied twice there (the cycle
+ *   model syllabified the line, and the renderer syllabified that again);
+ *   the ported splitter is applied once. The number of syllables in a line
+ *   is reported here, and it may move: the legacy second pass invents
+ *   fragments ("in- iq- u- i- ties" for a four-syllable word).
+ * - **Under the notes, after the metre has its say** — the same line after
+ *   the renderer has fitted it to the number of notes the phrase has. This
+ *   is the count that decides which syllable sits under which note, and it
+ *   is the figure that must not move.
+ * - **In the lyrics** — the printed split, when the visitor turns the
+ *   syllable split on in the settings menu.
  *
  * The comparison writes nothing to the database. It writes a report to
  * `data/syllabification/`.
@@ -29,8 +34,16 @@ import { drizzle } from 'drizzle-orm/postgres-js'
 import postgres from 'postgres'
 import { isNotNull } from 'drizzle-orm'
 import * as schema from '../src/db/schema'
-import { syllabifyForAbc, syllabifyLineForAbc, syllabifyLineForDisplay } from '../src/lib/lyrics'
 import { expectedSyllablesByLine } from '../src/lib/meter-syllable-shape'
+import { forceMatchMeterShape } from '../src/lib/force-match-meter-shape'
+import { syllabifyForAbc } from '../src/lib/syllables/legacy'
+import { legacyPiecesOfWord } from '../src/lib/syllables/legacy'
+import {
+  countPreservingPiecesByWord,
+  displayWordsForLine,
+  formatPiecesForAbc,
+  legacyDisplayWordsForLine,
+} from '../src/lib/syllables/switch'
 import {
   legacySplitOfLine,
   loadLegacySyllabificationRecord,
@@ -61,6 +74,33 @@ interface LineComparison {
   currentCount: number
 }
 
+/** The tokens of a `w:` line: one per syllable. */
+const tokensOf = (text: string) => text.split(/\s+/).filter(Boolean)
+
+/**
+ * The `w:` line the legacy strategy draws: the legacy splitter, applied
+ * twice, exactly as the renderer used to do it.
+ */
+function legacyWLine(text: string): string {
+  return syllabifyForAbc(syllabifyForAbc(text))
+}
+
+/**
+ * The `w:` line the ported strategy draws: the ported splitter, applied
+ * once. The words are kept apart, and the syllables of a word are joined
+ * with abcjs's separator.
+ */
+function portedWLine(text: string): string {
+  return countPreservingPiecesByWord(text)
+    .map((pieces) => formatPiecesForAbc(pieces))
+    .join(' ')
+}
+
+/** The syllables of a line, counted. */
+function countOf(piecesPerWord: string[][]): number {
+  return piecesPerWord.reduce((sum, pieces) => sum + pieces.length, 0)
+}
+
 async function main() {
   if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL not set')
   const pgClient = postgres(process.env.DATABASE_URL!)
@@ -79,43 +119,105 @@ async function main() {
     .where(isNotNull(schema.psalmVersions.lyricsStructured))
 
   const underNotes: LineComparison[] = []
+  const inLyrics: LineComparison[] = []
   let recordMismatches = 0
   let lines = 0
   let linesOffTheMetre = 0
+  /** Lines whose syllable count under the notes moved, after the metre. */
+  const countMovedUnderTheNotes: LineComparison[] = []
 
   for (const row of rows) {
+    const shape = expectedSyllablesByLine(row.meter ?? null)
     for (const [stanzaIndex, stanza] of (row.lyrics ?? []).entries()) {
       for (const [lineIndexInStanza, line] of (stanza.lines ?? []).entries()) {
         lines += 1
-        const legacy = syllabifyForAbc(line.text)
+        const text = line.text as string
+        if (!text) continue
 
         // The permanent record must still agree with the legacy splitter.
-        if (legacySplitOfLine(line.text, record) !== legacy) recordMismatches += 1
+        if (legacySplitOfLine(text, record) !== syllabifyForAbc(text)) recordMismatches += 1
 
-        const current = syllabifyLineForAbc(line.text)
-        const legacyCount = legacy.split(/\s+/).filter(Boolean).length
+        const legacy = legacyWLine(text)
+        const current = portedWLine(text)
+        const legacyCount = tokensOf(legacy).length
+        const currentCount = tokensOf(current).length
         underNotes.push({
           psalmVersionId: row.id,
           psalterNumber: row.psalterNumber,
           meter: row.meter,
           stanzaIndex,
           lineIndexInStanza,
-          text: line.text,
+          text,
           legacy,
           current,
           legacyCount,
-          currentCount: current.split(/\s+/).filter(Boolean).length,
+          currentCount,
         })
 
-        // The line's syllable count against its metre's count for that line.
-        // This is the figure that says why the site does not *fit* the lyrics
-        // to the metre: where the words of a line do not add up to the
-        // metre's count, fitting them means dividing a word that is not
-        // divided in the singing.
-        const expected = expectedSyllablesByLine(row.meter ?? null)?.[lineIndexInStanza]
-        if (expected !== undefined && legacyCount !== expected) {
-          linesOffTheMetre += 1
+        // After the metre has had its say: the renderer fits the line to the
+        // number of notes the phrase has. This is the count that decides
+        // which syllable sits under which note.
+        //
+        // The line's own place in the stanza is not the place the renderer
+        // fits it at — the renderer fits it at the phrase's place in the
+        // metre's shape — so every count the shape asks for is checked, and
+        // a line is reported when any of them moves the count.
+        if (shape) {
+          let moved = false
+          let detail = { legacy: '', current: '', expected: 0 }
+          for (const expected of shape) {
+            const legacyFitted = forceMatchMeterShape([tokensOf(legacy)], [expected]).fixed[0]!
+            const currentFitted = forceMatchMeterShape([tokensOf(current)], [expected]).fixed[0]!
+            if (legacyFitted.length !== currentFitted.length) {
+              moved = true
+              detail = {
+                legacy: legacyFitted.join(' '),
+                current: currentFitted.join(' '),
+                expected,
+              }
+              break
+            }
+          }
+          if (moved) {
+            countMovedUnderTheNotes.push({
+              psalmVersionId: row.id,
+              psalterNumber: row.psalterNumber,
+              meter: row.meter,
+              stanzaIndex,
+              lineIndexInStanza,
+              text,
+              legacy: detail.legacy,
+              current: detail.current,
+              legacyCount: tokensOf(detail.legacy).length,
+              currentCount: tokensOf(detail.current).length,
+            })
+          }
+          if (currentCount !== shape[lineIndexInStanza]) linesOffTheMetre += 1
         }
+
+        // The printed split, in the lyrics. The syllable count is counted
+        // from the pieces, not from the printed string: a word may contain a
+        // hyphen of its own ("loving-kindness"), and that hyphen is not a
+        // syllable boundary.
+        const legacyWords = legacyDisplayWordsForLine(text)
+        const currentWords = displayWordsForLine(text)
+        const legacyPieces = text
+          .split(/\s+/)
+          .filter(Boolean)
+          .map((word) => legacyPiecesOfWord(word))
+        const currentPieces = countPreservingPiecesByWord(text)
+        inLyrics.push({
+          psalmVersionId: row.id,
+          psalterNumber: row.psalterNumber,
+          meter: row.meter,
+          stanzaIndex,
+          lineIndexInStanza,
+          text,
+          legacy: legacyWords.join(' '),
+          current: currentWords.join(' '),
+          legacyCount: countOf(legacyPieces),
+          currentCount: countOf(currentPieces),
+        })
       }
     }
   }
@@ -127,12 +229,15 @@ async function main() {
       lines: comparisons.length,
       changed: changed.length,
       countChanged: countChanged.length,
-      changedDetail: changed.slice(0, DETAIL_LIMIT),
-      countChangedDetail: countChanged.slice(0, DETAIL_LIMIT),
+      changed_detail: changed.slice(0, DETAIL_LIMIT),
+      changed_detail_truncated: changed.length > DETAIL_LIMIT,
+      count_changed_detail: countChanged.slice(0, DETAIL_LIMIT),
+      count_changed_detail_truncated: countChanged.length > DETAIL_LIMIT,
     }
   }
 
   const under = summarise(underNotes)
+  const printed = summarise(inLyrics)
 
   const report = {
     generated_at: new Date().toISOString(),
@@ -146,18 +251,34 @@ async function main() {
       agrees_with_the_legacy_splitter: recordMismatches === 0,
       lines_that_disagree: recordMismatches,
     },
-    the_split: {
+    under_the_notes: {
       note:
-        'The split the site now uses, against the split it used before: the ' +
-        'count-preserving split, which is what the inline staff prints under the notes and ' +
-        'what the printed lyrics show when the syllable split is turned on. The syllable count ' +
-        'of a line is pinned by the notes, so countChanged must be 0.',
+        'The w: line the renderer draws, before the metre has its say: the legacy splitter ' +
+        'applied twice (as the site used to do it) against the ported splitter applied once. ' +
+        'The count may move here, because the legacy second pass invents fragments — ' +
+        '"in- iq- u- i- ties" for a four-syllable word.',
       ...under,
+    },
+    under_the_notes_after_the_metre: {
+      note:
+        'The same line after the renderer has fitted it to the number of notes the phrase has. ' +
+        'This is the count that decides which syllable sits under which note, and it is the ' +
+        'figure that must not move.',
+      lines: countMovedUnderTheNotes.length,
+      of: lines,
+      detail: countMovedUnderTheNotes.slice(0, DETAIL_LIMIT),
+      detail_truncated: countMovedUnderTheNotes.length > DETAIL_LIMIT,
+    },
+    in_the_lyrics: {
+      note:
+        'The printed split — the same behaviour, in the form a reader reads it. No word is ' +
+        'dropped, added or respelled: only the boundaries inside a word move.',
+      ...printed,
     },
     lines_off_the_metre: {
       note:
-        'Lines whose syllable count is not the count their metre asks for. This is why the ' +
-        'site does not fit the printed lyrics to the metre: fitting a line that does not add up ' +
+        "Lines whose syllable count is not the count their metre asks for. This is why the site " +
+        'does not fit the printed lyrics to the metre: fitting a line that does not add up ' +
         'means dividing a word that is not divided in the singing.',
       lines: linesOffTheMetre,
       of: lines,
@@ -172,14 +293,19 @@ async function main() {
   console.log(
     `  the permanent record agrees with the legacy splitter on every line: ${recordMismatches === 0}`,
   )
-  console.log('  the split the site now uses (count-preserving):')
+  console.log('  under the notes, before the metre:')
   console.log(`    lines whose split changed:      ${under.changed}`)
   console.log(`    lines whose COUNT changed:       ${under.countChanged}`)
+  console.log('  under the notes, after the metre (the count that must not move):')
+  console.log(`    lines whose COUNT changed:       ${countMovedUnderTheNotes.length}`)
+  console.log('  in the lyrics:')
+  console.log(`    lines whose split changed:      ${printed.changed}`)
+  console.log(`    lines whose COUNT changed:       ${printed.countChanged}`)
   console.log(`  lines whose syllable count is not their metre's count: ${linesOffTheMetre} of ${lines}`)
 
-  if (under.countChanged > 0) {
-    console.log('\n  Lines whose count changed under the notes (these must be none):')
-    for (const line of under.countChangedDetail.slice(0, 40)) {
+  if (countMovedUnderTheNotes.length > 0) {
+    console.log('\n  Lines whose syllable count under the notes moved:')
+    for (const line of countMovedUnderTheNotes.slice(0, 20)) {
       console.log(`    [${line.psalterNumber ?? line.psalmVersionId}] ${line.text}`)
       console.log(`      legacy: ${line.legacy}`)
       console.log(`      now:    ${line.current}`)

@@ -32,7 +32,7 @@ import { FullscreenOverlay } from './FullscreenOverlay'
 import { StanzaList } from './StanzaList'
 import { BackToNotationButton } from './BackToNotationButton'
 import { splitOnPhraseBreaks, countNoteHeads } from '@/lib/abc-phrases'
-import { syllabifyForAbc } from '@/lib/lyrics'
+import { finalizeWLineText } from '@/lib/lyrics'
 import { buildWLineFromSolfa } from '@/lib/abc-melisma'
 import {
   groupStanzasIntoCycles,
@@ -1425,7 +1425,12 @@ export function NotationRenderer({
           musicForPhrase,
         )
       } else {
-        raw = syllabifyForAbc(text)
+        // The text is already syllabified — by the cycle model, with the
+        // splitter the strategy switch names. The legacy strategy syllabifies
+        // it a second time here, because that is what the site renders today;
+        // the ported splitter's output is already final (see
+        // `finalizeWLineText`).
+        raw = finalizeWLineText(text)
       }
       let tokens = raw.split(/\s+/).filter(Boolean)
 
@@ -1640,7 +1645,7 @@ export function NotationRenderer({
             // wLineForSyllables first would truncate syllables from the end
             // when the second forceMatch reduces to nonMelismaSlots.
             let syllTokens: string[] = rawText.trim()
-              ? syllabifyForAbc(rawText.replace(/\n/g, ' ')).split(/\s+/).filter(Boolean)
+              ? finalizeWLineText(rawText.replace(/\n/g, ' ')).split(/\s+/).filter(Boolean)
               : []
 
             // Force-fit to the exact number of non-melisma note slots.
@@ -1974,7 +1979,7 @@ export function NotationRenderer({
               continue
             }
             if (phrasePositions != null) {
-              const syllableTokens = syllabifyForAbc(text).split(/\s+/).filter(Boolean)
+              const syllableTokens = finalizeWLineText(text).split(/\s+/).filter(Boolean)
               const noteCount = countNoteHeads(cleanedBody)
               const nonMelismaSlots = Math.max(0, noteCount - phrasePositions.length)
               const fitted = forceMatchMeterShape([syllableTokens], [nonMelismaSlots])

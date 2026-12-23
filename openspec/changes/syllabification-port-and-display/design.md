@@ -153,6 +153,64 @@ reports the figure that says why.
 Rejected — the inline count is pinned by the notes, and a metre-fitted count
 would silently move syllables between notes.
 
+### D7 — The renderer syllabified the line twice, and the second pass is kept for the legacy strategy only
+
+**What the implementation found.** The `w:` line the renderer draws is
+syllabified *twice*: the cycle model (`src/lib/stanza-cycles.ts`) syllabifies
+the line, and the renderer syllabifies that result again. The second pass is
+not idempotent — it re-splits the fragments the first pass produced, so
+"in- iq- ui- ties" becomes "in- iq- u- i- ties" (five fragments for a
+four-syllable word) — and it can change the number of syllables in the line.
+
+With the ported splitter in place, that second pass was silently undoing the
+port: the ported boundaries were re-split by the legacy splitter, and on one
+line of the corpus the extra fragment pushed the line over the metre's count,
+so a syllable moved onto a different note.
+
+**What was done.** The second pass is now the strategy's business
+(`finalizeWLineText` in `src/lib/lyrics.ts`):
+
+- the **legacy** strategy applies it, exactly as before, so the legacy
+  rendering is byte for byte what it was — the rollback is exact;
+- the **ported** strategy does not, because its output is already the final
+  split.
+
+The count-preserving question (D3) is then asked of the word's own count,
+which is the count the word has. That count is *fewer* than the count the
+legacy's second pass produced on 167 lines — those were the fragments the
+second pass invented — and it is the count the notes get after the renderer
+has fitted the line to them.
+
+**The measurement** (`npm run check:syllabification`, over all 8,814 lines):
+
+| | figure |
+|---|---|
+| lines whose `w:` line changed | 279 |
+| lines whose syllable count changed before the metre | 167 |
+| **lines whose syllable count changed after the metre** | **1** |
+| lines whose letters changed | 0 |
+
+The one line is "and of iniquity", whose syllables do not add up to its
+metre: the site has to make up the difference, and what it makes up depends
+on the boundaries inside the words. The comparison command reports it, and
+`src/lib/syllables/count-preservation.test.ts` asserts the rest.
+
+*Alternative considered:* make the legacy strategy's second pass part of the
+record and the strategy switch alone. Rejected — the second pass is what the
+site renders today, and the rollback has to reproduce it exactly.
+
+### D8 — The printed lyrics keep the words, and the elided ones too
+
+The printed split is computed word by word, so that a word is never joined
+to its neighbour by a hyphen and no word is lost. An elided word — "th'"
+before a vowel-initial word, "'s" after one — has no syllable of its own in
+the singing; it is printed as it is written ("th'"), because the words of a
+line never change.
+
+*Alternative considered:* drop the elided word, as the `w:` line does (it has
+no note of its own). Rejected — the printed lyrics are for reading, and a
+word that vanishes when a visitor turns the split on is a bug.
+
 ### D4 — The strategy switch, the permanent record, and the comparison
 
 Three pieces, so that the change is measurable and reversible:
@@ -170,7 +228,9 @@ Three pieces, so that the change is measurable and reversible:
    the old code.
 3. **A comparison.** `npm run check:syllabification` prints, for every psalm
    line in the corpus, the old and the new split, and reports separately the
-   lines whose *count* changed. It writes nothing.
+   lines whose *count* changed — before the metre has its say, and after it
+   (the count that decides which syllable sits under which note). It writes
+   nothing.
 
 *Alternative considered:* a per-line dump of every line's legacy split. It is
 derived data — the word map reproduces it exactly — and it would be roughly
@@ -185,10 +245,12 @@ defaulting to off, and is read by `SingingView` — which already owns the
 view-mode preferences — and passed down to `StanzaList`, which prints the
 split when it is asked to.
 
-The row is **not offered in the inline staff view**, because that view
-already prints the syllables under the notes and there is nothing for the
-control to do there. This follows the existing precedent: the Score row is
-hidden when it does not apply.
+The row is **not offered in the inline views** — the inline staff and the
+inline solfège — because the inline staff already prints the syllables under
+the notes and there is nothing for the control to do there. This follows the
+existing precedent: the Score row is hidden when it does not apply. The
+choice is remembered across views, but the inline views are not affected by
+it: the control's effect does not reach them.
 
 The printed form is `shep-herd` — a hyphen with no space. The `w:` line keeps
 abcjs's `shep- herd` convention, which is a token separator, not typography.
@@ -199,12 +261,13 @@ inline staff prints under the notes (D3).
 inapplicable. Rejected — a control that does nothing is a worse answer than
 no control, and the repo already has the "hide the row" pattern.
 
-### D6 — The fit is best-effort, and the metre is optional
+### D6 — The ported splitter never throws at the site
 
-`fitMetricalLine` throws when a line cannot be fitted to the metre's count.
-The display path catches that and falls back to the base counts, so a psalm
-with an unknown metre, an unusual metre or a line that will not fit still
-prints. The count-preserving path never fits and never throws.
+`splitMetricalWord` throws when it cannot divide a word into the number of
+syllables wanted. The site catches that and keeps the current split for that
+word, so a word that cannot be divided is printed whole and the count of the
+line does not move. The ported module's fitting (`fitMetricalLine`) throws
+too, and the site does not use it (D3).
 
 ## Risks / Trade-offs
 
@@ -212,21 +275,20 @@ prints. The count-preserving path never fits and never throws.
   run before the switch flips, and the operator sees the lines that changed.
   The switch and the permanent record make a revert one edit.
 - **A count moved in the inline path.** → Count-preservation (D3) makes it
-  structurally impossible; the comparison report lists any count change
-  separately, and the psalm 23 / Crimond worked mapping in
-  `docs/research/lyric-to-note-alignment.md` §8 is the reference to check
-  against.
+  structurally impossible, and the measurement over the whole corpus confirms
+  it: one line of 8,814, and that line is off its metre (D7). The comparison
+  report lists any count change separately, and the psalm 23 / Crimond worked
+  mapping in `docs/research/lyric-to-note-alignment.md` §8 is the reference to
+  check against.
 - **The splitter reaches the browser bundle.** The sing view is a client
   component and the split is computed there. → The ported module is small and
   depends on one MIT package; its size is measured as part of the change, and
   it is loaded through the same dynamic-import seam the notation renderer
   uses if it proves material.
-- **The fitted display disagrees with the inline staff for the same word.**
-  The display fits to the metre; the inline path holds the count. → The two
-  are asked different questions on purpose (D3), and the spec says the
-  *syllables* agree; where a word is genuinely ambiguous, the printed form
-  and the sung form may differ in one boundary, which the operator will see
-  in the comparison.
+- **The printed split and the sung split can differ.** → They are the same
+  splitting behaviour, asked of the same words; where the notes merge two
+  syllables into one note, the printed split keeps them apart, because the
+  words are printed as they are written (D8).
 - **The upstream's tables encode early-modern pronunciation decisions that
   are not ours.** → They are a starting point, not a ruling; the override
   table stays, and any word the operator disagrees with is corrected in our
@@ -242,10 +304,12 @@ No schema change and no data migration. The order that matters:
 3. Run the comparison, read it, and put the ported splitter behind the
    switch for the display path.
 4. Turn the ported splitter on for the inline path, after the comparison
-   shows no count change.
+   shows the count under the notes has not moved (D7).
 
-**Rollback:** set the switch back to the current splitter; nothing else
-changes. The permanent record stays in the repository either way.
+**Rollback:** set the switch back to `legacy`; nothing else changes — the
+legacy strategy keeps the renderer's second pass, so the legacy rendering is
+byte for byte what it was. The permanent record stays in the repository
+either way.
 
 **Deployment:** the ordinary gate — merge to `master` through a pull request,
 deploy to the preview, the operator tests it in a browser, and only then

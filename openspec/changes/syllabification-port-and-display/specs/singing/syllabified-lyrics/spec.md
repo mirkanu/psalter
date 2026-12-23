@@ -58,12 +58,15 @@ and the control SHALL NOT be offered there.
 - **WHEN** a visitor is in the inline staff view
 - **THEN** the settings menu does not offer the syllable split
 - **AND** the lyrics under the notes are unchanged
+- **AND** the lyrics printed with the scanned original are unchanged
 
 #### Scenario: The printed split is the one that is sung
 
 - **WHEN** a visitor compares the split in the lyrics with the syllables
   under the notes in the inline staff
 - **THEN** they are the same syllables of the same words
+- **AND** where the notes merge two syllables into one note, the printed split
+  keeps them apart, because the words are printed as they are written
 
 ### Requirement: The words themselves are unchanged
 
@@ -76,6 +79,13 @@ indentation SHALL be unchanged.
 - **WHEN** a visitor compares the lyrics with the split on and with it off
 - **THEN** the same words are shown, in the same order, with the same verse
   numbers
+
+#### Scenario: An elided word is still printed
+
+- **WHEN** a line has a word with no syllable of its own in the singing, such
+  as "th'" before a vowel-initial word
+- **THEN** the word is printed as it is written
+- **AND** no word of the line is lost
 
 #### Scenario: The metre's shape is unchanged
 

@@ -91,6 +91,40 @@ export function countPreservingPieces(line: string): string[] {
 }
 
 /**
+ * The syllables of a line, one entry per word, in the form a reader reads
+ * them: "shep-herd".
+ *
+ * Every word of the line is printed. An elided word — "th'" before a
+ * vowel-initial word, "'s" after one — has no syllable of its own in the
+ * singing, so it is printed as it is written: the words of a line never
+ * change, and none of them is lost.
+ */
+export function displayWordsForLine(line: string): string[] {
+  const words: string[] = []
+  for (const word of line.split(/\s+/).filter(Boolean)) {
+    const pieces = portedPiecesForWord(word)
+    words.push(formatPiecesForDisplay(pieces.length === 0 ? [word] : pieces))
+  }
+  return words
+}
+
+/**
+ * The same, from the legacy splitter — the rollback for the printed split.
+ *
+ * The words are kept apart here too: the legacy splitter's pieces are
+ * joined word by word, so that "shep-herd" does not become one run of
+ * hyphens across the whole line.
+ */
+export function legacyDisplayWordsForLine(line: string): string[] {
+  const words: string[] = []
+  for (const word of line.split(/\s+/).filter(Boolean)) {
+    const pieces = legacyPiecesOfWord(word)
+    words.push(formatPiecesForDisplay(pieces.length === 0 ? [word] : pieces))
+  }
+  return words
+}
+
+/**
  * The syllables of a line, one entry per word, in abcjs's `w:` form.
  *
  * The words are joined with a space, and the syllables of a word with the

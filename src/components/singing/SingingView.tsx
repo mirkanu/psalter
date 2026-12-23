@@ -340,6 +340,12 @@ export function SingingView({
   // ("shep-herd"). Off until the visitor turns it on in the settings menu,
   // and remembered on their own device.
   const [lyricsSyllables, setLyricsSyllables] = useState<boolean>(false)
+  // 2026-12-23 (#309): the inline views (the inline staff and the inline
+  // solfege) are not offered the syllable split — the inline staff already
+  // prints the syllables under the notes — so the control does nothing
+  // there. The choice itself is remembered across views; what the inline
+  // views print is not changed by it.
+  const inlineNotation = viewMode === 'staff' || viewMode === 'solfege'
   // 2026-08-23 (row-count knob): A+/A− in Inline Staff mode drives THIS state
   // directly — it sets the row COUNT (added to the meter baseline) rather than
   // font size. The dynamic lyric solver then picks the largest viable font
@@ -1631,9 +1637,10 @@ export function SingingView({
             abc={abc}
             melismaPositions={activeTune?.melismaPositions ?? null}
             // 2026-12-23 (#309): the sing view's settings menu owns the
-            // syllable split in the lyrics. The inline staff is unaffected —
-            // it prints the syllables under the notes either way.
-            showLyricsSyllables={lyricsSyllables}
+            // syllable split in the lyrics. The inline views are unaffected —
+            // the inline staff prints the syllables under the notes either
+            // way, so the control does not reach them.
+            showLyricsSyllables={lyricsSyllables && !inlineNotation}
             viewMode={viewMode}
             showOriginal={showOriginal}
             onShowOriginalChange={setShowOriginal}
@@ -1924,9 +1931,10 @@ export function SingingView({
             abc={abc}
             melismaPositions={activeTune?.melismaPositions ?? null}
             // 2026-12-23 (#309): the sing view's settings menu owns the
-            // syllable split in the lyrics. The inline staff is unaffected —
-            // it prints the syllables under the notes either way.
-            showLyricsSyllables={lyricsSyllables}
+            // syllable split in the lyrics. The inline views are unaffected —
+            // the inline staff prints the syllables under the notes either
+            // way, so the control does not reach them.
+            showLyricsSyllables={lyricsSyllables && !inlineNotation}
             viewMode={viewMode}
             showOriginal={showOriginal}
             onShowOriginalChange={setShowOriginal}
