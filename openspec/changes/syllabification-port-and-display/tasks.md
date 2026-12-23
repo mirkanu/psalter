@@ -24,11 +24,11 @@ the sing view. Every task below carries the item it implements.
 
 ## 2. The ported splitter (#308)
 
-- [ ] 2.1 Add `syllable` (MIT) to `package.json` and verify the install
+- [x] 2.1 Add `syllable` (MIT) to `package.json` and verify the install
   succeeds and the licence of the package is recorded in the attribution note
   written in 2.4. `hypher` and `hyphenation.en-us` are deliberately **not**
   added — the latter ships no licence statement (design.md, D2).
-- [ ] 2.2 Port the upstream splitter to `src/lib/syllables/metrical-syllables.ts`
+- [x] 2.2 Port the upstream splitter to `src/lib/syllables/metrical-syllables.ts`
   as TypeScript: `bareWord`, `metricalSyllableCount`, `splitMetricalWord`,
   `groupMetricalTokens`, `fitMetricalLine`, the boundary candidates, and the
   upstream's tables (`forcedCounts`, `markedFragmentPatterns`,
@@ -37,10 +37,10 @@ the sing view. Every task below carries the item it implements.
   that returns nothing until a licensed pattern source is agreed. Verify:
   unit tests cover the marked fragments, the elided forms (`th'`, `'s`), the
   `-eth` verb forms and a word that cannot be split.
-- [ ] 2.3 Port the current splitter to `src/lib/syllables/legacy.ts`, unchanged
+- [x] 2.3 Port the current splitter to `src/lib/syllables/legacy.ts`, unchanged
   in behaviour, and verify the existing `src/lib/lyrics.test.ts` cases still
   pass against it.
-- [ ] 2.4 Record the attribution and the licences in a new section of
+- [x] 2.4 Record the attribution and the licences in a new section of
   `docs/research/lyric-to-note-alignment.md` — the upstream project, its
   copyright, the MIT terms, the licence of each dependency, and the rule that
   no upstream corpus data was taken. Verify: the section names every

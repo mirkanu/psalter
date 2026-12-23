@@ -191,8 +191,72 @@ Currently our DB stores phrase 1 ending at note 8 (after `f4`), which truncates 
 
 ---
 
-## 10. Errata history
+## 10. How the words are split into syllables
 
+Two splitters live in `src/lib/syllables/`, and the site asks each of them a
+different question.
+
+### The legacy splitter — `src/lib/syllables/legacy.ts`
+
+The splitter the site used before 2026-12-23. It asks a dictionary
+(`nlp-syllables`) how many syllables a word has and splits the word on the
+dictionary's own boundaries. `src/lib/syllables/project-words.ts` holds the
+words that were corrected by hand — every entry is a defect that was found by
+eye, in the score.
+
+It is kept for two reasons. It is where the **syllable count** of a line
+comes from, and the inline staff's count is pinned by the notes: a syllable
+must never move onto a different note. And it produced the permanent record
+of the site's syllabification,
+`data/syllabification/legacy-word-splits.json`, which holds the split of
+every distinct word in the corpus and reproduces any line's split without
+the old code or the old library.
+
+### The ported metrical splitter — `src/lib/syllables/metrical-syllables.ts`
+
+Ported from [Dieuwe de Boer's open-1650](https://github.com/kadencartwright/open-1650),
+`scripts/lib/metrical-syllables.mjs`. **MIT licence, © 2026 Kaden
+Cartwright**; the notice travels with the ported file, as the licence
+requires. It is a port of the *code* only.
+
+It works the other way round: it is **given** a number of syllables and works
+out where the boundaries inside the word fall, and it can fit a whole line to
+a metrical count by choosing how many syllables each word takes.
+
+| Dependency | Licence | Used here |
+|---|---|---|
+| `syllable` (the dictionary count) | MIT | yes |
+| `hypher` (applies hyphenation patterns) | BSD-3-Clause | no |
+| `hyphenation.en-us` (the patterns themselves) | **no licence statement** | no |
+
+The `hyphenation.en-us` package ships no licence at all, so it is not used.
+The port keeps the hyphenation step behind a seam
+(`setHyphenationSource`) and uses the vowel-group boundary heuristic until a
+licensed pattern source is agreed.
+
+**No upstream data was taken.** The upstream corpus — its psalm text, its 163
+psalm-to-tune underlays, its tune events — was not copied. Its underlay layer
+is CC0-*intended* but not formally dedicated, its records are marked
+`awaiting-verification`, and its text is the Free Church's received text
+rather than ours.
+
+### The two rules the site follows
+
+1. **This site's word list wins.** A word in `project-words.ts` is never
+   re-split by a dictionary: its count *and* its boundaries are the ones that
+   were found by eye.
+2. **A split never changes a line's syllable count.** Where the syllables are
+   placed under notes, the count asked of the splitter is the count the notes
+   require, so the boundaries may improve but no syllable moves. Where the
+   split is only printed — the lyrics, with the syllable split turned on — the
+   line is fitted to the metre's count instead, which is what the ported
+   splitter is for.
+
+---
+
+## 11. Errata history
+
+- **2026-12-23** — §10 added: the ported metrical splitter, its licences, and the two rules the site follows (the word list wins; a split never changes a line's syllable count).
 - **2026-05-30** — Initial creation. Supersedes the dot-pair-based melisma theory in `scottish-psalter-structure.md` §"Extended final phrases" (2026-05-28), which was based on the (incorrect) assumption that the solfège `.` dot marks melisma. The dot is rhythm-only; the underline marks melisma.
 
 ---
