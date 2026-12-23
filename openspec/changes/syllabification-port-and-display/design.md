@@ -1,0 +1,220 @@
+# Design
+
+## Context
+
+The site's words are split in one place: `syllabifyForAbc()` in
+`src/lib/lyrics.ts`. It asks `nlp-syllables` for a word's syllables, with a
+hand-written override table (`PSALM_SYLLABLE_OVERRIDES`, ~90 entries) for the
+words the segmenter gets wrong. The output feeds two places:
+
+- `src/lib/stanza-cycles.ts` → the `w:` lines that abcjs prints **under the
+  notes** in the inline staff. Here the token count is load-bearing: one
+  token is one note, and `padWLineToNoteCount` / `forceMatchMeterShape`
+  reconcile a mismatch by padding or truncating.
+- `src/lib/build-embedded-wline.ts` and the melisma editor, which show the
+  same syllables as text.
+
+The open-1650 splitter (`scripts/lib/metrical-syllables.mjs`, MIT) works the
+other way round: it is *given* a number of syllables and works out where the
+boundaries inside the word fall, and it fits a whole line to the metre's
+syllable count rather than splitting each word in isolation. Its own tables
+(`forcedCounts`, `markedFragmentPatterns`, `metricalPreferences`) encode
+early-modern pronunciation decisions for the Psalter's vocabulary.
+
+Licence facts, checked live on 2026-12-23:
+
+| Thing | Licence |
+|---|---|
+| open-1650's code (`scripts/`, `src/`) | MIT, © 2026 Kaden Cartwright — a complete `LICENSE` file |
+| open-1650's underlay and syllable-alignment data | **Intended** CC0-1.0; `RIGHTS.md` says the full legal instrument and the contributor affirmations are still to be added |
+| `syllable` (npm) | MIT |
+| `hypher` (npm) | BSD-3-Clause |
+| `hyphenation.en-us` (npm) | **No licence statement at all** — no `license` field, no `LICENSE` file in the tarball; the patterns are the TeX `hyph-en-us` set |
+
+Only the **code** is taken here. No upstream corpus data — text, underlays,
+tune events — is copied: our text is our own, and the underlay layer is not
+formally dedicated.
+
+## Goals / Non-Goals
+
+**Goals:**
+
+- A splitter that treats the metre as the constraint, in the site.
+- The syllable count of a line placed under notes never moves, so no syllable
+  ever changes the note it is sung on.
+- The syllabification in use today is preserved permanently and reversibly.
+- A visitor can choose to see how each word is sung, in the views that do not
+  print the syllables under the notes.
+
+**Non-Goals:**
+
+- Copying any upstream corpus data, including the 163 underlays.
+- Porting upstream's syllable→note allocation (`setting-builder.mjs`'s
+  `allocatePhraseNotes`). Our alignment stays with the de Boer slur algorithm
+  and the metre-shape machinery in `src/lib/meter-syllable-shape.ts`.
+- Changing the metre checks, the melisma editor's approval flow, the study
+  page, or the precenting portal's other surfaces.
+- Deciding the *historical* pronunciation of the Psalter's words. The ported
+  tables are a starting point, not an editorial ruling.
+
+## Decisions
+
+### D1 — Port the splitter; do not adopt the upstream data
+
+The splitter is ported to `src/lib/syllables/metrical-syllables.ts` as
+TypeScript, keeping the upstream's tables and algorithms. The MIT notice
+travels with it: a header comment on the file naming the upstream project,
+the copyright and the licence, plus a `docs/research/` note recording the
+attribution and the licence of every dependency.
+
+*Alternative considered:* take the upstream's per-line underlays as the
+syllabification. Rejected — the layer is CC0-*intended* but not formally
+dedicated, its records are marked `awaiting-verification`, and its wording is
+the Free Church's received text rather than ours.
+
+### D2 — One new dependency, and the hyphenation patterns are left out
+
+The ported splitter uses `syllable` for a word's syllable count. It also uses
+`hypher` with the `hyphenation.en-us` patterns to choose boundaries, and
+falls back to a vowel-group heuristic when the patterns do not produce the
+wanted number of pieces.
+
+`hyphenation.en-us` ships **no licence statement**, so it is not added. The
+port keeps the boundary code behind a seam (`hyphenate()`), which returns
+`null` until a licensed pattern source is agreed; the vowel-group heuristic
+is then the boundary source. `hypher` is not added either, since it exists
+only to apply those patterns.
+
+*Alternative considered:* vendor the TeX patterns with the upstream permission
+statement. Deferred, not rejected — the classic `hyph-en-us` permission
+allows unlimited copying and redistribution with the statement intact, but
+that is a judgement for the operator, not a build decision. The seam is
+where it goes if they say yes.
+
+*Consequence:* the ported splitter's boundaries are a little less informed
+than upstream's. The comparison report (D4) is what tells us whether that
+matters.
+
+### D3 — Two questions to ask the splitter, and never a third
+
+**Count-preserving (the inline staff).** For each word, the number of
+syllables the line already has is taken from the current splitter, and the
+ported splitter is asked for that many pieces: `splitMetricalWord(word, n)`.
+The boundaries inside the word improve; the count cannot move, so the
+`w:` line still has one token per note and the alignment is untouched by
+construction. Where the ported splitter cannot produce that many pieces, the
+current split is used for that word.
+
+**Metre-fitted (the printed lyrics).** Where the split is only printed, the
+line is fitted to the metre's syllable count with the upstream's
+`fitMetricalLine`, using the psalm version's metre, and the words are split
+to the fitted counts. This is the case the upstream splitter was built for,
+and it is display-only: no note is involved.
+
+*Alternative considered:* fit the inline `w:` lines to the metre as well.
+Rejected for this change — the inline count is pinned by the notes, and a
+metre-fitted count would silently move syllables between notes.
+
+### D4 — The strategy switch, the permanent record, and the comparison
+
+Three pieces, so that the change is measurable and reversible:
+
+1. **A switch.** `src/lib/lyrics.ts` keeps `syllabifyForAbc()` as the
+   caller's entry point and chooses between the current splitter and the
+   ported one from a single named constant. The current implementation moves
+   to `src/lib/syllables/legacy.ts` and is not deleted.
+2. **A permanent record.** Before the switch flips, a script writes every
+   distinct word in the corpus and the split the current splitter gives it
+   into `data/syllabification/legacy-word-splits.json`, which is committed.
+   The record is the complete legacy syllabification, because the current
+   splitter's output is a pure function of the word: reproducing any line's
+   legacy split needs the file and nothing else — not `nlp-syllables`, not
+   the old code.
+3. **A comparison.** `npm run check:syllabification` prints, for every psalm
+   line in the corpus, the old and the new split, and reports separately the
+   lines whose *count* changed. It writes nothing.
+
+*Alternative considered:* a per-line dump of every line's legacy split. It is
+derived data — the word map reproduces it exactly — and it would be roughly
+1.5 MB of JSON in the repository for no extra information.
+
+### D5 — The control is a row in the settings menu, off by default
+
+The sing view's bottom-right settings menu (`GearPopover`) gains a
+**Syllables** row, in the same radio-group style as the existing Score row:
+`Off | On`. It is remembered in `localStorage` under `psalter-lyrics-syllables`,
+defaulting to off, and is read by `SingingView` — which already owns the
+view-mode preferences — and passed down to `StanzaList`, which prints the
+split when it is asked to.
+
+The row is **not offered in the inline staff view**, because that view
+already prints the syllables under the notes and there is nothing for the
+control to do there. This follows the existing precedent: the Score row is
+hidden when it does not apply.
+
+The printed form is `shep-herd` — a hyphen with no space. The `w:` line keeps
+abcjs's `shep- herd` convention, which is a token separator, not typography.
+
+*Alternative considered:* always showing the row and marking it
+inapplicable. Rejected — a control that does nothing is a worse answer than
+no control, and the repo already has the "hide the row" pattern.
+
+### D6 — The fit is best-effort, and the metre is optional
+
+`fitMetricalLine` throws when a line cannot be fitted to the metre's count.
+The display path catches that and falls back to the base counts, so a psalm
+with an unknown metre, an unusual metre or a line that will not fit still
+prints. The count-preserving path never fits and never throws.
+
+## Risks / Trade-offs
+
+- **The ported boundaries are worse in places.** → The comparison report is
+  run before the switch flips, and the operator sees the lines that changed.
+  The switch and the permanent record make a revert one edit.
+- **A count moved in the inline path.** → Count-preservation (D3) makes it
+  structurally impossible; the comparison report lists any count change
+  separately, and the psalm 23 / Crimond worked mapping in
+  `docs/research/lyric-to-note-alignment.md` §8 is the reference to check
+  against.
+- **The splitter reaches the browser bundle.** The sing view is a client
+  component and the split is computed there. → The ported module is small and
+  depends on one MIT package; its size is measured as part of the change, and
+  it is loaded through the same dynamic-import seam the notation renderer
+  uses if it proves material.
+- **The fitted display disagrees with the inline staff for the same word.**
+  The display fits to the metre; the inline path holds the count. → The two
+  are asked different questions on purpose (D3), and the spec says the
+  *syllables* agree; where a word is genuinely ambiguous, the printed form
+  and the sung form may differ in one boundary, which the operator will see
+  in the comparison.
+- **The upstream's tables encode early-modern pronunciation decisions that
+  are not ours.** → They are a starting point, not a ruling; the override
+  table stays, and any word the operator disagrees with is corrected in our
+  own table rather than by editing the port.
+
+## Migration Plan
+
+No schema change and no data migration. The order that matters:
+
+1. Take the permanent record (the word map) on the current code, and commit
+   it.
+2. Port the splitter, with the switch still on the current behaviour.
+3. Run the comparison, read it, and put the ported splitter behind the
+   switch for the display path.
+4. Turn the ported splitter on for the inline path, after the comparison
+   shows no count change.
+
+**Rollback:** set the switch back to the current splitter; nothing else
+changes. The permanent record stays in the repository either way.
+
+**Deployment:** the ordinary gate — merge to `master` through a pull request,
+deploy to the preview, the operator tests it in a browser, and only then
+production.
+
+## Open Questions
+
+- Whether to vendor the TeX hyphenation patterns later (D2). It can be
+  answered after the comparison report is read; it changes no requirement
+  and no task ordering.
+- Whether the split should also be offered on the psalm page's study view.
+  The sing view is what was asked for; the study view can follow.

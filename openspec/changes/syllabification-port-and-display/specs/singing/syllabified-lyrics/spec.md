@@ -1,0 +1,89 @@
+# Spec Delta
+
+## Purpose
+
+Covers the control in the sing view's settings menu that prints the syllable
+split in the lyrics, where it applies, what it does to the words, and the
+layout it must leave alone.
+
+## ADDED Requirements
+
+### Requirement: The sing view's settings menu offers the syllable split
+
+The sing view's bottom-right settings menu SHALL offer a control that turns
+the syllable split on in the lyrics. The choice SHALL be remembered on the
+device, and SHALL be off until the visitor turns it on.
+
+#### Scenario: The control is in the settings menu
+
+- **WHEN** a visitor opens the settings menu in the sing view
+- **THEN** the menu offers the syllable split for the lyrics
+- **AND** the menu says which way it is set
+
+#### Scenario: The choice is remembered
+
+- **WHEN** a visitor turns the syllable split on and then opens another psalm
+- **THEN** the lyrics of that psalm are split as well
+
+#### Scenario: Nothing changes until it is asked for
+
+- **WHEN** a visitor who has never touched the control opens the sing view
+- **THEN** the lyrics are printed as they are today, without the split
+
+### Requirement: The split is printed in every sing view except the inline staff
+
+The Lyrics view, the Legacy view and the split-leaf views SHALL print the
+lyrics with the syllable split when the control is on. The inline staff view
+SHALL be unaffected, because it already prints the syllables under the notes,
+and the control SHALL NOT be offered there.
+
+#### Scenario: The Lyrics view
+
+- **WHEN** a visitor turns the split on and opens the Lyrics view
+- **THEN** the words of each line are printed with their syllables separated
+
+#### Scenario: The Legacy view
+
+- **WHEN** a visitor turns the split on and opens the Legacy view
+- **THEN** the words of each line are printed with their syllables separated
+
+#### Scenario: The split-leaf views
+
+- **WHEN** a visitor turns the split on and opens a split-leaf view
+- **THEN** the lyrics below the score are printed with their syllables
+  separated
+
+#### Scenario: The inline staff view
+
+- **WHEN** a visitor is in the inline staff view
+- **THEN** the settings menu does not offer the syllable split
+- **AND** the lyrics under the notes are unchanged
+
+### Requirement: The words themselves are unchanged
+
+Turning the split on SHALL only add the boundaries inside a word. No word
+SHALL be dropped, added or respelled, and the verse numbers and the metre's
+indentation SHALL be unchanged.
+
+#### Scenario: The same words are shown
+
+- **WHEN** a visitor compares the lyrics with the split on and with it off
+- **THEN** the same words are shown, in the same order, with the same verse
+  numbers
+
+#### Scenario: The metre's shape is unchanged
+
+- **WHEN** a visitor turns the split on in a common-metre psalm
+- **THEN** the indented lines are the same lines that were indented before
+
+### Requirement: The split does not disturb the layout
+
+With the split on and with it off, the lyrics block SHALL be centred the same
+way in its parent, at phone, tablet and desktop widths, in every view mode.
+
+#### Scenario: The centring invariant holds with the split on
+
+- **WHEN** the sing view is measured at 390, 768 and 1440 pixels with the
+  split on
+- **THEN** the lyrics block is centred in its parent in every view mode
+- **AND** the same holds with the split off
