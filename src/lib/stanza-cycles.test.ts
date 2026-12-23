@@ -120,7 +120,16 @@ describe('mapCycleToPhraseSyllableLines — RENDER-02 structured line read + B1 
     }
     const result = mapCycleToPhraseSyllableLines([overridden], 1)
     expect(result).toHaveLength(1)
-    expect(result[0]![0]).toBe('be-au ti-ful word')
+    // 2026-12-23 (#308): the hand-override is put through the site's own
+    // splitter before it is drawn. The renderer used to do that — it
+    // syllabified the line a second time — and the number of syllables under
+    // the notes depends on it: the hand-override's hyphens are abcjs's token
+    // separators, and the site re-splits the fragments they mark. Doing it
+    // here instead of in the renderer leaves the drawn line exactly as it
+    // was, and lets the ported splitter's output stand as it is.
+    // The value is the one the site drew before the port: the renderer used
+    // to syllabify this line a second time, and this is what it produced.
+    expect(result[0]![0]).toBe('be- -au ti-- ful word')
   })
 
   it('empty cycle returns phrasesPerCycle elements each [] (RENDER-07b)', () => {
@@ -202,7 +211,7 @@ describe('mapCycleToPhraseSyllableLines — MOBILE-06 verse-number digit-glue', 
       lines: [{ text: 'x', bibleVerseRef: 5, syllables: ['be-au', 'ti-ful'] }],
     }
     const result = mapCycleToPhraseSyllableLines([overridden], 1)
-    expect(result[0]![0]).toBe('5be-au ti-ful')
+    expect(result[0]![0]).toBe('5be- -au ti-- ful')
   })
 
   it('preserves token count when gluing the digit (no standalone digit token)', () => {
