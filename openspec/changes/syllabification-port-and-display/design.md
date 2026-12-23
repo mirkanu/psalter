@@ -54,6 +54,11 @@ formally dedicated.
   and the metre-shape machinery in `src/lib/meter-syllable-shape.ts`.
 - Changing the metre checks, the melisma editor's approval flow, the study
   page, or the precenting portal's other surfaces.
+- Re-splitting the melisma editor's own syllables. That editor is a
+  development tool, it is not part of the sing view, and the positions it
+  stores are counted in tokens — which the port does not change. It keeps
+  using the site's own splitter, and the spec's "the same split wherever it
+  is printed" is about the sing view's surfaces.
 - Deciding the *historical* pronunciation of the Psalter's words. The ported
   tables are a starting point, not an editorial ruling.
 

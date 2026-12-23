@@ -30,12 +30,13 @@ device, and SHALL be off until the visitor turns it on.
 - **WHEN** a visitor who has never touched the control opens the sing view
 - **THEN** the lyrics are printed as they are today, without the split
 
-### Requirement: The split is printed in every sing view except the inline staff
+### Requirement: The split is printed in every sing view except the inline ones
 
 The Lyrics view, the Legacy view and the split-leaf views SHALL print the
-lyrics with the syllable split when the control is on. The inline staff view
-SHALL be unaffected, because it already prints the syllables under the notes,
-and the control SHALL NOT be offered there.
+lyrics with the syllable split when the control is on. The inline views — the
+inline staff and the inline solfège — SHALL be unaffected, because the inline
+staff already prints the syllables under the notes, and the control SHALL NOT
+be offered there.
 
 #### Scenario: The Lyrics view
 

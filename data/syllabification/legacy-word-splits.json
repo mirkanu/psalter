@@ -1,6 +1,6 @@
 {
  "generated_at": "2026-12-23T09:05:45.771Z",
- "splitter": "nlp-syllables 0.0.5 + PSALM_SYLLABLE_OVERRIDES (src/lib/lyrics.ts)",
+ "splitter": "nlp-syllables 0.0.5 + PSALM_SYLLABLE_OVERRIDES (src/lib/syllables/project-words.ts)",
  "note": "The split of every distinct word in the psalm corpus, as the splitter named above produced it. A line's split is the per-word splits joined with a space, skipping words with no syllables. This file is the permanent record of the syllabification in use before the ported splitter; it is written by scripts/snapshot-legacy-syllabification.ts and read by src/lib/syllables/legacy-record.ts.",
  "corpus": {
   "psalm_versions": 182,

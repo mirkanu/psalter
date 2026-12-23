@@ -28,7 +28,8 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const OUT_PATH = join(ROOT, 'data', 'syllabification', 'legacy-word-splits.json')
 
 /** The name recorded against the snapshot, so the record says what produced it. */
-const SPLITTER = 'nlp-syllables 0.0.5 + PSALM_SYLLABLE_OVERRIDES (src/lib/lyrics.ts)'
+const SPLITTER =
+  'nlp-syllables 0.0.5 + PSALM_SYLLABLE_OVERRIDES (src/lib/syllables/project-words.ts)'
 
 /**
  * The words of a line, split the way the current splitter splits them.

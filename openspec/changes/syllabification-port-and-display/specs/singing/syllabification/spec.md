@@ -23,7 +23,7 @@ lyrics in the lyrics view are the same syllables of the same words.
 
 #### Scenario: The split is the same wherever it is printed
 
-- **WHEN** the site prints the split of a word in more than one place
+- **WHEN** the sing view prints the split of a word in more than one place
 - **THEN** every place prints the same syllables for that word
 
 ### Requirement: A split never changes how many syllables a line has
