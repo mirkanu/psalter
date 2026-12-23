@@ -42,7 +42,7 @@ describe('the ported metrical syllabifier', () => {
 
   describe('splitMetricalWord', () => {
     it('divides a word into the number of syllables asked for', () => {
-      expect(splitMetricalWord('shepherd', 2)).toEqual(['she', 'pherd'])
+      expect(splitMetricalWord('shepherd', 2)).toEqual(['shep', 'herd'])
       expect(splitMetricalWord('beautiful', 3)).toEqual(['beau', 'ti', 'ful'])
       expect(splitMetricalWord('Beautiful', 3)).toEqual(['Beau', 'ti', 'ful'])
     })
@@ -67,12 +67,18 @@ describe('the ported metrical syllabifier', () => {
     })
 
     it('keeps the punctuation on the last syllable', () => {
-      expect(splitMetricalWord('shepherd,', 2)).toEqual(['she', 'pherd,'])
+      expect(splitMetricalWord('shepherd,', 2)).toEqual(['shep', 'herd,'])
     })
 
     it("uses this site's own word list for the boundaries too", () => {
       expect(splitMetricalWord('cometh', 2)).toEqual(['come', 'eth'])
       expect(splitMetricalWord('Cometh', 2)).toEqual(['Come', 'eth'])
+    })
+
+    it("uses this site's own marked fragments for the boundaries", () => {
+      // The worked reference in doc §8: Psalm 23 is sung "shep herd".
+      expect(splitMetricalWord('shepherd', 2)).toEqual(['shep', 'herd'])
+      expect(splitMetricalWord('Shepherd', 2)).toEqual(['Shep', 'herd'])
     })
 
     it('refuses a split it cannot make', () => {

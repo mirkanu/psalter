@@ -67,12 +67,12 @@ the sing view. Every task below carries the item it implements.
   require, so the count cannot move. Verify: with the switch on the legacy
   splitter, the comparison reports no change anywhere and the existing
   syllable tests pass.
-- [ ] 4.2 Check the ported splitter against the worked reference in
+- [x] 4.2 Check the ported splitter against the worked reference in
   `docs/research/lyric-to-note-alignment.md` §8 (Psalm 23, Crimond, nle by
   nle and note by note): the syllables and their notes are unchanged, and any
   difference in the boundaries inside a word is recorded in the change's
   outcome notes.
-- [ ] 4.3 Turn the switch to the ported splitter for the inline path.
+- [x] 4.3 Turn the switch to the ported splitter for the inline path.
   Verify: the comparison reports **no** line whose syllable count changed, the
   Psalm 23 / Crimond check in 4.2 still passes, and the full test suite is no
   worse than `master`.
