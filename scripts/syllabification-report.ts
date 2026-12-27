@@ -27,6 +27,16 @@ import * as schema from '../src/db/schema'
 import { psalmVersions } from '../src/db/schema'
 import type { StructuredLyrics } from '../src/lib/lyrics-structured'
 import { expectedSyllablesByLine } from '../src/lib/meter-syllable-shape'
+import { syllabifyForAbc } from '../src/lib/syllables/legacy'
+import { countPreservingSplit } from '../src/lib/syllables/switch'
+
+/** A line's syllable count, from its hyphenated pieces. */
+function countPieces(line: string): number {
+  return line
+    .split(/\s+/)
+    .filter(Boolean)
+    .reduce((sum, word) => sum + word.split('-').filter(Boolean).length, 0)
+}
 
 interface DivisionEntry {
   psalmVersionId: number
@@ -108,6 +118,39 @@ async function main() {
   say(`- ${withDivision.length} have a division; ${without.length} do not.`)
   say(
     `- Of the ${known.length} lines whose metre is known, ${fitting.length} come to the number of syllables the metre asks for.`,
+  )
+  say('')
+
+  // What the automatic splitters do with the same lines, for comparison.
+  const automatic = { v1: 0, v2: 0, known: 0 }
+  for (const version of versions) {
+    const structured = (version.lyricsStructured as StructuredLyrics | null) ?? null
+    if (!structured) continue
+    const shape = expectedSyllablesByLine(version.meter)
+    for (const stanza of structured) {
+      const stanzaShape = shape && shape.length === stanza.lines.length ? shape : null
+      if (!stanzaShape) continue
+      stanza.lines.forEach((line, lineIndex) => {
+        const expected = stanzaShape[lineIndex]
+        if (expected === undefined) return
+        automatic.known += 1
+        if (countPieces(syllabifyForAbc(syllabifyForAbc(line.text))) === expected) automatic.v1 += 1
+        if (countPieces(countPreservingSplit(line.text)) === expected) automatic.v2 += 1
+      })
+    }
+  }
+  say('For comparison, the automatic splitters over the same lines:')
+  say('')
+  say('| division | lines that come to the metre\'s count |')
+  say('|---|---|')
+  say(
+    `| v1 — the legacy splitter | ${automatic.v1} of ${automatic.known} (${((automatic.v1 / automatic.known) * 100).toFixed(1)}%) |`,
+  )
+  say(
+    `| v2 — the ported splitter | ${automatic.v2} of ${automatic.known} (${((automatic.v2 / automatic.known) * 100).toFixed(1)}%) |`,
+  )
+  say(
+    `| this division | ${fitting.length} of ${known.length} (${((fitting.length / known.length) * 100).toFixed(1)}%) |`,
   )
   say('')
 
