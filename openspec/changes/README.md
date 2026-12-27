@@ -15,6 +15,13 @@ yet to be planned.
 | Change | Covers | Depends on |
 |---|---|---|
 | [`daily-plan-verse-selection`](archive/2026-12-22-daily-plan-verse-selection/) | #303 — the daily reading plan should open the psalm on that day's verses — **delivered and archived** (2026-12-22) | nothing |
+| [`llm-syllabification`](llm-syllabification/) | the sung syllables of every line, kept permanently and used by the site instead of the automatic splitter | [`syllabification-port-and-display`](syllabification-port-and-display/) — the port is delivered (PR #310) but not yet archived, and this change modifies the requirements it adds |
+
+**The map.** `llm-syllabification` comes after
+`syllabification-port-and-display`: the port's spec delta adds the
+`singing/syllabification` capability, and the LLM change modifies those same
+requirements. The port must therefore be archived — and its delta synced into
+the main specs — before the LLM change's delta can be applied.
 
 The changes before it — `precenting-layout-inset`, `verse-selector-polish`,
 `precenting-region-height` and `verse-selector-apply-and-keyboard` — were

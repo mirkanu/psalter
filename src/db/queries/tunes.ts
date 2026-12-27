@@ -5,6 +5,7 @@ import { eq, asc, and, inArray, isNotNull, desc } from "drizzle-orm"
 import { tunes, tuneMelismaDecisions, psalmVersionTunes, psalmVersionHistoricalTunes, psalmVersions, psalms } from "@/db/schema"
 import { deriveTuneJpgPages } from "@/lib/tune-jpg-urls"
 import { tuneNameToSlug } from "@/lib/tune-slug"
+import { applyStoredDivisionsToVersions } from "@/lib/syllables/line-syllables-store"
 
 // Shared cache tag for the /precent/* read path (issue #82, Phase 1.1).
 // Mutation routes that touch set items, set metadata, or per-tune data
@@ -243,7 +244,7 @@ export const enrichAlternateTunesToTuneRows = unstable_cache(
  * component share a single DB query per request rather than making two.
  */
 export const fetchTuneDetail = cache(async function fetchTuneDetail(id: number) {
-  return db.query.tunes.findFirst({
+  const detail = await db.query.tunes.findFirst({
     where: eq(tunes.id, id),
     with: {
       psalmVersionTunes: {
@@ -258,6 +259,20 @@ export const fetchTuneDetail = cache(async function fetchTuneDetail(id: number) 
       tuneMoods: { with: { mood: true } },
     },
   })
+  if (!detail) return detail
+  // The stored sung syllables of the linked psalm's lines — the same record
+  // the psalm page reads, so a psalm drawn from a tune page is sung the same
+  // way there as on the psalm page.
+  const links = detail.psalmVersionTunes
+  const versions = links
+    .map((link) => link.psalmVersion)
+    .filter((version): version is NonNullable<typeof version> => !!version)
+  const withDivisions = await applyStoredDivisionsToVersions(versions)
+  let index = 0
+  detail.psalmVersionTunes = links.map((link) =>
+    link.psalmVersion ? { ...link, psalmVersion: withDivisions[index++]! } : link,
+  )
+  return detail
 })
 
 export type TuneDetail = NonNullable<Awaited<ReturnType<typeof fetchTuneDetail>>>

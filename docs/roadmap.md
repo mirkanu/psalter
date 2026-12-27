@@ -410,6 +410,35 @@ syllables the site sings.
 (`hyphenation.en-us`) carry no licence statement, so they are not used — the
 port keeps a seam where a licensed pattern source would go.
 
+### Workstream 7a — The sung syllables, kept (the LLM's division)
+
+*OpenSpec change: `openspec/changes/llm-syllabification/`. No tracker item
+yet.*
+
+The ported splitter is still an algorithm, and the operator's own hand-setting
+of Psalm 1 (`data/syllabification/hand-setting-psalm-1.txt`) shows what an
+algorithm cannot know: it divides "si-tteth", "a-ppear", "as-sembly" and
+"un-god-ly", and it fits CM 8.6.8.6 exactly, line for line. No splitter
+reproduces it.
+
+The hand-setting also shows why the unit has to be the **line**: the metre
+counts a line, not a word, so the same word is sung differently in two lines
+of the same psalm. So:
+
+- **A permanent store, one row per metrical line**
+  (`psalm_line_syllables`), holding the line's words divided into their sung
+  syllables — one entry per word, so that no word is lost and the elided
+  forms are marked as elided.
+- **The stored division is what the site sings and prints.** The automatic
+  splitter stays behind its switch, for a line with no stored division.
+- **A generator that asks a model and keeps only what it can check**: the same
+  number of words, in the same order, with the same letters, and the
+  punctuation of each word on the last of its syllables. A line whose
+  syllables do not come to the metre's count is asked for again.
+
+**Open for the operator:** the run over the whole corpus is a costed activity
+and needs an explicit approval with an estimate before it starts.
+
 ### Workstream 8 — Larger work, later
 
 - **#22** — expand admin inline-edit to cover all tune and psalm metadata.
