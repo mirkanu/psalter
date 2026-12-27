@@ -448,6 +448,21 @@ deployed to production** — the operator's word is still to come. The 772 lines
 the model could not answer, and the 264 words it divided more than one way,
 are also still open.
 
+**And the record is now public.** The divisions are published as a repository
+of their own —
+[**mirkanu/scottish-psalter-syllables**](https://github.com/mirkanu/scottish-psalter-syllables)
+— so that they can be corrected by hand and by others, and so that the
+record is not ours alone. It is in three layers: the words as plain text,
+one file per psalm; the divisions in a JSON that names the file each belongs
+to; and the two together, for reading. The README carries the background,
+the reference to the open-1650 splitter this work improves on, and the
+plain statement that **human review is still needed**.
+
+The site does not consume the public repository yet — it reads its own
+table, which holds the same divisions. That is the next step of the loop,
+and the proposal is in
+[`docs/proposals/public-psalter-syllables-repository.md`](docs/proposals/public-psalter-syllables-repository.md).
+
 ### Workstream 8 — Larger work, later
 
 - **#22** — expand admin inline-edit to cover all tune and psalm metadata.
