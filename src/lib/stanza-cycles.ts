@@ -1,5 +1,6 @@
 import type { Stanza } from './lyrics-structured'
 import { syllabifyLineForAbc, syllabifyPresetSyllablesForAbc } from './lyrics'
+import { divisionToAbc } from './syllables/division'
 
 /**
  * Stanza-cycle model (D-11, D-12, D-19, D-20).
@@ -84,9 +85,10 @@ export function groupStanzasIntoCycles(
  * Under-fill (D-04): when `flatLines.length < phrasesPerCycle`, trailing
  * unfilled slots are `[]` — never repeat content.
  *
- * Line.syllables hand-override (D-03 hybrid): if a line carries an
- * explicit `syllables: string[]`, its joined form replaces the
- * auto-syllabified text for that line only.
+ * Line.wordSyllables (the stored division) and Line.syllables (the older
+ * hand-override): if a line carries an explicit division, its joined form
+ * replaces the auto-syllabified text for that line only. The stored division
+ * comes first — it is the record of how the words are sung.
  *
  * NO meter-string gating — this function NEVER reads CMD/DCM/DLM/DSM
  * literals or calls phrasesForMeter. Cycle grouping is driven entirely
@@ -117,9 +119,11 @@ export function mapCycleToPhraseSyllableLines(
     const slice = flatLines.slice(start, start + linesPerPhrase)
     for (const l of slice) {
       const syllabified =
-        l.syllables && l.syllables.length > 0
-          ? syllabifyPresetSyllablesForAbc(l.syllables)
-          : syllabifyLineForAbc(l.text)
+        l.wordSyllables && l.wordSyllables.length > 0
+          ? divisionToAbc(l.wordSyllables)
+          : l.syllables && l.syllables.length > 0
+            ? syllabifyPresetSyllablesForAbc(l.syllables)
+            : syllabifyLineForAbc(l.text)
       // MOBILE-06 / locked decision 3: glue the plain Bible-verse digit to the first
       // syllable (no markup, no separator) — matches serialiseLyrics. A w: line is
       // plain ABC text abcjs renders into its own SVG <text> nodes, so raised/small

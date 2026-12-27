@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import type { Stanza } from '@/lib/lyrics-structured'
 import { syllabifyLineForDisplay } from '@/lib/lyrics'
+import { divisionToDisplay } from '@/lib/syllables/division'
 
 interface StanzaListProps {
   stanzas: Stanza[]
@@ -63,9 +64,11 @@ export function StanzaList({ stanzas, className, stanzaMeter, showSyllables = fa
             // prints under the notes. A line whose syllables were set by hand
             // is printed as the precentors set it.
             const text = showSyllables
-              ? line.syllables && line.syllables.length > 0
-                ? line.syllables.join(' ')
-                : syllabifyLineForDisplay(line.text)
+              ? line.wordSyllables && line.wordSyllables.length > 0
+                ? divisionToDisplay(line.wordSyllables, line.text.split(/\s+/).filter(Boolean))
+                : line.syllables && line.syllables.length > 0
+                  ? line.syllables.join(' ')
+                  : syllabifyLineForDisplay(line.text)
               : line.text
             return (
               <div key={j} className={`verse-line${indentClass}`}>

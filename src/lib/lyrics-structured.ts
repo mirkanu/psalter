@@ -12,11 +12,20 @@
  * `syllables` is an optional hand-override of the runtime auto-syllabifier (D-03 hybrid):
  * when present, it replaces `syllabifyForAbc(text)` for this line only. Keeps the
  * persisted payload small while still allowing per-line manual fixes.
+ *
+ * `wordSyllables` is the stored division of the line: one entry per word of the
+ * line, and each entry the word's sung syllables. An entry is empty for an
+ * elided word ("th'"), which is printed but takes no note of its own. When it
+ * is present it is the division the site sings and prints — it replaces the
+ * automatic splitter for this line. It is put on the line by the read path
+ * (`src/lib/syllables/line-syllables-store.ts`) from the `psalm_line_syllables`
+ * table, not by the lyrics importer.
  */
 export interface Line {
   text: string                    // verbatim metrical line, NO leading verse digits
   bibleVerseRef?: number          // present iff this line begins a new Bible verse
   syllables?: string[]            // optional hand-override of auto-syllabifier (D-03 hybrid)
+  wordSyllables?: string[][]      // the stored division of the line, word by word
 }
 
 /**

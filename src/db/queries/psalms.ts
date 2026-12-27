@@ -9,6 +9,7 @@ import {
   isSecondVersionLabel,
   resolveCanonicalVersion,
 } from "@/lib/canonical-psalm-version"
+import { applyStoredDivisionsToVersions } from "@/lib/syllables/line-syllables-store"
 
 export async function fetchPsalmIds(): Promise<number[]> {
   const rows = await db.select({ id: psalms.id }).from(psalms).orderBy(asc(psalms.id))
@@ -20,7 +21,7 @@ export async function fetchPsalmIds(): Promise<number[]> {
  * component share a single DB query per request rather than making two.
  */
 export const fetchPsalmDetail = cache(async function fetchPsalmDetail(id: number) {
-  return db.query.psalms.findFirst({
+  const detail = await db.query.psalms.findFirst({
     where: eq(psalms.id, id),
     with: {
       psalmVersions: {
@@ -74,6 +75,13 @@ export const fetchPsalmDetail = cache(async function fetchPsalmDetail(id: number
       },
     },
   })
+  if (!detail) return detail
+  // The stored sung syllables of the psalm's lines — the record of how the
+  // words are sung. They go onto the lines themselves, so that every reader
+  // of the psalm (the inline staff, the lyrics view) sings and prints the
+  // same division.
+  detail.psalmVersions = await applyStoredDivisionsToVersions(detail.psalmVersions)
+  return detail
 })
 
 export type PsalmDetail = NonNullable<Awaited<ReturnType<typeof fetchPsalmDetail>>>

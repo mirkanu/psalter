@@ -664,3 +664,59 @@ export const changelogSubscribers = pgTable('changelog_subscribers', {
   unsubscribeToken: text('unsubscribe_token').notNull().unique(),
   createdAt: timestamp('created_at').defaultNow().notNull(),
 })
+
+/**
+ * psalm_line_syllables — how the words of one metrical line are sung.
+ *
+ * The automatic splitters (the dictionary segmenter, and the metrical splitter
+ * ported from open-1650) both divide ordinary English words in ways that are
+ * wrong under the notes: "wal-keth", "si-tteth" and "fa-deth" are not what
+ * anybody sings. This table is where the right division is kept — one row per
+ * metrical line of a psalm version, with the line's words divided into their
+ * sung syllables.
+ *
+ * The unit is the LINE, not the word, because the metre counts a line and not
+ * a word: the same word is sung differently in two lines of the same psalm
+ * ("assembly" is "as-sembly" in a line that must have eight syllables).
+ *
+ * `syllables` is one entry per word of the line, and each entry is that word's
+ * sung syllables. An entry is empty for an elided word ("th'"), which is
+ * printed but takes no note of its own. The letters of the syllables, joined,
+ * are the letters of the word — no letter is added or dropped.
+ *
+ * The table is created on demand (`src/lib/syllables/line-syllables-schema.ts`),
+ * because the deploy path does not push the schema. The `source` column says
+ * where a division came from: 'llm' for one a model proposed, 'manual' for
+ * one a person wrote.
+ */
+export const psalmLineSyllables = pgTable(
+  'psalm_line_syllables',
+  {
+    id: serial('id').primaryKey(),
+    /** The psalm version the line belongs to. */
+    psalmVersionId: integer('psalm_version_id')
+      .notNull()
+      .references(() => psalmVersions.id, { onDelete: 'cascade' }),
+    /** The stanza's ordinal within the version, 0-based. */
+    stanzaIndex: integer('stanza_index').notNull(),
+    /** The line's ordinal within the stanza, 0-based. */
+    lineIndex: integer('line_index').notNull(),
+    /** One entry per word of the line: the word's sung syllables. */
+    syllables: jsonb('syllables').$type<string[][]>().notNull(),
+    /** Where the division came from: 'llm' or 'manual'. */
+    source: text('source').notNull().default('llm'),
+    /** The model that proposed it, when a model did. */
+    model: text('model'),
+    /** Anything worth knowing: the reason, the note, the correction. */
+    note: text('note'),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at').defaultNow().notNull(),
+  },
+  (table) => ({
+    lineKey: uniqueIndex('psalm_line_syllables_line_key').on(
+      table.psalmVersionId,
+      table.stanzaIndex,
+      table.lineIndex,
+    ),
+  }),
+)
