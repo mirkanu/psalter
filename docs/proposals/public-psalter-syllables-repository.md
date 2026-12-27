@@ -1,8 +1,17 @@
 # Proposal — a public repository for the Psalter's sung syllables
 
 *Written 2026-12-27, at the operator's request, after the corpus was divided
-and approved. Nothing here has been built yet; this is the plan and the
-decisions.*
+and approved.*
+
+> **Status: built and published, 2026-12-27.** The repository is
+> **[mirkanu/scottish-psalter-syllables](https://github.com/mirkanu/scottish-psalter-syllables)**,
+> public, tagged `v1.0.0`, with its CI green. The operator's four decisions
+> are recorded in [What was built](#what-was-built) at the end, and the one
+> thing that changed the plan — the **format** — is recorded there too.
+>
+> What is *not* done: the site does not yet consume a tagged release (it
+> reads its own table), the text has not been compared with an edition of the
+> 1650 Psalter, and the divisions have not been reviewed by a person.
 
 ## What the repository is
 
@@ -241,3 +250,52 @@ small once the earlier ones are done.
    answer, and the 264 words it divided more than one way. Both are cheap to
    fix now and are better fixed in a public repository than in this site's
    database.
+
+---
+
+## What was built
+
+The four decisions, and what followed from them.
+
+| the question | the answer |
+|---|---|
+| the name and the home | **`mirkanu/scottish-psalter-syllables`**, public, under the operator's own account, tagged `v1.0.0` |
+| the licence | **CC0-1.0 throughout** — the most permissive licence there is, for the words, the divisions, the prompts, the tools and the prose |
+| the model and its prompt | **in**, verbatim: the first-pass prompt, the repair pass, the rules, the hand-setting, and the whole method in `reference/provenance.md` |
+| the rough edges | **left**, and written down: 940 lines without a division and 267 words divided more than one way are the first two issues in the new repository's tracker |
+| the README | carries the background, the reference to [open-1650](https://github.com/kadencartwright/open-1650) and what is better here, and says plainly that **human review is still needed** |
+
+### The format changed, and this is the one thing that did
+
+The proposal above described a single set of psalm files — the words with the
+divisions marked — as the source of truth, with the JSON built from them. The
+operator's answer was **three layers**, and the JSON sits in the middle:
+
+```
+psalms/psalm-NNN.txt   the words, one plain-text file per psalm
+syllables.json         the divisions, naming the file each belongs to
+divided/psalm-NNN.txt  the words with the divisions applied
+```
+
+The words are the source of truth for the words; the JSON is the source of
+truth for the divisions; `divided/` is derived from the two and is rebuilt by
+`tools/build.mjs`, which CI checks is in step. Nothing is stored that cannot
+be checked against something else, and a correction is a change to the JSON
+that the check proves is sound.
+
+### What the site does with it
+
+Nothing yet. The site still reads its own `psalm_line_syllables` table, which
+holds the same divisions. The loop the proposal described — the public
+repository as the upstream, the site's table as a cache of it — is **step 6
+above, and it has not been done**. It is a small piece of work: fetch a tag,
+import it, and the existing check in `scripts/llm-syllabify.ts --import`
+already refuses anything that does not match the site's own words.
+
+### The exporter
+
+`scripts/export-public-syllables.ts` in this repository builds the three
+layers from the site's corpus and its `psalm_line_syllables` table. It writes
+nothing to the database, and without `--force` it will not overwrite a file
+that is already there — the published files are edited by hand from now on,
+and a regeneration must not quietly discard those edits.
