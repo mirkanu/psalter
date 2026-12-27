@@ -115,7 +115,7 @@ function letters(text: string): string {
 interface Line {
   stanza: number
   line: number
-  verse: string | null
+  verse: number | null
   text: string
   words: string[]
   division: string[][] | null
