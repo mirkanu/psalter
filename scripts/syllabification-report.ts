@@ -246,6 +246,54 @@ async function main() {
     say('')
   }
 
+  // The lines of Psalm 1 that differ from the operator's hand-setting, so that
+  // they can be set by hand.
+  const handSettingFile = 'data/syllabification/hand-setting-psalm-1.txt'
+  if (fs.existsSync(handSettingFile)) {
+    const hand = fs
+      .readFileSync(handSettingFile, 'utf8')
+      .split('\n')
+      .map((l) => l.trim())
+      .filter(Boolean)
+    const psalm1 = lines
+      .filter((l) => l.version.psalterNumber === '1')
+      .sort((a, b) => a.stanzaIndex - b.stanzaIndex || a.lineIndex - b.lineIndex)
+    const divergent: string[] = []
+    let matched = 0
+    psalm1.forEach((line, index) => {
+      const written = hand[index]
+      if (!written) return
+      if (!line.division) {
+        divergent.push(
+          `| ${index + 1} | \`${written}\` | **no division** | — |`,
+        )
+        return
+      }
+      const words = line.text.split(/\s+/).filter(Boolean)
+      const ours = line.division.division
+        .map((syllables) => (syllables.length === 0 ? '' : syllables.join('-')))
+        .join(' ')
+        .trim()
+      if (ours !== written) {
+        divergent.push(
+          `| ${index + 1} | \`${written}\` | \`${ours}\` | ${line.division.count} of ${line.expected ?? '?'} |`,
+        )
+      } else {
+        matched += 1
+      }
+    })
+    say('## Psalm 1 against the operator\'s hand-setting')
+    say('')
+    say(
+      `${matched} of ${psalm1.length} lines are the hand-setting's own. The rest are:`,
+    )
+    say('')
+    say('| line | the hand-setting | this division | syllables |')
+    say('|---|---|---|---|')
+    for (const row of divergent) say(row)
+    say('')
+  }
+
   if (outFile) {
     fs.writeFileSync(outFile, report.join('\n'))
     console.log(`\nWrote the report to ${outFile}.`)

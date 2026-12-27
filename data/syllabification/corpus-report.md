@@ -5,8 +5,8 @@ Generated 2026-12-27 from `/home/gsd/.cache/scratch/corpus-divisions.json`.
 ## The count
 
 - 8814 metrical lines in 184 psalm versions.
-- 8041 have a division; 773 do not.
-- Of the 8041 lines whose metre is known, 7673 come to the number of syllables the metre asks for.
+- 8042 have a division; 772 do not.
+- Of the 8042 lines whose metre is known, 7674 come to the number of syllables the metre asks for.
 
 For comparison, the automatic splitters over the same lines:
 
@@ -14,7 +14,7 @@ For comparison, the automatic splitters over the same lines:
 |---|---|
 | v1 — the legacy splitter | 6556 of 8814 (74.4%) |
 | v2 — the ported splitter | 6572 of 8814 (74.6%) |
-| this division | 7673 of 8041 (95.4%) |
+| this division | 7674 of 8042 (95.4%) |
 
 ## The lines that do not come to the count
 
@@ -55,7 +55,7 @@ A line that is one syllable out is a line the model divided one way and could ha
 
 ## The words divided more than one way
 
-264 of 3683 words were divided more than one way across the corpus. Most of that is the metre: a word is sung with fewer syllables in a line that must have fewer.
+265 of 3683 words were divided more than one way across the corpus. Most of that is the metre: a word is sung with fewer syllables in a line that must have fewer.
 
 | word | the ways it was divided |
 |---|---|
@@ -120,11 +120,11 @@ A line that is one syllable out is a line the model divided one way and could ha
 | wilderness | `wil-der-ness` × 12, `wild-er-ness` × 1 |
 | desert | `des-ert` × 9, `de-sert` × 1 |
 
-…and 204 more.
+…and 205 more.
 
 ## The lines with no division
 
-773 lines have no division and fall back to the automatic splitter.
+772 lines have no division and fall back to the automatic splitter.
 
 | psalm | line |
 |---|---|
@@ -209,4 +209,12 @@ A line that is one syllable out is a line the model divided one way and could ha
 | 3 | I will not fear though thousands ten |
 | 3 | set round against me be. |
 
-…and 693 more.
+…and 692 more.
+
+## Psalm 1 against the operator's hand-setting
+
+23 of 24 lines are the hand-setting's own. The rest are:
+
+| line | the hand-setting | this division | syllables |
+|---|---|---|---|
+| 19 | `Nor in th' as-sembly of the just` | `Nor in  as-sem-bly of the just` | 8 of 8 |
