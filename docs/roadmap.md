@@ -412,8 +412,8 @@ port keeps a seam where a licensed pattern source would go.
 
 ### Workstream 7a — The sung syllables, kept (the LLM's division)
 
-*OpenSpec change: `openspec/changes/llm-syllabification/`. No tracker item
-yet.*
+*OpenSpec change: `openspec/changes/archive/2026-12-27-llm-syllabification/`.
+Issue **#311**. Delivered and archived 2026-12-27; **not yet in production**.*
 
 The ported splitter is still an algorithm, and the operator's own hand-setting
 of Psalm 1 (`data/syllabification/hand-setting-psalm-1.txt`) shows what an
@@ -436,8 +436,17 @@ of the same psalm. So:
   punctuation of each word on the last of its syllables. A line whose
   syllables do not come to the metre's count is asked for again.
 
-**Open for the operator:** the run over the whole corpus is a costed activity
-and needs an explicit approval with an estimate before it starts.
+**What it delivered.** 8,042 of the corpus's 8,814 lines carry a division, and
+**7,674 of them (95.4%) come to the number of syllables their metre asks for**
+— against 74.4% for the legacy splitter and 74.6% for the ported one. Against
+the operator's hand-setting, 23 of Psalm 1's 24 lines are reproduced exactly.
+The record is `data/syllabification/model-line-divisions.json`; the report over
+the whole corpus is `data/syllabification/corpus-report.md`.
+
+**Open for the operator:** the change is approved and archived but **not
+deployed to production** — the operator's word is still to come. The 772 lines
+the model could not answer, and the 264 words it divided more than one way,
+are also still open.
 
 ### Workstream 8 — Larger work, later
 
