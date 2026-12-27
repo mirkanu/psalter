@@ -424,12 +424,19 @@ function estimateCost(calls: number, lines: number): string {
   // the answer (about 45 tokens a line).
   const inputPerCall = 1100 + LINES_PER_CALL * 60
   const outputPerCall = LINES_PER_CALL * 45
-  const inputCost = (calls * inputPerCall * 0.3) / 1_000_000
-  const outputCost = (calls * outputPerCall * 1.2) / 1_000_000
+  const firstPass = (calls * (inputPerCall * 0.3 + outputPerCall * 1.2)) / 1_000_000
+  // The repair pass asks again, with the model thinking, for the lines whose
+  // syllables do not come to the metre's count. On a measured sample of two
+  // psalms, one line in eight needed it, and a repair call cost about four
+  // cents — the thinking is most of that.
+  const repairLines = lines * 0.12
+  const repairCalls = repairLines / REPAIR_LINES_PER_CALL
+  const repair = repairCalls * 0.004
   return (
-    `Estimate: ${lines} lines, ${calls} calls, about ` +
-    `${Math.round(inputPerCall * calls / 1000)}k input and ${Math.round(outputPerCall * calls / 1000)}k output tokens. ` +
-    `About $${(inputCost + outputCost).toFixed(2)} in provider charges.`
+    `Estimate: ${lines} lines, ${calls} calls for the first pass, about ` +
+    `${Math.round(inputPerCall * calls / 1000)}k input and ${Math.round(outputPerCall * calls / 1000)}k output tokens; ` +
+    `and about ${Math.round(repairCalls)} calls for the repair pass. ` +
+    `About $${(firstPass + repair).toFixed(2)} in provider charges.`
   )
 }
 
