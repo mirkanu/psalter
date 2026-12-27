@@ -15,13 +15,21 @@ yet to be planned.
 | Change | Covers | Depends on |
 |---|---|---|
 | [`daily-plan-verse-selection`](archive/2026-12-22-daily-plan-verse-selection/) | #303 — the daily reading plan should open the psalm on that day's verses — **delivered and archived** (2026-12-22) | nothing |
-| [`llm-syllabification`](llm-syllabification/) | the sung syllables of every line, kept permanently and used by the site instead of the automatic splitter | [`syllabification-port-and-display`](syllabification-port-and-display/) — the port is delivered (PR #310) but not yet archived, and this change modifies the requirements it adds |
 
-**The map.** `llm-syllabification` comes after
-`syllabification-port-and-display`: the port's spec delta adds the
-`singing/syllabification` capability, and the LLM change modifies those same
-requirements. The port must therefore be archived — and its delta synced into
-the main specs — before the LLM change's delta can be applied.
+**No change is in flight.** The last two — `llm-syllabification` and
+`syllabification-port-and-display` — were implemented, previewed, approved by
+the operator and archived on 2026-12-27. Their spec deltas are synced into the
+main specs.
+
+| Change | Covers | Depends on |
+|---|---|---|
+| [`llm-syllabification`](archive/2026-12-27-llm-syllabification/) | #311 — the sung syllables of every line, kept permanently and used by the site instead of the automatic splitter — **delivered and archived** (2026-12-27) | [`syllabification-port-and-display`](archive/2026-12-27-syllabification-port-and-display/) |
+| [`syllabification-port-and-display`](archive/2026-12-27-syllabification-port-and-display/) | #308 — port the open-1650 syllabifier and keep a permanent backup of the current syllabification; #309 — show syllabified lyrics in the sing view — **delivered and archived** (2026-12-27) | nothing |
+
+**The map.** The port came first: it added the `singing/syllabification`
+capability, and the LLM change modified the same requirements. The port was
+therefore archived — and its delta synced into the main specs — before the LLM
+change's delta was applied, which is the order the main spec now reads in.
 
 The changes before it — `precenting-layout-inset`, `verse-selector-polish`,
 `precenting-region-height` and `verse-selector-apply-and-keyboard` — were
