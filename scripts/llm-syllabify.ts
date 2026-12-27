@@ -192,9 +192,41 @@ async function main() {
   const out = value('--out')
   if (!out) throw new Error('Pass --out <file.json>.')
 
+  // The ceiling for the run, in provider charges.
+  const budgetArg = value('--budget')
+  if (budgetArg) {
+    budget = Number(budgetArg)
+    if (!Number.isFinite(budget) || budget <= 0) throw new Error('--budget takes a number of dollars.')
+    console.log(`The run stops when it has cost $${budget.toFixed(2)}.`)
+  }
+
+  // The retry: a file of divisions already made, and the lines of the corpus
+  // it does not hold. The model is asked about those lines again — it is
+  // asked again because it is asked of a different sample each time, and a
+  // line it got wrong the first time is often right the second.
+  const retryFile = value('--retry')
+  const already = new Set<string>()
+  if (retryFile) {
+    const previous = JSON.parse(readFileSync(retryFile, 'utf8')) as { lines?: Division[] }
+    for (const line of previous.lines ?? []) {
+      already.add(`${line.psalmVersionId}:${line.stanzaIndex}:${line.lineIndex}`)
+    }
+  }
+  const wanted = retryFile
+    ? corpus.filter(
+        (line) =>
+          !already.has(`${line.psalmVersionId}:${line.stanzaIndex}:${line.lineIndex}`),
+      )
+    : corpus
+  if (retryFile) {
+    console.log(
+      `${already.size} divisions already made; ${wanted.length} lines to ask about again.`,
+    )
+  }
+
   const apiKey = await readModelKey()
-  const results = await generate(apiKey, corpus)
-  let failed = corpus.length - results.length
+  const results = await generate(apiKey, wanted)
+  let failed = wanted.length - results.length
 
   // The repair pass: a line whose syllables do not come to the metre's count
   // is asked for again, with the count put to the model plainly.
@@ -203,7 +235,7 @@ async function main() {
   // out is a line whose words do not make a metrical line at all — a line of
   // the corpus that does not match the metre it is filed under — and forcing
   // it to the count would divide a word that is not divided in the singing.
-  const mismatched = corpus.filter((line) => {
+  const mismatched = wanted.filter((line) => {
     if (line.expected === null) return false
     const found = results.find((r) => sameLine(r, line))
     return found ? Math.abs(found.count - line.expected) === 1 : false
@@ -214,6 +246,14 @@ async function main() {
     console.log(`  ${repaired} lines came to the metre's count when asked again.`)
   }
 
+  // A retry keeps the divisions that were already made, and adds the new ones.
+  const kept: Division[] = []
+  if (retryFile) {
+    const previous = JSON.parse(readFileSync(retryFile, 'utf8')) as { lines?: Division[] }
+    kept.push(...(previous.lines ?? []))
+  }
+  const merged = [...kept, ...results]
+
   mkdirSync(dirname(out), { recursive: true })
   writeFileSync(
     out,
@@ -221,13 +261,13 @@ async function main() {
       {
         generatedAt: new Date().toISOString(),
         model: MODEL,
-        lines: results,
+        lines: merged,
       },
       null,
       1,
     ),
   )
-  console.log(`Wrote ${results.length} divisions to ${out}.`)
+  console.log(`Wrote ${merged.length} divisions to ${out}.`)
   console.log(usageReport())
   await client.end()
 }
@@ -251,6 +291,10 @@ async function generate(apiKey: string, corpus: CorpusLine[]): Promise<Division[
   let refused = 0
 
   for (let start = 0; start < batches.length; start += CONCURRENCY) {
+    if (overBudget()) {
+      console.log(`\n  the ceiling of $${budget?.toFixed(2)} is reached; stopping.`)
+      break
+    }
     const slice = batches.slice(start, start + CONCURRENCY)
     const answers = await Promise.all(
       slice.map((batch) => askForDivisions(apiKey, batch)),
@@ -307,6 +351,10 @@ async function repair(
   let repaired = 0
 
   for (let start = 0; start < batches.length; start += CONCURRENCY) {
+    if (overBudget()) {
+      console.log(`\n  the ceiling of $${budget?.toFixed(2)} is reached; stopping.`)
+      break
+    }
     const slice = batches.slice(start, start + CONCURRENCY)
     const answers = await Promise.all(
       slice.map(async (batch) => {
@@ -557,16 +605,36 @@ async function callModel(apiKey: string, body: unknown): Promise<string> {
 }
 
 /** What the run has cost, in provider charges and in tokens. */
-function usageReport(): string {
+/** What the run has cost so far, in provider charges. */
+function costSoFar(): number {
   // MiniMax-M3 is billed at about $0.30 a million input tokens and $1.20 a
   // million output tokens; a cached input token is much less.
   const inputCost = ((usage.input - usage.cached) * 0.3) / 1_000_000
   const cachedCost = (usage.cached * 0.03) / 1_000_000
   const outputCost = (usage.output * 1.2) / 1_000_000
+  return inputCost + cachedCost + outputCost
+}
+
+/**
+ * The ceiling for the run, in provider charges.
+ *
+ * The cost of a run is the operator's decision, and an estimate that turns
+ * out to be wrong must not turn into an open-ended bill. A run with a ceiling
+ * stops when the ceiling is reached, and says so.
+ */
+let budget: number | null = null
+
+/** Whether the run has reached its ceiling. */
+function overBudget(): boolean {
+  return budget !== null && costSoFar() >= budget
+}
+
+/** What the run has cost, in tokens and in provider charges. */
+function usageReport(): string {
   return (
     `${usage.calls} calls; ${usage.input} input tokens (${usage.cached} cached), ` +
     `${usage.output} output tokens (${usage.reasoning} of them thinking). ` +
-    `About $${(inputCost + cachedCost + outputCost).toFixed(3)} in provider charges.`
+    `About $${costSoFar().toFixed(3)} in provider charges.`
   )
 }
 
