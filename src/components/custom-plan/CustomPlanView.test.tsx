@@ -146,6 +146,20 @@ describe('CustomPlanView — building a plan', () => {
     expect(body.built).toBe(true)
     expect(body.mode).toBe('days')
   })
+
+  it('tells its host that the plan has changed', async () => {
+    const changed = vi.fn()
+    const { container } = render(
+      <CustomPlanView days={[]} ticks={[]} {...builtProps} built={false} onPlanChanged={changed} />,
+    )
+    const build = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Build my plan'),
+    )
+    fireEvent.click(build!)
+    await waitFor(() => expect(changed).toHaveBeenCalled())
+    // A host that shows the plan itself refreshes the page instead.
+    expect(refreshMock).not.toHaveBeenCalled()
+  })
 })
 
 describe('CustomPlanView — the plan', () => {

@@ -73,6 +73,33 @@ export interface PlanDayView {
   lastTickedAt: number | null
 }
 
+/**
+ * The plan, as data.
+ *
+ * The server assembles this — the days are cut from the daily plan's
+ * readings there — and hands it to the plan, whether it is rendered by a
+ * page of its own or fetched for a tab.
+ */
+export interface CustomPlanViewData {
+  /** The reader's plan settings. */
+  plan: {
+    mode: 'days' | 'stanzas'
+    stanzasPerDay: number | null
+    built: boolean
+    singlePsalmPerDay: boolean
+  }
+  /** The stanza keys the reader has ticked. */
+  ticks: string[]
+  /** The plan's days. */
+  days: PlanDayView[]
+  /** How many days the 365-day plan has. */
+  daysPlanDays: number
+  /** How many days a custom split of each stanza count would have. */
+  stanzasPlanDays: Record<number, number>
+  /** The same, for a split limited to one psalm a day. */
+  stanzasPlanDaysSingle: Record<number, number>
+}
+
 /** The plan the reader has. */
 export interface CustomPlanViewProps {
   /** The plan's days. */
@@ -99,6 +126,15 @@ export interface CustomPlanViewProps {
   stanzasPlanDays: Record<number, number>
   /** The same, for a split limited to one psalm a day. */
   stanzasPlanDaysSingle: Record<number, number>
+  /**
+   * Called when the reader has changed the plan.
+   *
+   * The days themselves are cut on the server, so a change of the cut means
+   * new days. A host that shows the plan itself — a server-rendered page —
+   * refreshes the page to get them; a host that fetched the plan asks for it
+   * again instead.
+   */
+  onPlanChanged?: () => void
 }
 
 /** How many days of the plan are shown at a time. */
@@ -124,6 +160,7 @@ export function CustomPlanView({
   daysPlanDays,
   stanzasPlanDays,
   stanzasPlanDaysSingle,
+  onPlanChanged,
 }: CustomPlanViewProps) {
   const router = useRouter()
   const [ticks, setTicks] = useState<string[]>(initialTicks)
@@ -271,8 +308,11 @@ export function CustomPlanView({
         setTicks(result.ticks)
         setBuilt(result.plan.built)
         setEditing(false)
-        // The days themselves are cut on the server, so the page is re-read.
-        router.refresh()
+        // The days themselves are cut on the server, so they have to come
+        // again: the page that shows them is refreshed, or the host that
+        // fetched them is asked to fetch them again.
+        if (onPlanChanged) onPlanChanged()
+        else router.refresh()
       }
     })
   }

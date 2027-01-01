@@ -496,6 +496,14 @@ and the proposal is in
   - `/daily` is now two tabs — the standard calendar and the custom version —
     and the reader's browser remembers which one they last used. The home
     page's Daily card offers the custom version beside the psalm for today.
+- **#329** — the plan is shown *in* the tab, not on a page of its own.
+  - Change: `openspec/changes/custom-plan-in-the-daily-tab/`.
+  - The daily plan's page is a static route, and the plan's days are computed
+    on the server, so the plan cannot be in the page's HTML: the tab fetches
+    it when it is opened, and only for a reader who opens it.
+  - `/daily/custom` keeps working as an address and leads to the tab, so the
+    home page's pill, the sign-in callback and any bookmark all end up in the
+    one place the plan lives.
 
 ### Workstream 9 — Larger work, later
 

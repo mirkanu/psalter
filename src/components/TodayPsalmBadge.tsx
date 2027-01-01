@@ -49,7 +49,7 @@ export function TodayPsalmBadge({ reading }: { reading: TodayPsalmReading | null
       )}
       <div>
         <p className="text-sm text-muted-foreground">Custom version</p>
-        <Link href="/daily/custom" className={PILL_CLASS}>
+        <Link href="/daily?tab=custom" className={PILL_CLASS}>
           <ListChecks className="h-3.5 w-3.5 text-amber-500 shrink-0" aria-hidden="true" />
           <span>Build your own</span>
         </Link>

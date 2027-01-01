@@ -34,6 +34,12 @@ const TABS = [
 /** The panel the selected tab controls, in the house style. */
 const PANEL_CLASS = 'rounded-lg border border-border bg-muted/30 p-4 mt-4'
 
+/**
+ * The custom version tab holds the plan, which has cards of its own. A box
+ * around a box would read as two things, so this panel is left plain.
+ */
+const PLAIN_PANEL_CLASS = 'mt-4'
+
 export function DailyPlanTabs({
   days,
   custom,
@@ -92,7 +98,7 @@ export function DailyPlanTabs({
       <TabsContent value="days" className={PANEL_CLASS}>
         {days}
       </TabsContent>
-      <TabsContent value="custom" className={PANEL_CLASS}>
+      <TabsContent value="custom" className={PLAIN_PANEL_CLASS}>
         {custom}
       </TabsContent>
     </Tabs>
