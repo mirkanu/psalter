@@ -16,7 +16,7 @@ yet to be planned.
 
 | Change | Covers | Depends on |
 |---|---|---|
-| [`custom-plan-in-the-daily-tab`](custom-plan-in-the-daily-tab/) | #329 — the plan is displayed in the custom version tab of the daily plan's page, not on a page of its own; the plan's own address leads to the tab — **in flight** | [`custom-plan-redesign`](archive/2027-01-01-custom-plan-redesign/) |
+| [`custom-plan-in-the-daily-tab`](archive/2027-01-01-custom-plan-in-the-daily-tab/) | #329 — the plan is displayed in the custom version tab of the daily plan's page, not on a page of its own; the plan's own address leads to the tab — **delivered and archived** (2027-01-01) | [`custom-plan-redesign`](archive/2027-01-01-custom-plan-redesign/) |
 | [`custom-plan-redesign`](archive/2027-01-01-custom-plan-redesign/) | #326 — the redesign of the reader's own plan after the operator's hands-on test: Build mode first, the options behind "Edit plan", a stepper for the stanza count, a limit to one psalm a day, ten days at a time, the last three sung days at the top, a tick that opens the psalm, a reset, and the two tabs on the daily plan's page — **delivered and archived** (2027-01-01) | [`custom-daily-plan`](archive/2027-01-01-custom-daily-plan/) |
 | [`custom-daily-plan`](archive/2027-01-01-custom-daily-plan/) | #322 — a precentor's own plan of the Psalter: the standard 365 days, or the same material cut into days of at most *x* stanzas, with the progress kept against the reader's account — **delivered and archived** (2027-01-01) | nothing |
 
@@ -27,11 +27,11 @@ delta modifies `daily/custom-plan`, which the first change introduced, so the
 first change's delta is synced into the main specs before the second is
 archived — which is the order the main spec now reads in.
 
-**This change comes last.** It puts the plan where the reader is to find it —
+**This change came last.** It puts the plan where the reader is to find it —
 in the tab — and it needs the tab the redesign added, and the plan the
 redesign shaped.
 
-**Both are on the preview; neither is on production.** The operator's
+**All three are on the preview; none is on production.** The operator's
 hands-on test on the preview approved the work, and production was left
 alone at their word.
 

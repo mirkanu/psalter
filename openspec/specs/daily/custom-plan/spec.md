@@ -8,29 +8,6 @@ against it, where that progress is kept, and what the plan page shows about it.
 
 ## Requirements
 
-### Requirement: A custom plan is built by a signed-in reader
-
-The system SHALL offer a page on which a reader builds their own plan of the
-Psalter, and SHALL admit only a reader with a signed-in precentor account to
-that page. A reader who is not signed in SHALL be sent to the sign-in page.
-
-#### Scenario: A signed-in reader reaches the builder
-
-- **WHEN** a signed-in precentor opens the custom-plan page
-- **THEN** the page offers the two ways of cutting the Psalter
-
-#### Scenario: A reader who is not signed in
-
-- **WHEN** a reader who is not signed in opens the custom-plan page
-- **THEN** the reader is sent to the sign-in page
-- **AND** is returned to the custom-plan page after signing in
-
-#### Scenario: The daily plan's page offers the builder
-
-- **WHEN** a reader opens the daily plan's page
-- **THEN** the page offers a link to build a custom plan
-- **AND** the link says that signing in is required
-
 ### Requirement: The plan is cut in one of two ways
 
 The system SHALL offer the reader two ways to cut the Psalter into days: the
@@ -311,3 +288,53 @@ keep the reader's plan itself.
 
 - **WHEN** a reader resets their progress
 - **THEN** the plan they built is kept
+
+### Requirement: The plan is built in the daily plan's page
+
+The system SHALL show the reader's own plan in the daily plan's page, in the
+tab that offers it, and SHALL admit only a reader with a signed-in precentor
+account to the plan itself. A reader who is not signed in SHALL be told that
+signing in is required, and SHALL be returned to the plan afterwards.
+
+#### Scenario: A signed-in reader opens the tab
+
+- **WHEN** a signed-in precentor opens the daily plan's page and selects the
+  custom version tab
+- **THEN** the plan is shown in that tab
+
+#### Scenario: A reader who is not signed in
+
+- **WHEN** a reader who is not signed in opens the daily plan's page and
+  selects the custom version tab
+- **THEN** the reader is told that signing in is required
+- **AND** is returned to the plan after signing in
+
+#### Scenario: The reader's place is kept
+
+- **WHEN** the reader returns to the tab after signing in
+- **THEN** the plan they had built is shown
+
+### Requirement: The plan is displayed in one place
+
+The system SHALL show the reader's own plan in the tab of the daily plan's
+page, and SHALL NOT keep a second page that shows the same plan. The plan's
+own address and the home page's way to the plan SHALL both lead to that tab.
+
+#### Scenario: The tab shows the plan
+
+- **WHEN** a reader selects the custom version tab on the daily plan's page
+- **THEN** the plan's days, its progress and its controls are shown in the tab
+- **AND** the reader is not sent to another page to see them
+
+#### Scenario: The plan's own address leads to the tab
+
+- **WHEN** a reader opens the plan's own address
+- **THEN** the reader is taken to the daily plan's page with the custom
+  version tab shown
+
+#### Scenario: The home page's way to the plan
+
+- **WHEN** a visitor follows the home page's way to their own version of the
+  Psalter
+- **THEN** they are taken to the daily plan's page with the custom version tab
+  shown
