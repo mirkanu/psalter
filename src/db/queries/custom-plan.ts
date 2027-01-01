@@ -91,19 +91,39 @@ export const fetchPlanVersions = cache(async function fetchPlanVersions(): Promi
   })
 })
 
+/** The reader's plan settings. */
+export interface CustomPlanSettings {
+  /** Which cut the reader's plan is: the 365-day year plan, or a custom split. */
+  mode: 'days' | 'stanzas';
+  /** How many stanzas a day may hold, in the 'stanzas' mode. */
+  stanzasPerDay: number | null;
+  /** Whether the reader has confirmed the plan. */
+  built: boolean;
+  /** Whether a custom split is limited to a single psalm a day. */
+  singlePsalmPerDay: boolean;
+}
+
 /** The reader's plan settings, or null when they have not built one yet. */
-export async function fetchCustomPlan(
-  userId: string,
-): Promise<{ mode: 'days' | 'stanzas'; stanzasPerDay: number | null } | null> {
+export async function fetchCustomPlan(userId: string): Promise<CustomPlanSettings | null> {
   const [row] = await db
-    .select({ mode: customPlans.mode, stanzasPerDay: customPlans.stanzasPerDay })
+    .select({
+      mode: customPlans.mode,
+      stanzasPerDay: customPlans.stanzasPerDay,
+      builtAt: customPlans.builtAt,
+      singlePsalmPerDay: customPlans.singlePsalmPerDay,
+    })
     .from(customPlans)
     .where(eq(customPlans.userId, userId))
     .limit(1)
 
   if (!row) return null
   const mode = row.mode === 'stanzas' ? 'stanzas' : 'days'
-  return { mode, stanzasPerDay: row.stanzasPerDay }
+  return {
+    mode,
+    stanzasPerDay: row.stanzasPerDay,
+    built: row.builtAt !== null,
+    singlePsalmPerDay: row.singlePsalmPerDay !== false,
+  }
 }
 
 /** The reader's ticked stanzas, as the keys the plan records them under. */
@@ -119,27 +139,79 @@ export async function fetchCustomPlanTicks(userId: string): Promise<Set<string>>
   return new Set(rows.map((r) => stanzaKey(r.psalmVersionId, r.stanzaIndex)))
 }
 
-/** Writes the reader's plan settings, creating the row when it is the first. */
+/**
+ * When each of the reader's ticked stanzas was ticked.
+ *
+ * The plan page shows the last few days the reader has sung at the top, and
+ * "the last three" means the three most *recently* marked off — not the last
+ * three in the order of the plan. This carries the times.
+ */
+export async function fetchCustomPlanTickTimes(
+  userId: string,
+): Promise<Map<string, number>> {
+  const rows = await db
+    .select({
+      psalmVersionId: customPlanTicks.psalmVersionId,
+      stanzaIndex: customPlanTicks.stanzaIndex,
+      tickedAt: customPlanTicks.tickedAt,
+    })
+    .from(customPlanTicks)
+    .where(eq(customPlanTicks.userId, userId))
+
+  const times = new Map<string, number>()
+  for (const row of rows) {
+    const key = stanzaKey(row.psalmVersionId, row.stanzaIndex)
+    const at = row.tickedAt ? row.tickedAt.getTime() : 0
+    const previous = times.get(key)
+    if (previous === undefined || at > previous) times.set(key, at)
+  }
+  return times
+}
+
+/**
+ * Writes the reader's plan settings, creating the row when it is the first.
+ *
+ * The settings are written whole: the caller reads the reader's current plan,
+ * merges the change into it, and writes it back. A partial write would have to
+ * know the row's other values, and a mistake there would silently reset the
+ * reader's plan.
+ */
 export async function saveCustomPlan(
   userId: string,
-  settings: { mode: 'days' | 'stanzas'; stanzasPerDay: number | null },
+  settings: CustomPlanSettings,
 ): Promise<void> {
+  const values = {
+    userId,
+    mode: settings.mode,
+    stanzasPerDay: settings.mode === 'stanzas' ? settings.stanzasPerDay : null,
+    builtAt: settings.built ? new Date() : null,
+    singlePsalmPerDay: settings.singlePsalmPerDay,
+    updatedAt: new Date(),
+  }
+
   await db
     .insert(customPlans)
-    .values({
-      userId,
-      mode: settings.mode,
-      stanzasPerDay: settings.mode === 'stanzas' ? settings.stanzasPerDay : null,
-      updatedAt: new Date(),
-    })
+    .values(values)
     .onConflictDoUpdate({
       target: customPlans.userId,
       set: {
-        mode: settings.mode,
-        stanzasPerDay: settings.mode === 'stanzas' ? settings.stanzasPerDay : null,
-        updatedAt: new Date(),
+        mode: values.mode,
+        stanzasPerDay: values.stanzasPerDay,
+        builtAt: values.builtAt,
+        singlePsalmPerDay: values.singlePsalmPerDay,
+        updatedAt: values.updatedAt,
       },
     })
+}
+
+/**
+ * Unticks every day of the reader's plan.
+ *
+ * The plan itself — its mode, its stanza count and the fact that it was
+ * built — is kept: a reset is about the reader's progress, not their choice.
+ */
+export async function clearCustomPlanTicks(userId: string): Promise<void> {
+  await db.delete(customPlanTicks).where(eq(customPlanTicks.userId, userId))
 }
 
 /** Ticks a stanza, or unticks it. */

@@ -62,7 +62,7 @@ export default async function HomePage() {
               href="/daily"
               description="The Psalter divided into 365 days. Sing through the whole Psalter in one year!"
             >
-              {todayReading && <TodayPsalmBadge reading={todayReading} />}
+              <TodayPsalmBadge reading={todayReading} />
             </HomeCard>
           </div>
           <div>

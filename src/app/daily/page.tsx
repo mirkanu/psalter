@@ -5,7 +5,9 @@ import type { Metadata } from "next"
 import { fetchAllDailyReadings } from "@/db/queries/daily"
 import { getDayOfYear } from "@/lib/daily"
 import { DailyCalendarClient } from "@/components/DailyCalendarClient"
-import Link from "@/components/Link"
+import { DailyPlanTabs } from "@/components/daily/DailyPlanTabs"
+import { CustomVersionPanel } from "@/components/daily/CustomVersionPanel"
+import Breadcrumbs from "@/components/Breadcrumbs"
 
 export const metadata: Metadata = {
   title: "Daily Reading Plan | CPRC Psalter",
@@ -18,15 +20,18 @@ export default async function DailyPage() {
 
   return (
     <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-8">
+      <Breadcrumbs className="mb-3" items={[{ label: "Home", href: "/" }, { label: "Daily Plan" }]} />
       <h1 className="text-xl font-semibold text-foreground">Daily Plan</h1>
       <p className="text-sm text-muted-foreground mt-1 mb-4">The Psalter divided into 365 days. Sing through the whole Psalter in one year!</p>
-      <p className="text-sm text-muted-foreground my-4">Click any day in the calendar to sing that psalm.</p>
-      <DailyCalendarClient readings={readings} todayDay={todayDay} />
-      <p className="text-sm text-muted-foreground mt-6">
-        <Link href="/daily/custom" className="text-primary hover:underline underline-offset-4">
-          Build Custom Version (requires login)
-        </Link>
-      </p>
+      <DailyPlanTabs
+        days={
+          <>
+            <p className="text-sm text-muted-foreground mb-4">Click any day in the calendar to sing that psalm.</p>
+            <DailyCalendarClient readings={readings} todayDay={todayDay} />
+          </>
+        }
+        custom={<CustomVersionPanel />}
+      />
     </div>
   )
 }

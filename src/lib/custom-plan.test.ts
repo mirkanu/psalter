@@ -155,6 +155,45 @@ describe('the two cuts', () => {
   })
 })
 
+describe('the limit to a single psalm a day', () => {
+  const readings = [reading(1, 1, 1, 3), reading(2, 2, 1, 2)]
+  const versions = [version(80, 1, 3), version(81, 2, 2)]
+  const material = buildPlanMaterial(readings, versions)
+
+  it('no day holds stanzas of two psalms', () => {
+    for (const x of [1, 2, 3, 4, 5]) {
+      const days = cutByStanzaCount(material, x, true)
+      for (const day of days) {
+        const psalms = new Set(day.groups.map((g) => g.psalmId))
+        expect(psalms.size).toBe(1)
+      }
+    }
+  })
+
+  it('a day may then hold fewer stanzas than the count chosen', () => {
+    // Psalm 1 has three stanzas and psalm 2 has two, so at a count of four
+    // the second day holds only the two stanzas of psalm 2.
+    const days = cutByStanzaCount(material, 4, true)
+    expect(days.length).toBe(2)
+    expect(days[0]!.stanzaCount).toBe(3)
+    expect(days[1]!.stanzaCount).toBe(2)
+  })
+
+  it('the same stanzas are held, in the same order', () => {
+    const plain = cutByStanzaCount(material, 4, false).flatMap((d) =>
+      d.groups.flatMap((g) => g.stanzaIndices.map((i) => `${g.versionId}:${i}`)),
+    )
+    const single = cutByStanzaCount(material, 4, true).flatMap((d) =>
+      d.groups.flatMap((g) => g.stanzaIndices.map((i) => `${g.versionId}:${i}`)),
+    )
+    expect(single).toEqual(plain)
+  })
+
+  it('the year plan is not affected by it', () => {
+    expect(cutByReading(material, readings).length).toBe(2)
+  })
+})
+
 describe('groupStanzas', () => {
   it('groups consecutive stanzas of one version, and splits at a change', () => {
     const groups = groupStanzas([

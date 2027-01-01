@@ -238,6 +238,29 @@ renderer, so the renderer is unchanged and the alignment work is unaffected.
 
 ---
 
+## 4b. The daily plan's page has two tabs, and the page stays static (2027-01-01)
+
+**Status: implemented (issue #326).** `/daily` offers the two ways of reading the Psalter —
+the standard 365-day calendar, and the reader's own custom version — as a tab strip in the
+house style, and the reader's browser remembers which tab they last used.
+
+**The page is still `force-static`.** The tab is a preference of one browser, not a fact
+about the server, and the choice is read from `localStorage` (and from `?tab=`, which wins
+over it) in a layout effect, before the browser paints. Making the route dynamic to read a
+search parameter would move a prerendered route to a per-request database read for a
+preference that costs the server nothing. Both panels are rendered by the server; the client
+shows one of them.
+
+**The custom panel asks the reader's own plan** through `/api/custom-plan`, which answers a
+reader who is not signed in with a 401. That is one small request, and only when the custom
+tab is opened.
+
+**The tab strip is the house one.** `layout/page-tabs` covers the tune and psalm pages; the
+daily page's strip is the same `TabsList`, so a visitor who moves between the pages sees one
+style.
+
+---
+
 ## 5. The sing view does not scroll the document (so iOS keeps its URL bar)
 
 **Status: decided 2026-12-18 (issue #19).** The sing view's URL bar does not collapse in

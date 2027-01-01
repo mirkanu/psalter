@@ -16,9 +16,18 @@ const reading = {
 } as unknown as DailyReadingWithPsalm
 
 describe('TodayPsalmBadge (quick task 260821-p2y)', () => {
-  it('renders nothing when reading is null', () => {
+  it('still offers the custom version when there is no psalm for today', () => {
     const { container } = render(<TodayPsalmBadge reading={null} />)
-    expect(container.innerHTML).toBe('')
+    expect(container.textContent).toContain('Custom version')
+    expect(container.querySelector('a[href="/daily/custom"]')).not.toBeNull()
+    // ...and no psalm for today.
+    expect(container.textContent).not.toContain("Today's Psalm")
+  })
+
+  it('offers the custom version beside the psalm for today', () => {
+    const { container } = render(<TodayPsalmBadge reading={reading} />)
+    expect(container.querySelector('a[href="/daily/custom"]')).not.toBeNull()
+    expect(container.querySelector('a[href="/psalms/92?verses=9-15"]')).not.toBeNull()
   })
 
   it('renders the formatted psalm reference as a link to /psalms/{id}', () => {

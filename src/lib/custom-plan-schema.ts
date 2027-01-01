@@ -40,6 +40,19 @@ CREATE UNIQUE INDEX IF NOT EXISTS "custom_plan_ticks_stanza_key"
   ON "custom_plan_ticks" ("user_id", "psalm_version_id", "stanza_index");
 `
 
+/**
+ * The columns `custom_plans` gained after it was first written.
+ *
+ * The tables are created on demand, so `CREATE TABLE IF NOT EXISTS` is not
+ * enough: a database that already has the table would never get the new
+ * columns. These statements add them, and are no-ops when the columns are
+ * already there.
+ */
+const ALTER_PLANS_SQL = sql`
+ALTER TABLE "custom_plans" ADD COLUMN IF NOT EXISTS "built_at" timestamp;
+ALTER TABLE "custom_plans" ADD COLUMN IF NOT EXISTS "single_psalm_per_day" boolean DEFAULT true NOT NULL;
+`
+
 let ensured: Promise<void> | null = null
 
 /**
@@ -56,9 +69,10 @@ export function ensureCustomPlanTables(db: {
   if (!ensured) {
     try {
       ensured = Promise.resolve(
-        db.execute(CREATE_TABLES_SQL).then(() => db.execute(CREATE_TICKS_SQL)).then(() =>
-          db.execute(CREATE_TICKS_INDEX_SQL),
-        ),
+        db.execute(CREATE_TABLES_SQL)
+          .then(() => db.execute(ALTER_PLANS_SQL))
+          .then(() => db.execute(CREATE_TICKS_SQL))
+          .then(() => db.execute(CREATE_TICKS_INDEX_SQL)),
       ).then(
         () => undefined,
         (err: unknown) => {
