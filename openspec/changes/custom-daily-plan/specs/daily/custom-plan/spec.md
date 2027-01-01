@@ -1,0 +1,171 @@
+# Spec Delta
+
+## Purpose
+
+Covers the reader's own plan of the Psalter — the two ways the Psalter may be
+cut into days, what a day of the plan holds, the tick-off a reader makes
+against it, where that progress is kept, and what the plan page shows about it.
+
+## ADDED Requirements
+
+### Requirement: A custom plan is built by a signed-in reader
+
+The system SHALL offer a page on which a reader builds their own plan of the
+Psalter, and SHALL admit only a reader with a signed-in precentor account to
+that page. A reader who is not signed in SHALL be sent to the sign-in page.
+
+#### Scenario: A signed-in reader reaches the builder
+
+- **WHEN** a signed-in precentor opens the custom-plan page
+- **THEN** the page offers the two ways of cutting the Psalter
+
+#### Scenario: A reader who is not signed in
+
+- **WHEN** a reader who is not signed in opens the custom-plan page
+- **THEN** the reader is sent to the sign-in page
+- **AND** is returned to the custom-plan page after signing in
+
+#### Scenario: The daily plan's page offers the builder
+
+- **WHEN** a reader opens the daily plan's page
+- **THEN** the page offers a link to build a custom plan
+- **AND** the link says that signing in is required
+
+### Requirement: The plan is cut in one of two ways
+
+The system SHALL offer the reader two ways to cut the Psalter into days: the
+standard plan of 365 days, and a plan of at most `x` stanzas per day. The two
+ways SHALL hold the same material in the same order.
+
+`x` SHALL be a whole number of at least one stanza. A plan of at most `x`
+stanzas per day SHALL hold every day at or under `x` stanzas.
+
+#### Scenario: The standard year plan
+
+- **WHEN** the reader chooses the plan of 365 days
+- **THEN** the plan has 365 days
+- **AND** each day holds the reading the daily plan assigns to that day
+
+#### Scenario: A plan of at most x stanzas per day
+
+- **WHEN** the reader chooses a plan of at most 4 stanzas per day
+- **THEN** every day of the plan holds at most 4 stanzas
+- **AND** the plan holds more days than 365, because the same material is cut
+  more finely
+
+#### Scenario: The material is the same in both ways
+
+- **WHEN** a reader compares the plan of 365 days with a plan of at most `x`
+  stanzas per day
+- **THEN** both hold the same stanzas
+- **AND** they hold them in the same order
+
+#### Scenario: A stanza count below one
+
+- **WHEN** the reader asks for a plan of fewer than one stanza per day
+- **THEN** no such plan is offered
+
+### Requirement: A day of the plan names its material
+
+The system SHALL show, for each day of the plan, the psalms it holds and the
+stanzas of each, and SHALL offer a link that opens each psalm on the stanzas
+the day holds for it.
+
+#### Scenario: A day names its psalms and stanzas
+
+- **WHEN** a reader looks at a day of the plan
+- **THEN** the day names the psalms it holds and the stanzas of each
+
+#### Scenario: A day's link opens the psalm on its stanzas
+
+- **WHEN** a reader follows a day's link to a psalm
+- **THEN** the psalm opens showing the stanzas the day holds for it
+
+#### Scenario: A day that spans two psalms
+
+- **WHEN** a day of the plan holds stanzas of more than one psalm
+- **THEN** the day names each of those psalms
+- **AND** offers a link for each
+
+### Requirement: A day is ticked off against the reader's plan
+
+The system SHALL let a reader tick off a day of the plan, and SHALL untick a
+day that is ticked. The tick-off SHALL be kept against the reader's account,
+and SHALL survive a reload and a sign-in on another device.
+
+#### Scenario: Ticking a day
+
+- **WHEN** a reader ticks off a day of the plan
+- **THEN** that day is shown as done
+- **AND** the tick is kept against the reader's account
+
+#### Scenario: The tick survives a reload
+
+- **WHEN** a reader reloads the plan page
+- **THEN** the days they ticked are still shown as done
+
+#### Scenario: The tick follows the reader
+
+- **WHEN** a reader signs in to the site on another device
+- **THEN** the plan page shows the days they ticked
+
+#### Scenario: Un-ticking a day
+
+- **WHEN** a reader unticks a day
+- **THEN** that day is shown as not done
+
+### Requirement: Progress survives a change of the stanza count
+
+The system SHALL record a tick against the stanzas the day holds, and not
+against the day's position in the plan. Changing the stanza count SHALL
+therefore keep the progress already made, and SHALL regroup the unfinished
+material into the new days.
+
+#### Scenario: The stanza count is changed
+
+- **WHEN** a reader who has ticked some days changes the stanza count
+- **THEN** the stanzas they have ticked are still ticked
+- **AND** the plan is regrouped into days of the new count
+
+#### Scenario: A day that is partly done
+
+- **WHEN** a day holds some ticked stanzas and some unticked ones
+- **THEN** the day is shown as partly done
+- **AND** ticking the day ticks the rest of it
+
+### Requirement: The plan page shows where the reader is
+
+The system SHALL show the reader how many days of the plan are done, how many
+are left, and which day is the next one to sing.
+
+#### Scenario: The progress is shown
+
+- **WHEN** a reader opens the plan page
+- **THEN** the page shows how many days are done and how many are left
+
+#### Scenario: The next day is named
+
+- **WHEN** a reader has days still to sing
+- **THEN** the page names the next day to sing
+
+#### Scenario: A finished plan
+
+- **WHEN** every day of the plan is ticked
+- **THEN** the page says the plan is finished
+
+### Requirement: A reader's plan is their own
+
+The system SHALL keep each reader's plan settings and progress to that reader
+alone, and SHALL NOT show one reader another reader's progress.
+
+#### Scenario: Two readers, two plans
+
+- **WHEN** two readers are signed in
+- **THEN** each sees only their own ticks
+- **AND** each sees their own stanza count
+
+#### Scenario: A reader who is not signed in sees no plan
+
+- **WHEN** a reader who is not signed in opens the daily plan's page
+- **THEN** they see the standard calendar, unchanged
+- **AND** no reader's ticks are shown
