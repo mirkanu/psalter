@@ -18,12 +18,34 @@ import { InstallDialogHost } from "@/components/InstallDialogHost";
 import { InstallAsAppBanner } from "@/components/InstallAsAppBanner";
 import { BuildVersionGuard } from "@/components/BuildVersionGuard";
 
+// The weights are asked for as the variable font's range, not as four
+// separate weights.
+//
+// Google sometimes answers a multi-weight request with an *extensionless*
+// font URL — `https://fonts.gstatic.com/l/font?kit=…&skey=…` — instead of the
+// usual `…/v5/<hash>.woff2`. Next 16.2.5 puts that URL into a query string,
+// and the `&` inside it splits the query into two entries, so Turbopack
+// rejects it and the build dies with twenty near-identical errors:
+//
+//   Module not found: Can't resolve '@vercel/turbopack-next/internal/font/google/font'
+//   next/font/google queries have exactly one entry
+//
+// Asking for the variable range (`wght@100..900`) avoids it: Google answers
+// that request with ordinary `.woff2` URLs. One file per subset, one
+// `@font-face` per file, and the whole 100–900 range in each — which covers
+// every weight the site uses (400, 500, 600 and 700).
+//
+// The upstream fix is in Next 16.5.0 (`vercel/next.js#100158`), which
+// percent-encodes the query and handles the extensionless URL form. Upgrading
+// Next is the durable fix; this is what unblocks the build without one.
+//
+// See the "next/font/google" section of AGENTS.md.
 const geistSans = Geist({
   variable: "--font-geist-sans",
   subsets: ["latin"],
   display: "swap",
   preload: true,
-  weight: ["400", "500", "600", "700"],
+  weight: "variable",
 });
 
 const geistMono = Geist_Mono({

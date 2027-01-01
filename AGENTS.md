@@ -378,13 +378,15 @@ Import trace:
     ./src/app/layout.tsx
 ```
 
-Every one of the 20 errors is a different unicode-range of the same font. **This is a network
-failure, not a dependency or code error** — `src/app/layout.tsx` imports `Geist`/`Geist_Mono`
-from `next/font/google`, and Turbopack resolves the `@font-face` `src:` to a `fonts.gstatic.com`
-URL at build time. There is no on-disk font cache to pre-warm, so the build is never
-network-independent.
+Every one of the 20 errors is a different unicode-range of the same font. `src/app/layout.tsx`
+imports `Geist`/`Geist_Mono` from `next/font/google`, and Turbopack resolves the `@font-face`
+`src:` to a `fonts.gstatic.com` URL at build time.
 
-Check egress before blaming the code:
+**There are two causes, and they look identical in the log.** Check which one it is before
+doing anything else.
+
+**Cause 1 — the fetch failed (a network failure).** There is no on-disk font cache to pre-warm,
+so the build is never network-independent. Check egress:
 
 ```sh
 curl -sS -o /dev/null -w '%{http_code}\n' \
@@ -394,6 +396,46 @@ curl -sS -o /dev/null -w '%{http_code}\n' \
 
 If egress is healthy, just retry the build. This happened on 2026-11-08: a build that had run
 for 26 minutes under heavy swap pressure died this way, and the retry succeeded.
+
+**Cause 2 — the fetch succeeded, and the response is what Turbopack cannot use.** This is what
+happened on 2027-01-01, and a retry does **not** reliably fix it.
+
+Google sometimes answers a *multi-weight* request with **extensionless** font URLs —
+`https://fonts.gstatic.com/l/font?kit=…&skey=…` — instead of the usual `…/v5/<hash>.woff2`.
+Next 16.2.5 builds the font-file query by putting that URL into a query string, and an `&` inside
+the URL splits it into two entries, so Turbopack's own parser rejects it:
+
+```
+- Execution of <NextFontGoogleFontFileReplacer as ImportMappingReplacement>::result failed
+- next/font/google queries have exactly one entry
+Error while looking up import map: next/font/google queries have exactly one entry
+```
+
+This is intermittent because it depends on which answer Google gives: a request for several
+**fixed** weights (`wght@400;500;600;700`) gets the extensionless form often, while a request
+for the **variable** range (`wght@100..900`) or for a **single** weight (`wght@400`) does not.
+The tell is that egress is healthy — every URL in the CSS fetches with a 200 — and the log
+carries the extra line `next/font/google queries have exactly one entry`.
+
+The fix in `src/app/layout.tsx` is to ask for the variable font (`weight: "variable"`) rather
+than four separate weights. That is one file per subset, one `@font-face` per file, and the
+whole 100–900 range in each — which covers every weight the site uses (400, 500, 600, 700).
+
+**The upstream fix is in Next 16.5.0**, which percent-encodes the query and handles the
+extensionless URL form (`vercel/next.js#100158`). Next 16.2.5, 16.3.0 and 16.4.0 do not have
+it. Upgrading Next is the durable fix; the one-line change above is what unblocked the build
+without an upgrade.
+
+To see the difference for yourself, fetch the CSS both ways and look for the extensionless form:
+
+```sh
+UA='Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/104.0.0.0 Safari/537.36'
+for q in 'wght@400;500;600;700' 'wght@100..900'; do
+  echo -n "$q: "
+  curl -sS -A "$UA" "https://fonts.googleapis.com/css2?family=Geist:$q&display=swap" | grep -c 'kit='
+done
+# the first prints a non-zero count; the second prints 0
+```
 
 ### Protecting the build from the OOM killer
 
