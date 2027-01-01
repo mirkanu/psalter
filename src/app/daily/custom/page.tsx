@@ -9,7 +9,11 @@
 // This address keeps working, so that the links already given out — the home
 // page's pill, the sign-in callback, a bookmark — lead to the one place the
 // plan lives.
-export const dynamic = 'force-static'
+//
+// The page is dynamic so that the redirect is a real one: a static page
+// bakes the redirect into its HTML as a meta-refresh, which leaves the
+// reader looking at an empty page for a second first.
+export const dynamic = 'force-dynamic'
 
 import { redirect } from 'next/navigation'
 import type { Metadata } from 'next'
