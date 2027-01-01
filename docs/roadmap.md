@@ -463,12 +463,12 @@ table, which holds the same divisions. That is the next step of the loop,
 and the proposal is in
 [`docs/proposals/public-psalter-syllables-repository.md`](docs/proposals/public-psalter-syllables-repository.md).
 
-### Workstream 8 — The reader's own plan
+### Workstream 8 — The reader's own plan — **on the preview, not on production**
 
 - **#322** — a precentor wants the Psalter in a plan they can actually sing: the
   standard 365-day plan, or the same material cut into days of at most *x*
   stanzas, with their progress kept against their account.
-  - Change: `openspec/changes/custom-daily-plan/`.
+  - Change: `openspec/changes/archive/2027-01-01-custom-daily-plan/`.
   - The plan is **derived**, never stored: the material is the daily plan's own
     365 readings, and the cut is recomputed from them, so a change to a psalm's
     text moves the plan with it.
@@ -481,7 +481,7 @@ and the proposal is in
     same stanzas in the same order — checked, not assumed.
 - **#326** — the operator's hands-on test of #322 found that the plan page does
   not yet read as a plan a reader *uses*.
-  - Change: `openspec/changes/custom-plan-redesign/`.
+  - Change: `openspec/changes/archive/2027-01-01-custom-plan-redesign/`.
   - The page now opens in **Build mode** — the reader is offered the choice
     before there is a list of days to look at — and the options hide behind
     "Edit plan" once the plan is confirmed. A "built" flag on `custom_plans`
