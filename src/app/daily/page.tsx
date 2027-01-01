@@ -1,12 +1,13 @@
-// Issue #82 Phase 2: T3 — static export (1-hour ISR was Vercel-specific;
-// Hetzner rebuilds on deploy so no cache interval is needed).
+// The daily plan's page — issue #82 Phase 2: T3 — static export (1-hour ISR
+// was Vercel-specific; Hetzner rebuilds on deploy so no cache interval is
+// needed).
 export const dynamic = 'force-static'
 import type { Metadata } from "next"
 import { fetchAllDailyReadings } from "@/db/queries/daily"
 import { getDayOfYear } from "@/lib/daily"
 import { DailyCalendarClient } from "@/components/DailyCalendarClient"
 import { DailyPlanTabs } from "@/components/daily/DailyPlanTabs"
-import { CustomVersionPanel } from "@/components/daily/CustomVersionPanel"
+import { CustomPlanTab } from "@/components/daily/CustomPlanTab"
 import Breadcrumbs from "@/components/Breadcrumbs"
 
 export const metadata: Metadata = {
@@ -30,7 +31,7 @@ export default async function DailyPage() {
             <DailyCalendarClient readings={readings} todayDay={todayDay} />
           </>
         }
-        custom={<CustomVersionPanel />}
+        custom={<CustomPlanTab />}
       />
     </div>
   )

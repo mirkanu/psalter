@@ -73,6 +73,33 @@ export interface PlanDayView {
   lastTickedAt: number | null
 }
 
+/**
+ * The plan, as data.
+ *
+ * The server assembles this — the days are cut from the daily plan's
+ * readings there — and hands it to the plan, whether it is rendered by a
+ * page of its own or fetched for a tab.
+ */
+export interface CustomPlanViewData {
+  /** The reader's plan settings. */
+  plan: {
+    mode: 'days' | 'stanzas'
+    stanzasPerDay: number | null
+    built: boolean
+    singlePsalmPerDay: boolean
+  }
+  /** The stanza keys the reader has ticked. */
+  ticks: string[]
+  /** The plan's days. */
+  days: PlanDayView[]
+  /** How many days the 365-day plan has. */
+  daysPlanDays: number
+  /** How many days a custom split of each stanza count would have. */
+  stanzasPlanDays: Record<number, number>
+  /** The same, for a split limited to one psalm a day. */
+  stanzasPlanDaysSingle: Record<number, number>
+}
+
 /** The plan the reader has. */
 export interface CustomPlanViewProps {
   /** The plan's days. */
@@ -99,6 +126,22 @@ export interface CustomPlanViewProps {
   stanzasPlanDays: Record<number, number>
   /** The same, for a split limited to one psalm a day. */
   stanzasPlanDaysSingle: Record<number, number>
+  /**
+   * Called when the reader has changed the plan.
+   *
+   * The days themselves are cut on the server, so a change of the cut means
+   * new days. A host that shows the plan itself — a server-rendered page —
+   * refreshes the page to get them; a host that fetched the plan asks for it
+   * again instead.
+   */
+  onPlanChanged?: () => void
+  /**
+   * The level of the plan's own heading.
+   *
+   * The plan is shown in the daily plan's page, which has a heading of its
+   * own, so the plan's heading sits under it rather than beside it.
+   */
+  headingLevel?: 1 | 2
 }
 
 /** How many days of the plan are shown at a time. */
@@ -124,6 +167,8 @@ export function CustomPlanView({
   daysPlanDays,
   stanzasPlanDays,
   stanzasPlanDaysSingle,
+  onPlanChanged,
+  headingLevel = 2,
 }: CustomPlanViewProps) {
   const router = useRouter()
   const [ticks, setTicks] = useState<string[]>(initialTicks)
@@ -271,8 +316,11 @@ export function CustomPlanView({
         setTicks(result.ticks)
         setBuilt(result.plan.built)
         setEditing(false)
-        // The days themselves are cut on the server, so the page is re-read.
-        router.refresh()
+        // The days themselves are cut on the server, so they have to come
+        // again: the page that shows them is refreshed, or the host that
+        // fetched them is asked to fetch them again.
+        if (onPlanChanged) onPlanChanged()
+        else router.refresh()
       }
     })
   }
@@ -297,14 +345,15 @@ export function CustomPlanView({
   }
 
   const showOptions = !built || editing
+  const Heading = headingLevel === 1 ? 'h1' : 'h2'
 
   return (
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-xl font-semibold text-foreground">
+          <Heading className="text-xl font-semibold text-foreground">
             {built ? 'Your custom version' : 'Build Custom Version'}
-          </h1>
+          </Heading>
           {built && !editing && (
             <div className="flex items-center gap-2">
               <Button
