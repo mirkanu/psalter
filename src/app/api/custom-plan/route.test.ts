@@ -229,6 +229,17 @@ describe('/api/custom-plan', () => {
     expect(body.plan.built).toBe(true)
   })
 
+  it('accepts a plan of 365 days, which has no stanza count', async () => {
+    sessionState.session = { user: { id: 'reader-1', role: 'precentor' } }
+    await POST(req({ mode: 'stanzas', stanzasPerDay: 4, built: true }))
+    const res = await POST(req({ mode: 'days', stanzasPerDay: null }))
+    expect(res.status).toBe(200)
+    const body = await res.json()
+    expect(body.plan.mode).toBe('days')
+    expect(body.plan.stanzasPerDay).toBeNull()
+    expect(body.plan.built).toBe(true)
+  })
+
   it('keeps one reader\'s reset from touching another reader\'s ticks', async () => {
     sessionState.session = { user: { id: 'reader-1', role: 'precentor' } }
     await POST(req({ ticks: [{ versionId: 42, stanzaIndex: 3, ticked: true }] }))

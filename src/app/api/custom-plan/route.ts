@@ -98,7 +98,7 @@ export async function POST(req: Request) {
     plan = { ...plan, mode: body.mode }
   }
 
-  if (body.stanzasPerDay !== undefined) {
+  if (body.stanzasPerDay !== undefined && body.stanzasPerDay !== null) {
     const raw = body.stanzasPerDay
     const value = typeof raw === 'number' ? raw : Number(raw)
     if (!Number.isInteger(value) || value < 1 || value > MAX_STANZAS_PER_DAY) {
