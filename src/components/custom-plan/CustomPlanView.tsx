@@ -135,6 +135,13 @@ export interface CustomPlanViewProps {
    * again instead.
    */
   onPlanChanged?: () => void
+  /**
+   * The level of the plan's own heading.
+   *
+   * The plan is shown in the daily plan's page, which has a heading of its
+   * own, so the plan's heading sits under it rather than beside it.
+   */
+  headingLevel?: 1 | 2
 }
 
 /** How many days of the plan are shown at a time. */
@@ -161,6 +168,7 @@ export function CustomPlanView({
   stanzasPlanDays,
   stanzasPlanDaysSingle,
   onPlanChanged,
+  headingLevel = 2,
 }: CustomPlanViewProps) {
   const router = useRouter()
   const [ticks, setTicks] = useState<string[]>(initialTicks)
@@ -337,14 +345,15 @@ export function CustomPlanView({
   }
 
   const showOptions = !built || editing
+  const Heading = headingLevel === 1 ? 'h1' : 'h2'
 
   return (
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-xl font-semibold text-foreground">
+          <Heading className="text-xl font-semibold text-foreground">
             {built ? 'Your custom version' : 'Build Custom Version'}
-          </h1>
+          </Heading>
           {built && !editing && (
             <div className="flex items-center gap-2">
               <Button
