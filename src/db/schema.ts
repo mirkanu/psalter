@@ -647,6 +647,22 @@ export const customPlans = pgTable('custom_plans', {
   mode: text('mode').notNull().default('days'),
   /** How many stanzas a day may hold, in the 'stanzas' mode. */
   stanzasPerDay: integer('stanzas_per_day'),
+  /**
+   * When the reader confirmed the plan.
+   *
+   * A plan is *built* once the reader has confirmed what they want; until
+   * then the page offers them the choice. A null value means "not built yet",
+   * which is also what every row written before this column existed reads as.
+   */
+  builtAt: timestamp('built_at'),
+  /**
+   * Whether a custom split is limited to a single psalm a day.
+   *
+   * On by default: a day then never holds stanzas of two psalms, and may hold
+   * fewer stanzas than the count the reader chose. It does not apply to the
+   * 365-day plan, whose days are the daily plan's own readings.
+   */
+  singlePsalmPerDay: boolean('single_psalm_per_day').notNull().default(true),
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 })

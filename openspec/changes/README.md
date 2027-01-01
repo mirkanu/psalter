@@ -16,10 +16,15 @@ yet to be planned.
 
 | Change | Covers | Depends on |
 |---|---|---|
+| [`custom-plan-redesign`](custom-plan-redesign/) | #326 — the redesign of the reader's own plan after the operator's hands-on test: Build mode first, the options behind "Edit plan", a stepper for the stanza count, a limit to one psalm a day, ten days at a time, the last three sung days at the top, a tick that opens the psalm, a reset, and the two tabs on the daily plan's page — **in flight** | [`custom-daily-plan`](custom-daily-plan/) |
 | [`custom-daily-plan`](custom-daily-plan/) | #322 — a precentor's own plan of the Psalter: the standard 365 days, or the same material cut into days of at most *x* stanzas, with the progress kept against the reader's account — **in flight** | nothing |
 
-**The map.** It stands alone: it reads the daily plan's readings and adds a
-page of its own, and it touches no other change's surface.
+**The map.** The redesign comes after the plan it redesigns: it changes how
+the plan page reads and what the reader may choose, and it needs the plan's
+material, its cut and its stanza-keyed ticks to already be there. Its spec
+delta modifies `daily/custom-plan`, which the first change introduced, so the
+first change's delta is synced into the main specs before the second is
+archived.
 
 | Change | Covers | Depends on |
 |---|---|---|

@@ -19,12 +19,25 @@ import {
   fetchCustomPlanTicks,
   saveCustomPlan,
   setStanzaTicked,
+  clearCustomPlanTicks,
+  type CustomPlanSettings,
 } from '@/db/queries/custom-plan'
 
 export const dynamic = 'force-dynamic'
 
 /** The largest stanza count a reader may ask for in a day. */
 const MAX_STANZAS_PER_DAY = 20
+
+/** The stanza count a custom split starts from. */
+const DEFAULT_STANZAS_PER_DAY = 4
+
+/** The plan a reader has before they have chosen one. */
+const DEFAULT_PLAN: CustomPlanSettings = {
+  mode: 'days',
+  stanzasPerDay: null,
+  built: false,
+  singlePsalmPerDay: true,
+}
 
 /** GET — the reader's plan settings and the stanzas they have ticked. */
 export async function GET() {
@@ -39,7 +52,7 @@ export async function GET() {
   ])
 
   return NextResponse.json({
-    plan: plan ?? { mode: 'days', stanzasPerDay: null },
+    plan: plan ?? DEFAULT_PLAN,
     ticks: Array.from(ticks),
   })
 }
@@ -49,6 +62,10 @@ export async function GET() {
  *
  * The body may carry:
  *   - `mode` and `stanzasPerDay`: the reader's choice of plan.
+ *   - `singlePsalmPerDay`: whether a custom split is limited to one psalm a
+ *     day.
+ *   - `built`: that the reader has confirmed the plan.
+ *   - `reset`: that every tick is to be cleared.
  *   - `ticks`: an array of `{ versionId, stanzaIndex, ticked }` — the stanzas
  *     to tick or untick. A whole day is one entry per stanza.
  */
@@ -67,6 +84,10 @@ export async function POST(req: Request) {
 
   const userId = session.user.id
 
+  // The plan is written whole: the reader's current settings, with the
+  // change merged into them.
+  let plan = (await fetchCustomPlan(userId)) ?? DEFAULT_PLAN
+
   if (body.mode !== undefined) {
     if (body.mode !== 'days' && body.mode !== 'stanzas') {
       return NextResponse.json(
@@ -74,19 +95,61 @@ export async function POST(req: Request) {
         { status: 400 },
       )
     }
-    let stanzasPerDay: number | null = null
-    if (body.mode === 'stanzas') {
-      const raw = body.stanzasPerDay
-      const value = typeof raw === 'number' ? raw : Number(raw)
-      if (!Number.isInteger(value) || value < 1 || value > MAX_STANZAS_PER_DAY) {
-        return NextResponse.json(
-          { error: `stanzasPerDay must be a whole number between 1 and ${MAX_STANZAS_PER_DAY}` },
-          { status: 400 },
-        )
-      }
-      stanzasPerDay = value
+    plan = { ...plan, mode: body.mode }
+  }
+
+  if (body.stanzasPerDay !== undefined) {
+    const raw = body.stanzasPerDay
+    const value = typeof raw === 'number' ? raw : Number(raw)
+    if (!Number.isInteger(value) || value < 1 || value > MAX_STANZAS_PER_DAY) {
+      return NextResponse.json(
+        { error: `stanzasPerDay must be a whole number between 1 and ${MAX_STANZAS_PER_DAY}` },
+        { status: 400 },
+      )
     }
-    await saveCustomPlan(userId, { mode: body.mode, stanzasPerDay })
+    plan = { ...plan, stanzasPerDay: value }
+  }
+
+  if (body.singlePsalmPerDay !== undefined) {
+    if (typeof body.singlePsalmPerDay !== 'boolean') {
+      return NextResponse.json(
+        { error: 'singlePsalmPerDay must be true or false' },
+        { status: 400 },
+      )
+    }
+    plan = { ...plan, singlePsalmPerDay: body.singlePsalmPerDay }
+  }
+
+  if (body.built !== undefined) {
+    if (typeof body.built !== 'boolean') {
+      return NextResponse.json({ error: 'built must be true or false' }, { status: 400 })
+    }
+    plan = { ...plan, built: body.built }
+  }
+
+  if (plan.mode === 'days') {
+    plan = { ...plan, stanzasPerDay: null }
+  } else if (plan.stanzasPerDay === null) {
+    // A custom split always has a count. A request that names the mode
+    // without one gets the default rather than a plan that cannot be cut.
+    plan = { ...plan, stanzasPerDay: DEFAULT_STANZAS_PER_DAY }
+  }
+
+  const changesPlan =
+    body.mode !== undefined ||
+    body.stanzasPerDay !== undefined ||
+    body.singlePsalmPerDay !== undefined ||
+    body.built !== undefined
+
+  if (changesPlan) {
+    await saveCustomPlan(userId, plan)
+  }
+
+  if (body.reset !== undefined) {
+    if (body.reset !== true) {
+      return NextResponse.json({ error: 'reset must be true' }, { status: 400 })
+    }
+    await clearCustomPlanTicks(userId)
   }
 
   if (body.ticks !== undefined) {
@@ -115,13 +178,13 @@ export async function POST(req: Request) {
     }
   }
 
-  const [plan, ticks] = await Promise.all([
+  const [saved, ticks] = await Promise.all([
     fetchCustomPlan(userId),
     fetchCustomPlanTicks(userId),
   ])
 
   return NextResponse.json({
-    plan: plan ?? { mode: 'days', stanzasPerDay: null },
+    plan: saved ?? DEFAULT_PLAN,
     ticks: Array.from(ticks),
   })
 }

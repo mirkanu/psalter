@@ -289,15 +289,31 @@ export function cutByReading(material: PlanMaterial, readings: PlanReading[]): P
  * stanza would make the day longer than `x`. A day therefore holds at most
  * `x` stanzas, and may hold stanzas of more than one psalm where the cut
  * falls across a reading's boundary.
+ *
+ * When `singlePsalmPerDay` is set, a day also ends when the next stanza
+ * belongs to a different psalm, so no day holds stanzas of two psalms. A day
+ * may then hold fewer stanzas than `x` — the psalm it is in ran out first.
+ *
+ * The rule compares *psalms*, not psalm versions: the sections of Psalm 119
+ * are parts of one psalm, and a day may hold more than one of them.
  */
-export function cutByStanzaCount(material: PlanMaterial, x: number): PlanDay[] {
+export function cutByStanzaCount(
+  material: PlanMaterial,
+  x: number,
+  singlePsalmPerDay = false,
+): PlanDay[] {
   if (!Number.isInteger(x) || x < 1) {
     throw new Error(`a plan of at most ${x} stanzas per day is not a plan`)
   }
   const days: PlanDay[] = []
   let current: PlanStanza[] = []
   for (const stanza of material.units) {
-    if (current.length >= x) {
+    const full = current.length >= x
+    const newPsalm =
+      singlePsalmPerDay &&
+      current.length > 0 &&
+      current[current.length - 1].psalmId !== stanza.psalmId
+    if (full || newPsalm) {
       days.push(dayFromStanzas(days.length + 1, current, null))
       current = []
     }

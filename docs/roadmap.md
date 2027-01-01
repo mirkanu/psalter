@@ -479,6 +479,23 @@ and the proposal is in
   - Measured against the live data: 365 readings, 2,044 stanzas of material,
     365 days in the year plan, and 511 days at *x* = 4. The two cuts hold the
     same stanzas in the same order — checked, not assumed.
+- **#326** — the operator's hands-on test of #322 found that the plan page does
+  not yet read as a plan a reader *uses*.
+  - Change: `openspec/changes/custom-plan-redesign/`.
+  - The page now opens in **Build mode** — the reader is offered the choice
+    before there is a list of days to look at — and the options hide behind
+    "Edit plan" once the plan is confirmed. A "built" flag on `custom_plans`
+    records the confirmation.
+  - The list is short: ten days ahead at a time, the last three sung days at
+    the top, and the days before those behind "Show previous".
+  - Ticking a day marks it done and, half a second later, opens the psalm. The
+    day no longer carries a hyperlink.
+  - A new option, "limit to a single psalm a day", on by default. It applies
+    to the custom split only: the 365-day plan's days are the daily plan's own
+    readings, and splitting its two-psalm days would make it longer than 365.
+  - `/daily` is now two tabs — the standard calendar and the custom version —
+    and the reader's browser remembers which one they last used. The home
+    page's Daily card offers the custom version beside the psalm for today.
 
 ### Workstream 9 — Larger work, later
 
