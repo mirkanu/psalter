@@ -115,6 +115,12 @@ vi.mock('@/db', async () => {
       where: async (condition?: unknown) => {
         const values = paramsOf(condition)
         if (table === schema.customPlanTicks) {
+          if (values.length === 1) {
+            // The reset: every tick of one reader, and nobody else's.
+            const [userId] = values as [string]
+            state.ticks = state.ticks.filter((t) => t.userId !== userId)
+            return
+          }
           const [userId, versionId, stanzaIndex] = values as [string, number, number]
           state.ticks = state.ticks.filter(
             (t) =>
@@ -183,7 +189,59 @@ describe('/api/custom-plan', () => {
     const res = await GET()
     const body = await res.json()
     expect(body.ticks).toEqual(['42:3'])
-    expect(body.plan).toEqual({ mode: 'stanzas', stanzasPerDay: 2 })
+    expect(body.plan.mode).toBe('stanzas')
+    expect(body.plan.stanzasPerDay).toBe(2)
+  })
+
+  it('a plan that is not built yet is not built', async () => {
+    sessionState.session = { user: { id: 'reader-1', role: 'precentor' } }
+    const res = await GET()
+    const body = await res.json()
+    expect(body.plan.built).toBe(false)
+    expect(body.plan.singlePsalmPerDay).toBe(true)
+  })
+
+  it('records that the reader has confirmed the plan', async () => {
+    sessionState.session = { user: { id: 'reader-1', role: 'precentor' } }
+    await POST(req({ mode: 'stanzas', stanzasPerDay: 4, built: true }))
+    const res = await GET()
+    const body = await res.json()
+    expect(body.plan.built).toBe(true)
+  })
+
+  it('keeps the limit to a single psalm a day', async () => {
+    sessionState.session = { user: { id: 'reader-1', role: 'precentor' } }
+    await POST(req({ mode: 'stanzas', stanzasPerDay: 4, singlePsalmPerDay: false }))
+    const res = await GET()
+    const body = await res.json()
+    expect(body.plan.singlePsalmPerDay).toBe(false)
+  })
+
+  it('resets the progress, and keeps the plan', async () => {
+    sessionState.session = { user: { id: 'reader-1', role: 'precentor' } }
+    await POST(req({ mode: 'stanzas', stanzasPerDay: 4, built: true }))
+    await POST(req({ ticks: [{ versionId: 42, stanzaIndex: 3, ticked: true }] }))
+    await POST(req({ reset: true }))
+    const res = await GET()
+    const body = await res.json()
+    expect(body.ticks).toEqual([])
+    expect(body.plan.mode).toBe('stanzas')
+    expect(body.plan.built).toBe(true)
+  })
+
+  it('keeps one reader\'s reset from touching another reader\'s ticks', async () => {
+    sessionState.session = { user: { id: 'reader-1', role: 'precentor' } }
+    await POST(req({ ticks: [{ versionId: 42, stanzaIndex: 3, ticked: true }] }))
+    sessionState.session = { user: { id: 'reader-2', role: 'precentor' } }
+    await POST(req({ ticks: [{ versionId: 42, stanzaIndex: 4, ticked: true }] }))
+    sessionState.session = { user: { id: 'reader-1', role: 'precentor' } }
+    await POST(req({ reset: true }))
+    const res = await GET()
+    const body = await res.json()
+    expect(body.ticks).toEqual([])
+    sessionState.session = { user: { id: 'reader-2', role: 'precentor' } }
+    const other = await GET()
+    expect((await other.json()).ticks).toEqual(['42:4'])
   })
 
   it('keeps one reader from seeing another reader’s ticks', async () => {

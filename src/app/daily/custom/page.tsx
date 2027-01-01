@@ -62,14 +62,15 @@ export default async function CustomPlanPage() {
   const built = plan?.built ?? false
   // The limit to one psalm a day applies to the custom split. The 365-day
   // plan's days are the daily plan's own readings, and splitting the
-  // two-psalm days would make it longer than 365.
-  const singlePsalmPerDay = (plan?.singlePsalmPerDay ?? true) && mode === 'stanzas'
+  // two-psalm days would make it longer than 365 — so the rule is not
+  // applied to that cut, but the reader's choice is still theirs, and it is
+  // offered to them when they build a custom split.
+  const singlePsalmPerDay = plan?.singlePsalmPerDay ?? true
 
   const days =
     mode === 'stanzas'
       ? cutByStanzaCount(material, stanzasPerDay, singlePsalmPerDay)
       : cutByReading(material, readings)
-
   // How many days each cut would take, so the reader can see what their
   // choice would give them before they make it. The stepper counts from one
   // to twenty, and the count is different with and without the limit to one
