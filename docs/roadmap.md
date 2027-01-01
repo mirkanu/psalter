@@ -463,7 +463,24 @@ table, which holds the same divisions. That is the next step of the loop,
 and the proposal is in
 [`docs/proposals/public-psalter-syllables-repository.md`](docs/proposals/public-psalter-syllables-repository.md).
 
-### Workstream 8 — Larger work, later
+### Workstream 8 — The reader's own plan
+
+- **#322** — a precentor wants the Psalter in a plan they can actually sing: the
+  standard 365-day plan, or the same material cut into days of at most *x*
+  stanzas, with their progress kept against their account.
+  - Change: `openspec/changes/custom-daily-plan/`.
+  - The plan is **derived**, never stored: the material is the daily plan's own
+    365 readings, and the cut is recomputed from them, so a change to a psalm's
+    text moves the plan with it.
+  - A tick is recorded against a **stanza** — a psalm version and a stanza
+    index — and not against a day's position in the plan. That is what makes the
+    progress survive a change of *x*: the stanzas stay the same when the plan is
+    regrouped around them.
+  - Measured against the live data: 365 readings, 2,044 stanzas of material,
+    365 days in the year plan, and 511 days at *x* = 4. The two cuts hold the
+    same stanzas in the same order — checked, not assumed.
+
+### Workstream 9 — Larger work, later
 
 - **#22** — expand admin inline-edit to cover all tune and psalm metadata.
 - **#20** — full audit of syllable-to-note alignment across approved tunes,

@@ -625,6 +625,68 @@ export const tuneFitFeedback = pgTable('tune_fit_feedback', {
   createdAt: timestamp('created_at').defaultNow().notNull(),
 })
 
+// ─── The reader's own plan ───────────────────────────────────────────────────
+
+/**
+ * custom_plans — the reading plan a precentor has built for themselves.
+ *
+ * One row per reader. `mode` is `days` (the standard 365-day plan) or
+ * `stanzas` (the same material re-cut so that no day asks for more than
+ * `stanzas_per_day` stanzas). A `days` plan has no stanza count.
+ *
+ * The plan itself is not stored: it is derived from the daily plan's readings
+ * (`src/lib/custom-plan.ts`), so it stays right when a psalm's text changes.
+ * What is stored is the reader's choice and their progress.
+ *
+ * The table is created on demand (`src/lib/custom-plan-schema.ts`), because
+ * the deploy path does not push the schema.
+ */
+export const customPlans = pgTable('custom_plans', {
+  userId: text('user_id').primaryKey().references(() => users.id, { onDelete: 'cascade' }),
+  /** 'days' or 'stanzas'. */
+  mode: text('mode').notNull().default('days'),
+  /** How many stanzas a day may hold, in the 'stanzas' mode. */
+  stanzasPerDay: integer('stanzas_per_day'),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+})
+
+/**
+ * custom_plan_ticks — the stanzas a reader has sung.
+ *
+ * A tick is recorded against a **stanza**, not against a day: the stanza of
+ * a psalm version, counted from 1. That is what makes the progress survive a
+ * change of the stanza count — the stanzas stay the same when the plan is
+ * regrouped around them, so the ticks stay on them.
+ *
+ * A day of the plan is done when every stanza it holds is ticked, and partly
+ * done when some of them are.
+ *
+ * The table is created on demand (`src/lib/custom-plan-schema.ts`), because
+ * the deploy path does not push the schema.
+ */
+export const customPlanTicks = pgTable(
+  'custom_plan_ticks',
+  {
+    id: serial('id').primaryKey(),
+    userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    /** The psalm version the stanza belongs to. */
+    psalmVersionId: integer('psalm_version_id')
+      .notNull()
+      .references(() => psalmVersions.id, { onDelete: 'cascade' }),
+    /** The stanza's 1-based index within that version. */
+    stanzaIndex: integer('stanza_index').notNull(),
+    tickedAt: timestamp('ticked_at').defaultNow().notNull(),
+  },
+  (table) => ({
+    stanzaKey: uniqueIndex('custom_plan_ticks_stanza_key').on(
+      table.userId,
+      table.psalmVersionId,
+      table.stanzaIndex,
+    ),
+  }),
+)
+
 // ─── Changelog ───────────────────────────────────────────────────────────────
 
 /**

@@ -12,6 +12,15 @@ items it covers, and its tasks carry those identifiers.
 implemented, previewed, verified and archived on 2026-12-22. The next batch is
 yet to be planned.
 
+## Workstream 8 — The reader's own plan
+
+| Change | Covers | Depends on |
+|---|---|---|
+| [`custom-daily-plan`](custom-daily-plan/) | #322 — a precentor's own plan of the Psalter: the standard 365 days, or the same material cut into days of at most *x* stanzas, with the progress kept against the reader's account — **in flight** | nothing |
+
+**The map.** It stands alone: it reads the daily plan's readings and adds a
+page of its own, and it touches no other change's surface.
+
 | Change | Covers | Depends on |
 |---|---|---|
 | [`daily-plan-verse-selection`](archive/2026-12-22-daily-plan-verse-selection/) | #303 — the daily reading plan should open the psalm on that day's verses — **delivered and archived** (2026-12-22) | nothing |

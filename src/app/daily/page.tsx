@@ -5,6 +5,7 @@ import type { Metadata } from "next"
 import { fetchAllDailyReadings } from "@/db/queries/daily"
 import { getDayOfYear } from "@/lib/daily"
 import { DailyCalendarClient } from "@/components/DailyCalendarClient"
+import Link from "@/components/Link"
 
 export const metadata: Metadata = {
   title: "Daily Reading Plan | CPRC Psalter",
@@ -21,6 +22,11 @@ export default async function DailyPage() {
       <p className="text-sm text-muted-foreground mt-1 mb-4">The Psalter divided into 365 days. Sing through the whole Psalter in one year!</p>
       <p className="text-sm text-muted-foreground my-4">Click any day in the calendar to sing that psalm.</p>
       <DailyCalendarClient readings={readings} todayDay={todayDay} />
+      <p className="text-sm text-muted-foreground mt-6">
+        <Link href="/daily/custom" className="text-primary hover:underline underline-offset-4">
+          Build Custom Version (requires login)
+        </Link>
+      </p>
     </div>
   )
 }
