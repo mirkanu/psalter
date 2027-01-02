@@ -30,8 +30,16 @@ import { checkRateLimit, getClientIp } from '@/lib/rate-limit'
 
 export const dynamic = 'force-dynamic'
 
-/** Five sign-ups an hour from one address. */
-const SIGNUP_LIMIT = 5
+/**
+ * Twenty sign-ups an hour from one address.
+ *
+ * The key is the client's IP, so a household or a church's wifi shares one
+ * budget — five an hour would have turned a family signing up together
+ * into a wall. Twenty is still far below what a script does, and the
+ * operator's inbox is protected by the global cap below rather than by
+ * this one.
+ */
+const SIGNUP_LIMIT = 20
 const SIGNUP_WINDOW_MS = 60 * 60 * 1000
 
 /** The shortest password Better Auth will hash. */
