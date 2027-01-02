@@ -524,6 +524,13 @@ and the proposal is in
     45b are different texts with different tunes — and to the tune's id.
   - The unit of a favourite is the versification; the whole library is at
     `/my-psalter`.
+  - **#337** — the follow-ups after the operator's hands-on test: "My Psalter"
+    before "Log Out" in the navigation; the question about how psalms open
+    sticks once it has been asked (closing it counts as being asked) and is
+    asked when a psalm with a pairing is opened rather than at the moment the
+    pairing is made; and the ⚙ menu shows the reader's own things to a
+    visitor who is not signed in, with a prompt that says an account is what
+    it takes.
 
 ### Workstream 9 — Larger work, later
 

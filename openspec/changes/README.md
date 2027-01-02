@@ -15,7 +15,7 @@ library (#325) — the account first, then the library that needs it.
 
 | Change | Covers | Depends on |
 |---|---|---|
-| [`2027-01-01-reader-personal-library`](2027-01-01-reader-personal-library/) | #325 — the reader's own library: a heart in the ⚙ menu, notes on psalms and tunes, a tune kept for a psalm versification, and the choice about how their psalms open — **in flight** | [`2027-01-01-reader-accounts`](2027-01-01-reader-accounts/) |
+| [`2027-01-01-reader-personal-library`](2027-01-01-reader-personal-library/) | #325 — the reader's own library: a heart in the ⚙ menu, notes on psalms and tunes, a tune kept for a psalm versification, and the choice about how their psalms open — and #337, the follow-ups after the operator's hands-on test: the navigation order, the question that sticks once asked, and the ⚙ menu shown to a visitor who is not signed in — **in flight** | [`2027-01-01-reader-accounts`](2027-01-01-reader-accounts/) |
 | [`2027-01-01-reader-accounts`](2027-01-01-reader-accounts/) | #325 — public user accounts: a visitor makes their own account with a first name and a last name, and the operator is emailed about every account — **in flight** | nothing |
 
 **The map.** The library needs the account: it is stored against the

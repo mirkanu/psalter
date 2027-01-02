@@ -307,23 +307,33 @@ export function SingingView({
   // reader can tell at a glance which psalm the note is about.
   const psalmLabelForReader = currentSlug || subtitleProp || null
 
-  // Issue #325 — the first time a reader opens a psalm they have their own
-  // tune for, they are asked whether their psalms should open with their
+  // Issue #325 / #337 — the first time a reader opens a psalm they have their
+  // own tune for, they are asked whether their psalms should open with their
   // own tune or with the recommended one. The dialog says it can be changed
   // in the Gear menu.
+  //
+  // The pairing is the one the reader had when the psalm was *opened* — not
+  // the one they have just kept from the ⚙ menu. The question is about how
+  // psalms open, so it is asked about opening one, not about the act of
+  // keeping a tune.
   const [openWithModalOpen, setOpenWithModalOpen] = useState(false)
-  const openWithModalShownRef = useRef(false)
+  // The question is asked once, and the reader's own flag says whether it
+  // has been. This says which psalm it was shown for, so that moving to
+  // another psalm with a pairing does not show it a second time in the same
+  // sitting.
+  const openWithModalShownForRef = useRef<number | null>(null)
   useEffect(() => {
-    if (openWithModalShownRef.current) return
+    const onLoad = readerLibrary.ownTuneOnLoad
+    if (!onLoad) return
+    if (openWithModalShownForRef.current === onLoad.psalmVersionId) return
     if (!readerLibrary.signedIn) return
     if (!readerLibrary.state) return
-    if (readerLibrary.state.ownTuneId == null) return
     if (readerLibrary.state.settings.seenOpenModal) return
-    openWithModalShownRef.current = true
+    openWithModalShownForRef.current = onLoad.psalmVersionId
     setOpenWithModalOpen(true)
   }, [
     readerLibrary.signedIn,
-    readerLibrary.state?.ownTuneId,
+    readerLibrary.ownTuneOnLoad,
     readerLibrary.state?.settings.seenOpenModal,
   ])
 
@@ -2039,6 +2049,15 @@ export function SingingView({
       tuneName={readerLibrary.state?.ownTuneName ?? null}
       onAnswer={async (preferOwnTune) => {
         await readerLibrary.setSettings({ preferOwnTune, seenOpenModal: true })
+      }}
+      onDismiss={async () => {
+        // The question was asked and the reader closed it. That counts as
+        // asked: the question does not come back at the next psalm.
+        //
+        // A failure here is not worth an error the reader has to read —
+        // the question is closed either way, and the flag is written
+        // again the next time it is shown.
+        await readerLibrary.setSettings({ seenOpenModal: true }).catch(() => {})
       }}
     />
     </ReaderLibraryScope>

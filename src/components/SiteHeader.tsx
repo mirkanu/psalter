@@ -1,5 +1,5 @@
 'use client'
-import { Fragment, useState, useEffect } from 'react'
+import { useState, useEffect } from 'react'
 import Link from '@/components/Link'
 import { usePathname, useRouter } from "next/navigation"
 import { Menu, Search, Moon, Sun, MonitorSmartphone } from 'lucide-react'
@@ -179,23 +179,23 @@ export function SiteHeader() {
             {/* Desktop nav — hidden on mobile */}
             <nav className="hidden md:flex items-center gap-1" aria-label="Primary">
               {navLinks.map((link) => (
-                <Fragment key={link.href}>
-                  <Link href={link.href} className={linkClass(link.href)}>
-                    {link.label}
-                  </Link>
-                  {link.href === '/precent' && showLogout && (
-                    <button type="button" onClick={handleLogout} className={logoutButtonClass}>
-                      Log Out
-                    </button>
-                  )}
-                </Fragment>
+                <Link key={link.href} href={link.href} className={linkClass(link.href)}>
+                  {link.label}
+                </Link>
               ))}
-              {/* Issue #325 — the reader's own library. Shown only to a
-                  signed-in reader, because it is their own content. */}
+              {/* Issue #325 / #337 — the reader's own library, and then the
+                  way out. "My Psalter" comes before "Log Out": a reader
+                  looking for their own library is still in the site, and
+                  the sign-out button is the last thing on the way out. */}
               {showLogout && (
                 <Link href="/my-psalter" className={linkClass('/my-psalter')}>
                   My Psalter
                 </Link>
+              )}
+              {showLogout && (
+                <button type="button" onClick={handleLogout} className={logoutButtonClass}>
+                  Log Out
+                </button>
               )}
               <button
                 type="button"
@@ -235,27 +235,27 @@ export function SiteHeader() {
                       aria-label="Mobile primary"
                     >
                     {navLinks.map((link) => (
-                      <Fragment key={link.href}>
-                        <SheetClose
-                          render={<Link href={link.href} className={linkClass(link.href)} />}
-                        >
-                          {link.label}
-                        </SheetClose>
-                        {link.href === '/precent' && showLogout && (
-                          <SheetClose
-                            render={<button type="button" onClick={handleLogout} className={cn(logoutButtonClass, 'text-left')} />}
-                          >
-                            Log Out
-                          </SheetClose>
-                        )}
-                      </Fragment>
+                      <SheetClose
+                        key={link.href}
+                        render={<Link href={link.href} className={linkClass(link.href)} />}
+                      >
+                        {link.label}
+                      </SheetClose>
                     ))}
-                    {/* Issue #325 — the reader's own library. */}
+                    {/* Issue #325 / #337 — the reader's own library comes
+                        before "Log Out", as it does in the desktop nav. */}
                     {showLogout && (
                       <SheetClose
                         render={<Link href="/my-psalter" className={linkClass('/my-psalter')} />}
                       >
                         My Psalter
+                      </SheetClose>
+                    )}
+                    {showLogout && (
+                      <SheetClose
+                        render={<button type="button" onClick={handleLogout} className={cn(logoutButtonClass, 'text-left')} />}
+                      >
+                        Log Out
                       </SheetClose>
                     )}
                   </nav>

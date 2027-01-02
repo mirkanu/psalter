@@ -89,3 +89,33 @@ Every task carries the issue number it serves: **#325**.
   `openspec/changes/README.md`
 - [x] 8.2 Run the full test suite and the type check; the failures are the
   pre-existing ones on `master` (checked against the main checkout)
+
+## 9. The follow-ups (#337)
+
+Every task carries the issue number it serves: **#337**.
+
+- [x] 9.1 Move "My Psalter" before "Log Out" in the desktop navigation and
+  in the mobile menu (`src/components/SiteHeader.tsx`)
+- [x] 9.2 Make the open-with question stick: closing it with the X, or with
+  Escape, records that it has been asked, so it does not come back at the
+  next psalm (`src/components/reader/ReaderOpenWithTuneDialog.tsx`)
+- [x] 9.3 Name the tune in the question, and carry the name into the
+  client state when the pairing is kept from the ⚙ menu
+- [x] 9.4 Ask the question when a psalm with an existing pairing is
+  *opened*, not at the moment the pairing is made — the hook keeps the
+  pairing the server reported separately from the one the reader changes
+  during the visit (`src/components/reader/useReaderLibrary.ts`)
+- [x] 9.5 Give the ⚙ menu a signed-out state that advertises the reader's
+  own things and says that an account is what it takes
+  (`src/components/reader/ReaderGearSection.tsx`)
+- [x] 9.6 Give the tune page's card the same signed-out state
+  (`src/components/reader/ReaderTuneCard.tsx`)
+- [x] 9.7 Add the sign-in prompt, mounted at the root of the site because
+  the ⚙ menu that opens it sits inside a popover of its own
+  (`src/components/reader/ReaderSignInPrompt.tsx`,
+  `src/components/reader/ReaderSignInPromptHost.tsx`,
+  `src/lib/reader-signin-store.ts`)
+- [x] 9.8 Read the session from Better Auth's own store, so the reader's
+  rows cost no session request of their own
+- [x] 9.9 Update this change's spec delta with the new requirements, and
+  the test file `tests/reader/reader-followups.test.tsx`
