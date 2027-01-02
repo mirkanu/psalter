@@ -531,6 +531,16 @@ and the proposal is in
     pairing is made; and the ⚙ menu shows the reader's own things to a
     visitor who is not signed in, with a prompt that says an account is what
     it takes.
+  - **#339** — the operator's own hands-on test, again: the ⚙ menu's tune rows
+    speak in the reader's words — "Change tune" opens the site's tune picker,
+    "Your tune: Crimond" names the tune, "Make active" puts the reader's own
+    tune in play, and the row that clears the pairing reads "Unset" — and the
+    psalm listing shows the reader's own marks, a heart, a note and a tune,
+    with three options in Advanced Filters that turn them off.
+    Change: `openspec/changes/2027-01-02-reader-marks-and-tune-picker/`. The
+    listing is statically rendered and edge-cached, so the marks are fetched
+    in the browser and only for a reader who is signed in; the cached HTML
+    does not change.
 
 ### Workstream 9 — Larger work, later
 

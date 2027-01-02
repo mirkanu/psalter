@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import PsalmsLoading from '@/app/psalms/loading'
 import type { PsalmRow } from './PsalmListingGrid'
 import { useStanzaSelectorLauncher } from './singing/useStanzaSelectorLauncher'
+import { useReaderMarks } from '@/components/reader/useReaderMarks'
 
 const LazyGrid = dynamic(
   () => import('./PsalmListingGrid').then((m) => m.PsalmListingGrid),
@@ -24,9 +25,20 @@ interface Props {
    * the visitor did not make.
    */
   withStanzaSelector?: boolean
+  /**
+   * Whether the listing shows the reader's own marks — issue #339.
+   *
+   * The psalm listing does; a picker inside another surface does not, and
+   * its own load is left alone.
+   */
+  showReaderMarks?: boolean
 }
 
-export function PsalmListingGridClient({ withStanzaSelector, ...props }: Props) {
+export function PsalmListingGridClient({
+  withStanzaSelector,
+  showReaderMarks = false,
+  ...props
+}: Props) {
   const router = useRouter()
 
   const launcher = useStanzaSelectorLauncher({
@@ -36,11 +48,17 @@ export function PsalmListingGridClient({ withStanzaSelector, ...props }: Props) 
     },
   })
 
+  // Issue #339: the reader's own marks on the psalms. The listing is
+  // statically rendered and edge-cached, so the marks are fetched in the
+  // browser — and only for a reader who is signed in.
+  const reader = useReaderMarks({ enabled: showReaderMarks })
+
   return (
     <>
       <Suspense fallback={<PsalmsLoading />}>
         <LazyGrid
           {...props}
+          readerMarks={showReaderMarks ? reader.marks : null}
           onSelectWithStanzas={withStanzaSelector ? launcher.openFor : undefined}
         />
       </Suspense>

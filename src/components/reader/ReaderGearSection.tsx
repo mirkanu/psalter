@@ -23,16 +23,32 @@ import { openReaderSignInPrompt } from '@/lib/reader-signin-store'
  * features are worth advertising: without them, a visitor never learns the
  * site has them. Clicking a row says that signing in is what it takes, and
  * offers sign in and create account.
+ *
+ * The tune rows changed with issue #339, the operator's own hands-on test:
+ * the menu names the tune the reader keeps, "Change tune" opens the site's
+ * tune picker, and "Make active" puts the reader's own tune in play.
  */
 export interface ReaderGearSectionProps {
   /** The name of the psalm, for the note's heading. */
   psalmLabel?: string | null
   /** The tune currently in play, which can be kept for this psalm. */
   activeTuneId?: number | null
-  /** The name of the tune currently in play. */
-  activeTuneName?: string | null
   /** Whether the psalm page already shows a tune, so a pairing is possible. */
   canPairTune?: boolean
+  /**
+   * Opens the site's tune picker for this psalm — issue #339.
+   *
+   * The picker is the sing view's own, so the reader sees the same tunes
+   * they see everywhere else for this psalm.
+   */
+  onRequestTunePicker?: () => void
+  /**
+   * Makes that tune the one in play for this psalm — issue #339.
+   *
+   * This is what "Make active" does: the reader's own tune becomes the
+   * tune the psalm is playing, and the pairing is kept.
+   */
+  onMakeTuneActive?: (tuneId: number) => void | Promise<void>
   /**
    * Called when the menu should get out of the way — issue #337.
    *
@@ -45,8 +61,9 @@ export interface ReaderGearSectionProps {
 export function ReaderGearSection({
   psalmLabel = null,
   activeTuneId = null,
-  activeTuneName = null,
   canPairTune = false,
+  onRequestTunePicker,
+  onMakeTuneActive,
   onCloseMenu,
 }: ReaderGearSectionProps) {
   const context = useReaderLibraryContext()
@@ -65,6 +82,7 @@ export function ReaderGearSection({
   const state = library.state
   const favourite = state?.psalmFavourite ?? false
   const ownTuneId = state?.ownTuneId ?? null
+  const ownTuneName = state?.ownTuneName ?? null
   const preferOwnTune = state?.settings.preferOwnTune ?? false
 
   // A visitor who is not signed in is told what the feature is and that an
@@ -87,15 +105,37 @@ export function ReaderGearSection({
     }
   }
 
-  async function keepTune() {
+  /**
+   * Opens the tune picker, so the reader can choose the tune they keep
+   * for this psalm — issue #339.
+   *
+   * The picker is the sing view's own: the reader sees the same tunes they
+   * see everywhere else for this psalm, and the tune they choose is kept
+   * for this versification and put in play.
+   */
+  function changeTune() {
     if (!signedIn) {
       askToSignIn()
       return
     }
-    if (activeTuneId == null) return
+    onRequestTunePicker?.()
+  }
+
+  /**
+   * Makes the reader's own tune the tune in play — issue #339.
+   *
+   * The pairing is kept: this is the tune the reader keeps for this
+   * psalm, and now it is also the one being played.
+   */
+  async function makeTuneActive() {
+    if (!signedIn) {
+      askToSignIn()
+      return
+    }
+    if (ownTuneId == null) return
     try {
-      await library.setOwnTune(activeTuneId, activeTuneName)
-      toast(`“${activeTuneName ?? 'This tune'}” is now your tune for this psalm`)
+      await onMakeTuneActive?.(ownTuneId)
+      toast(`“${ownTuneName ?? 'Your tune'}” is now the tune in play`)
     } catch {
       toast('That could not be saved. Please try again.')
     }
@@ -194,32 +234,43 @@ export function ReaderGearSection({
               <span className="truncate">
                 {signedIn
                   ? ownTuneId != null
-                    ? 'Your tune is set'
+                    ? `Your tune: ${ownTuneName ?? 'a tune of your own'}`
                     : 'No tune of your own yet'
                   : 'Keep a tune of your own'}
               </span>
             </div>
             {signedIn && ownTuneId != null ? (
-              <button
-                type="button"
-                data-reader-own-tune="remove"
-                onClick={removeTune}
-                className="flex items-center gap-3 w-full h-8 pl-7 rounded-md text-xs text-muted-foreground hover:bg-muted active:scale-[0.95] transition-[transform,background] duration-75"
-              >
-                <Trash2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>Remove your tune</span>
-              </button>
+              <>
+                {/* Issue #339: the reader's own tune is not the one in play,
+                    so it is offered as the tune to make active. */}
+                {ownTuneId !== activeTuneId && (
+                  <button
+                    type="button"
+                    data-reader-own-tune="activate"
+                    onClick={makeTuneActive}
+                    className="flex items-center gap-3 w-full h-8 pl-7 rounded-md text-xs text-left text-muted-foreground hover:bg-muted active:scale-[0.95] transition-[transform,background] duration-75"
+                  >
+                    <span>Make active</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  data-reader-own-tune="unset"
+                  onClick={removeTune}
+                  className="flex items-center gap-3 w-full h-8 pl-7 rounded-md text-xs text-muted-foreground hover:bg-muted active:scale-[0.95] transition-[transform,background] duration-75"
+                >
+                  <Trash2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>Unset</span>
+                </button>
+              </>
             ) : (
               <button
                 type="button"
-                data-reader-own-tune="keep"
-                disabled={activeTuneId == null}
-                onClick={keepTune}
-                className="flex items-center gap-3 w-full h-8 pl-7 rounded-md text-xs text-left text-muted-foreground hover:bg-muted active:scale-[0.95] transition-[transform,background] duration-75 disabled:opacity-40"
+                data-reader-own-tune="change"
+                onClick={changeTune}
+                className="flex items-center gap-3 w-full h-8 pl-7 rounded-md text-xs text-left text-muted-foreground hover:bg-muted active:scale-[0.95] transition-[transform,background] duration-75"
               >
-                <span>
-                  Keep “{activeTuneName ?? 'this tune'}” as your tune for this psalm
-                </span>
+                <span>Change tune</span>
               </button>
             )}
           </div>

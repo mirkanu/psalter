@@ -948,7 +948,7 @@ export function SingingView({
   // opened so the post-selection effect below can route correctly: picking a
   // tune from the "Music Notes" path loads INLINE Staff; picking one from the
   // "Play" path stays in Lyrics Only and opens the Play panel.
-  const [pendingTuneIntent, setPendingTuneIntent] = useState<'music-notes' | 'play' | null>(null)
+  const [pendingTuneIntent, setPendingTuneIntent] = useState<'music-notes' | 'play' | 'keep-tune' | null>(null)
 
   // 04.9.4-02 lifted state: audio + gear drawer + stanza indicator
   const [isPlaying, setIsPlaying] = useState(false)
@@ -1129,6 +1129,26 @@ export function SingingView({
     setTuneSwitcherOpen(true)
   }, [])
 
+  // Issue #339: the ⚙ menu's "Change tune" opens this same picker, and the
+  // tune the reader chooses there is kept for the psalm as well as put in
+  // play. The intent says so, and the selection below reads it.
+  const handleRequestTunePicker = useCallback(() => {
+    setPendingTuneIntent('keep-tune')
+    setGearOpen(false)
+    setTuneSwitcherOpen(true)
+  }, [])
+
+  // Issue #339: "Make active" — the reader's own tune becomes the tune in
+  // play, by the same change the picker makes.
+  const handleMakeTuneActive = useCallback(
+    (tuneId: number) => {
+      const params = new URLSearchParams(searchParams?.toString() ?? '')
+      params.set('tune', String(tuneId))
+      router.replace(`${pathname}?${params.toString()}`, { scroll: false })
+    },
+    [router, pathname, searchParams],
+  )
+
   // #137: a psalm with NO DEFAULT TUNE has nothing to show but its lyrics,
   // and the visitor had no way to know that a tune was the missing piece.
   // The picker opens by itself, with the reason on screen (the dialog's
@@ -1156,10 +1176,13 @@ export function SingingView({
   // routing below.
   const handleTuneSwitcherOpenChange = useCallback((open: boolean) => {
     setTuneSwitcherOpen(open)
-    if (!open && !activeTune) {
+    // Issue #339: the "keep-tune" intent is dropped when the picker closes
+    // without a tune having been chosen — the psalm may well have a tune in
+    // play already, so "no active tune" is not the test for that.
+    if (!open && (!activeTune || pendingTuneIntent === 'keep-tune')) {
       setPendingTuneIntent(null)
     }
-  }, [activeTune])
+  }, [activeTune, pendingTuneIntent])
 
   // 2026-08-16 (Sing-view picker parity): the tune switcher is now
   // TunePickerDialog (the same /tunes-table modal /precent and the Study tab
@@ -1178,18 +1201,32 @@ export function SingingView({
     params.set('tune', String(tune.id))
     router.replace(`${pathname}?${params.toString()}`, { scroll: false })
 
+    // Issue #339: the picker opened from the ⚙ menu's "Change tune" row.
+    // The tune the reader chose there is the tune they keep for this
+    // psalm, as well as the one in play.
+    if (pendingTuneIntent === 'keep-tune' && readerLibrary.signedIn) {
+      void readerLibrary.setOwnTune(tune.id, tune.name).catch(() => {})
+      toast(`“${tune.name}” is now your tune for this psalm`)
+    }
+
     // Issue #325 — the first time a reader changes a psalm's tune, they are
     // told that the pairing can be kept. The hint is shown once; the
-    // `seen_tune_change_hint` flag records that it has been.
-    if (readerLibrary.signedIn && !readerLibrary.state?.settings.seenTuneChangeHint) {
+    // `seen_tune_change_hint` flag records that it has been. It is not
+    // shown when the change came from the ⚙ menu's "Change tune" row,
+    // because the pairing was made in the same breath (issue #339).
+    if (
+      readerLibrary.signedIn &&
+      pendingTuneIntent !== 'keep-tune' &&
+      !readerLibrary.state?.settings.seenTuneChangeHint
+    ) {
       void readerLibrary.setSettings({ seenTuneChangeHint: true }).catch(() => {})
       toast('You can keep this pairing', {
         description:
-          'Open the ⚙ menu on this psalm and choose "Keep this tune as your tune" to have it every time.',
+          'Open the ⚙ menu on this psalm and choose "Change tune" to have it every time.',
         duration: 6000,
       })
     }
-  }, [router, pathname, searchParams, readerLibrary])
+  }, [router, pathname, searchParams, readerLibrary, pendingTuneIntent])
   const handleTunePickerClose = useCallback(() => {
     if (tuneJustSelectedRef.current) {
       tuneJustSelectedRef.current = false
@@ -1880,7 +1917,9 @@ export function SingingView({
               onLyricsSyllablesChange={setLyricsSyllables}
               readerPsalmLabel={psalmLabelForReader}
               readerActiveTuneId={activeTune?.id ?? null}
-              readerActiveTuneName={activeTune?.name ?? null}
+              readerCanPairTune={switcherTunes.length > 0}
+              onRequestTunePicker={handleRequestTunePicker}
+              onMakeTuneActive={handleMakeTuneActive}
             />
           )
         }
@@ -1977,7 +2016,9 @@ export function SingingView({
                 onLyricsSyllablesChange={setLyricsSyllables}
                 readerPsalmLabel={psalmLabelForReader}
                 readerActiveTuneId={activeTune?.id ?? null}
-                readerActiveTuneName={activeTune?.name ?? null}
+                readerCanPairTune={switcherTunes.length > 0}
+                onRequestTunePicker={handleRequestTunePicker}
+                onMakeTuneActive={handleMakeTuneActive}
               />
             }
           />
