@@ -30,15 +30,21 @@ export const auth = betterAuth({
   }),
   emailAndPassword: {
     enabled: true,
-    disableSignUp: true,          // AUTH-02: no self-registration
+    // Issue #325: Better Auth's own sign-up route stays closed. That route
+    // takes ONE `name` for the whole account, and the public sign-up asks for
+    // a first name and a last name separately — so the site's own endpoint
+    // (`/api/reader/signup`) creates the account and reads the two names
+    // apart. Closing this route keeps that endpoint the only way a visitor
+    // can make an account.
+    disableSignUp: true,
     sendResetPassword: async ({ user, url }) => {
       const result = await sendEmail({
         to: user.email,
-        subject: 'Reset your CPRC Psalter precentor password',
+        subject: 'Reset your CPRC Psalter password',
         text: [
-          `Hi ${user.name ?? 'precentor'},`,
+          `Hi ${user.name ?? 'reader'},`,
           '',
-          `Someone (hopefully you) requested a password reset for the CPRC Psalter precentor account on ${user.email}.`,
+          `Someone (hopefully you) requested a password reset for the CPRC Psalter account on ${user.email}.`,
           '',
           'Click the link below to choose a new password. It expires in 1 hour.',
           '',
@@ -47,8 +53,8 @@ export const auth = betterAuth({
           'If you did not request this, you can safely ignore this email.',
         ].join('\n'),
         html: `
-          <p>Hi ${user.name ?? 'precentor'},</p>
-          <p>Someone (hopefully you) requested a password reset for the CPRC Psalter precentor account on <strong>${user.email}</strong>.</p>
+          <p>Hi ${user.name ?? 'reader'},</p>
+          <p>Someone (hopefully you) requested a password reset for the CPRC Psalter account on <strong>${user.email}</strong>.</p>
           <p>Click the link below to choose a new password. It expires in 1 hour.</p>
           <p><a href="${url}">${url}</a></p>
           <p>If you did not request this, you can safely ignore this email.</p>

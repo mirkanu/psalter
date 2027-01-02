@@ -8,9 +8,20 @@ readable without inferring it.
 Each workstream in the roadmap gets its own change here. A change names the tracker
 items it covers, and its tasks carry those identifiers.
 
-**No change is in flight.** The last one — `daily-plan-verse-selection` — was
-implemented, previewed, verified and archived on 2026-12-22. The next batch is
-yet to be planned.
+**Two changes are in flight.** The next batch is the reader's own account and
+library (#325) — the account first, then the library that needs it.
+
+## Workstream 8a — The reader's own account and library
+
+| Change | Covers | Depends on |
+|---|---|---|
+| [`2027-01-01-reader-personal-library`](2027-01-01-reader-personal-library/) | #325 — the reader's own library: a heart in the ⚙ menu, notes on psalms and tunes, a tune kept for a psalm versification, and the choice about how their psalms open — **in flight** | [`2027-01-01-reader-accounts`](2027-01-01-reader-accounts/) |
+| [`2027-01-01-reader-accounts`](2027-01-01-reader-accounts/) | #325 — public user accounts: a visitor makes their own account with a first name and a last name, and the operator is emailed about every account — **in flight** | nothing |
+
+**The map.** The library needs the account: it is stored against the
+reader's own id, and the reader's own id comes from the account. The
+account change therefore lands first. Its spec delta adds the `accounts`
+capability; the library change adds `reader-library`, which depends on it.
 
 ## Workstream 8 — The reader's own plan
 

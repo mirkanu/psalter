@@ -21,6 +21,7 @@ import {
 import { toast } from 'sonner'
 import type { ViewMode } from '@/components/notation/NotationRenderer'
 import { computeInlineLayoutDisabled } from '@/lib/inline-staff-gating'
+import { ReaderGearSection } from '@/components/reader/ReaderGearSection'
 
 interface Props {
   open: boolean
@@ -59,6 +60,12 @@ interface Props {
    *  visitor asks for it. */
   lyricsSyllables: boolean
   onLyricsSyllablesChange: (next: boolean) => void
+  /** Issue #325 — the name of the psalm, for the note's heading. */
+  readerPsalmLabel?: string | null
+  /** Issue #325 — the tune currently in play, which the reader can keep. */
+  readerActiveTuneId?: number | null
+  /** Issue #325 — the name of the tune currently in play. */
+  readerActiveTuneName?: string | null
 }
 
 export function GearPopover({
@@ -80,6 +87,9 @@ export function GearPopover({
   onShowOriginalChange,
   lyricsSyllables,
   onLyricsSyllablesChange,
+  readerPsalmLabel = null,
+  readerActiveTuneId = null,
+  readerActiveTuneName = null,
 }: Props) {
   const router = useRouter()
 
@@ -584,6 +594,17 @@ export function GearPopover({
             </div>
           </div>
         )}
+
+        {/* Issue #325 — the reader's own things: the heart, the note on the
+            psalm, the tune they keep for it, and the preference that
+            decides how their psalms open. The section draws nothing for an
+            anonymous visitor, so the menu looks exactly as it did before. */}
+        <ReaderGearSection
+          psalmLabel={readerPsalmLabel}
+          activeTuneId={readerActiveTuneId}
+          activeTuneName={readerActiveTuneName}
+          canPairTune={readerActiveTuneId != null}
+        />
 
         <Separator className="my-2" />
 

@@ -8,6 +8,7 @@ import { TieredTuneRowList, type TieredRowTune } from '@/components/tune-picker/
 import type { AlternateTune, PsalmVersionTuneTiers } from '@/db/queries/tunes'
 import { useSwipeToDismiss } from '@/hooks/useSwipeToDismiss'
 import { SwipeDismissGrabber } from '@/components/SwipeDismissGrabber'
+import { ReaderOwnTuneSection } from '@/components/reader/ReaderOwnTuneSection'
 
 /**
  * Shared tune-picker modal (TPAGE-01, Phase 16-01).
@@ -119,6 +120,18 @@ export function TunePickerDialog({
               {explanation}
             </p>
           )}
+          {/* Issue #325 — the reader's own tune for this psalm, marked as
+              such at the top of the selector. */}
+          <ReaderOwnTuneSection
+            isCurrent={false}
+            onSelect={(tuneId) => {
+              const tune = tunes.find((t) => t.id === tuneId)
+              if (tune) {
+                onSelect(tune as AlternateTune & TuneRow)
+                onClose()
+              }
+            }}
+          />
           <DialogHeader>
             {/* Issue #171: the grabber — the platform's "you can drag this
                 away" mark. Touch devices only. */}
@@ -210,6 +223,14 @@ function StudyTabMode({
             {explanation}
           </p>
         )}
+        {/* Issue #325 — the reader's own tune for this psalm, marked as such. */}
+        <ReaderOwnTuneSection
+          isCurrent={false}
+          onSelect={(tuneId) => {
+            const tune = tunes.find((t) => t.id === tuneId)
+            if (tune) handleSelect(tune as AlternateTune & TuneRow)
+          }}
+        />
         <DialogHeader>
           {/* Issue #171: the grabber — the platform's "you can drag this
               away" mark. Touch devices only. */}

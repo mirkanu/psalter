@@ -23,6 +23,7 @@ import {
 } from "@/lib/recording-providers"
 import { PsalmsByTuneSection } from "@/components/PsalmsByTuneSection"
 import { TunePageTabs } from "../_components/TunePageTabs"
+import { ReaderTuneCard } from "@/components/reader/ReaderTuneCard"
 import Breadcrumbs from "@/components/Breadcrumbs"
 
 interface PageProps {
@@ -284,6 +285,14 @@ export default async function TunePage({ params }: PageProps) {
           />
         </div>
       )}
+
+      {/* Issue #325 — the reader's own card on a tune's page: a heart that
+          marks the tune as their favourite, and their own note about it.
+          It draws nothing for an anonymous visitor. */}
+      <ReaderTuneCard
+        tuneId={tune.id}
+        tuneName={tune.name ?? `Tune ${tune.id}`}
+      />
 
       <TunePageTabs
         tuneName={tune.name ?? `Tune ${tune.id}`}

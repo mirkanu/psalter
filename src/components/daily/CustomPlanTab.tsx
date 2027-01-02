@@ -64,10 +64,20 @@ export function CustomPlanTab() {
           Divide the Psalter into days you can sing, and keep your place in it. You
           need an account to build your own version.
         </p>
-        <Link href={SIGN_IN} className={BUTTON_CLASS}>
-          <CalendarRange className="h-4 w-4" aria-hidden="true" />
-          Sign in to build your version
-        </Link>
+        <div className="flex flex-wrap items-center gap-3">
+          <Link href={SIGN_IN} className={BUTTON_CLASS}>
+            <CalendarRange className="h-4 w-4" aria-hidden="true" />
+            Sign in to build your version
+          </Link>
+          {/* Issue #325 — anyone may make their own account, so the page
+              offers that as well as signing in. */}
+          <Link
+            href="/signup?callbackUrl=/daily%3Ftab%3Dcustom"
+            className="text-sm text-muted-foreground underline underline-offset-2 hover:text-foreground"
+          >
+            Create an account
+          </Link>
+        </div>
       </div>
     )
   }

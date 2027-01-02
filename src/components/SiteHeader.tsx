@@ -190,6 +190,13 @@ export function SiteHeader() {
                   )}
                 </Fragment>
               ))}
+              {/* Issue #325 — the reader's own library. Shown only to a
+                  signed-in reader, because it is their own content. */}
+              {showLogout && (
+                <Link href="/my-psalter" className={linkClass('/my-psalter')}>
+                  My Psalter
+                </Link>
+              )}
               <button
                 type="button"
                 onClick={() => setSearchOpen(true)}
@@ -243,6 +250,14 @@ export function SiteHeader() {
                         )}
                       </Fragment>
                     ))}
+                    {/* Issue #325 — the reader's own library. */}
+                    {showLogout && (
+                      <SheetClose
+                        render={<Link href="/my-psalter" className={linkClass('/my-psalter')} />}
+                      >
+                        My Psalter
+                      </SheetClose>
+                    )}
                   </nav>
                   <div className="mt-auto pt-4 border-t border-border flex flex-col gap-1">
                     <SheetClose

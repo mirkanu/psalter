@@ -505,6 +505,26 @@ and the proposal is in
     home page's pill, the sign-in callback and any bookmark all end up in the
     one place the plan lives.
 
+### Workstream 8a — The reader's own account and library — **on the preview, not on production**
+
+- **#325** — public user accounts: a visitor makes their own account, and
+  keeps their own things with it.
+  - Changes: `openspec/changes/2027-01-01-reader-accounts/` (the account) and
+    `openspec/changes/2027-01-01-reader-personal-library/` (the library). The
+    library depends on the account, and the map is in
+    `openspec/changes/README.md`.
+  - The account: a first name and a last name are both asked for and both
+    kept apart, and the operator is emailed with the account's details the
+    moment it is made. The reader is signed in at once and may confirm their
+    address afterwards — the confirmation is a courtesy, not a gate.
+  - The library: a heart in the ⚙ menu marks a psalm; a note may be written on
+    a psalm or a tune; a tune may be kept for a psalm versification; and the
+    reader's psalms may open with their own tune or with the recommended one.
+  - Everything a reader keeps is keyed to the psalm **versification** — 45a and
+    45b are different texts with different tunes — and to the tune's id.
+  - The unit of a favourite is the versification; the whole library is at
+    `/my-psalter`.
+
 ### Workstream 9 — Larger work, later
 
 - **#22** — expand admin inline-edit to cover all tune and psalm metadata.
