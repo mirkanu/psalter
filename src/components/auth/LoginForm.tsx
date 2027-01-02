@@ -9,7 +9,6 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { authClient } from '@/lib/auth-client'
-import { FeedbackModal } from '@/components/FeedbackModal'
 
 export function LoginForm() {
   const searchParams = useSearchParams()
@@ -17,7 +16,6 @@ export function LoginForm() {
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
-  const [feedbackOpen, setFeedbackOpen] = useState(false)
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -41,7 +39,7 @@ export function LoginForm() {
     <>
       <Card className="w-full max-w-sm">
         <CardHeader>
-          <CardTitle>Precentor sign in</CardTitle>
+          <CardTitle>Sign in</CardTitle>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
@@ -76,24 +74,22 @@ export function LoginForm() {
                 Forgot password?
               </Link>
             </p>
-            {/* Issue #10: surface the account-request path on the login screen
-                so uninvited visitors see how to ask, instead of bouncing
-                away. The footnote-style hint keeps it subordinate to the
-                primary "Sign in" action and survives phone widths. */}
+            {/* Issue #325: anyone may make their own account, so the page
+                offers that. The request-for-rights button that used to be
+                here is gone — there is nothing left to ask the operator
+                for. */}
             <p className="text-muted-foreground text-xs pt-2 border-t">
               Don&apos;t have an account yet?{' '}
-              <button
-                type="button"
-                onClick={() => setFeedbackOpen(true)}
+              <Link
+                href="/signup"
                 className="underline underline-offset-2 hover:text-foreground transition-colors"
               >
-                Send a request for an account.
-              </button>
+                Create one.
+              </Link>
             </p>
           </form>
         </CardContent>
       </Card>
-      <FeedbackModal open={feedbackOpen} onClose={() => setFeedbackOpen(false)} />
     </>
   )
 }

@@ -703,6 +703,141 @@ export const customPlanTicks = pgTable(
   }),
 )
 
+// ─── The reader's own account ───────────────────────────────────────────────
+
+/**
+ * reader_accounts — the account a visitor made for themselves.
+ *
+ * Better Auth's `user` table has one `name` column, and the sign-up asks
+ * for a first name and a last name separately (issue #325). They are kept
+ * apart here so the operator's notification can name the account the way a
+ * person would: "Jane McKay", not "Jane McKay" split back out of a string.
+ *
+ * The table is created on demand (`src/lib/reader-accounts.ts`), because
+ * the deploy path does not push the schema.
+ */
+export const readerAccounts = pgTable('reader_accounts', {
+  userId: text('user_id').primaryKey().references(() => users.id, { onDelete: 'cascade' }),
+  firstName: text('first_name').notNull(),
+  lastName: text('last_name').notNull(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  /** When the reader confirmed the address. NULL means they have not. */
+  verifiedAt: timestamp('verified_at'),
+})
+
+/**
+ * reader_verifications — the tokens that confirm a reader's address.
+ *
+ * A row is a token in a link. Using the token deletes the row, so a link
+ * cannot be replayed. There is no "used_at" column, because a used row is
+ * not a row.
+ *
+ * The table is created on demand (`src/lib/reader-accounts.ts`), because
+ * the deploy path does not push the schema.
+ */
+export const readerVerifications = pgTable('reader_verifications', {
+  token: text('token').primaryKey(),
+  userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  expiresAt: timestamp('expires_at').notNull(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+})
+
+// ─── The reader's own library ───────────────────────────────────────────────
+
+/**
+ * reader_favourites — the psalms and tunes a reader has marked as theirs.
+ *
+ * The unit of a psalm favourite is the **versification**, not the psalm:
+ * 45a and 45b are different texts with different tunes, so marking one of
+ * them is not marking the other (issue #325).
+ *
+ * `kind` is in the table because one id space cannot hold both a psalm
+ * version's id and a tune's id: `target_id` means a `psalm_versions.id`
+ * when the kind is `psalm` and a `tunes.id` when it is `tune`.
+ *
+ * The table is created on demand (`src/lib/reader-library-schema.ts`),
+ * because the deploy path does not push the schema.
+ */
+export const readerFavourites = pgTable(
+  'reader_favourites',
+  {
+    userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    kind: text('kind').notNull(),
+    targetId: integer('target_id').notNull(),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.kind, table.targetId] }),
+  ],
+)
+
+/**
+ * reader_notes — what a reader has written about a psalm or a tune.
+ *
+ * The same unit as the favourites: a psalm note belongs to a versification.
+ *
+ * The table is created on demand (`src/lib/reader-library-schema.ts`),
+ * because the deploy path does not push the schema.
+ */
+export const readerNotes = pgTable(
+  'reader_notes',
+  {
+    userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    kind: text('kind').notNull(),
+    targetId: integer('target_id').notNull(),
+    body: text('body').notNull(),
+    updatedAt: timestamp('updated_at').defaultNow().notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.kind, table.targetId] }),
+  ],
+)
+
+/**
+ * reader_psalm_tunes — the tune a reader keeps for a psalm versification.
+ *
+ * One pairing per versification per reader: keeping a new tune for the
+ * same versification replaces the old one (issue #325).
+ *
+ * The table is created on demand (`src/lib/reader-library-schema.ts`),
+ * because the deploy path does not push the schema.
+ */
+export const readerPsalmTunes = pgTable(
+  'reader_psalm_tunes',
+  {
+    userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    psalmVersionId: integer('psalm_version_id')
+      .notNull()
+      .references(() => psalmVersions.id, { onDelete: 'cascade' }),
+    tuneId: integer('tune_id').notNull().references(() => tunes.id, { onDelete: 'cascade' }),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at').defaultNow().notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.psalmVersionId] }),
+  ],
+)
+
+/**
+ * reader_settings — the preferences a reader has chosen.
+ *
+ * Two of the columns are there because two of the prompts are first-time
+ * prompts: `seen_tune_change_hint` records that the reader has been shown
+ * the hint about keeping a pairing, and `seen_open_modal` records that
+ * they have answered the question about how their psalms should open.
+ *
+ * The table is created on demand (`src/lib/reader-library-schema.ts`),
+ * because the deploy path does not push the schema.
+ */
+export const readerSettings = pgTable('reader_settings', {
+  userId: text('user_id').primaryKey().references(() => users.id, { onDelete: 'cascade' }),
+  /** Open psalms with the reader's own tune rather than the recommended one. */
+  preferOwnTune: boolean('prefer_own_tune').notNull().default(false),
+  seenTuneChangeHint: boolean('seen_tune_change_hint').notNull().default(false),
+  seenOpenModal: boolean('seen_open_modal').notNull().default(false),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+})
+
 // ─── Changelog ───────────────────────────────────────────────────────────────
 
 /**

@@ -14,6 +14,9 @@ import { PsalmPickerModalClient } from '@/components/PsalmPickerModalClient'
 import { StanzaSelectorModal } from './StanzaSelectorModal'
 import { useStanzaSelectorLauncher } from './useStanzaSelectorLauncher'
 import { TunePickerDialog } from '@/components/tune-picker/TunePickerDialog'
+import { useReaderLibrary } from '@/components/reader/useReaderLibrary'
+import { ReaderLibraryScope } from '@/components/reader/ReaderLibraryProvider'
+import { ReaderOpenWithTuneDialog } from '@/components/reader/ReaderOpenWithTuneDialog'
 import type { TuneOption } from './types'
 import type { AlternateTune } from '@/db/queries/tunes'
 import type { TuneRow } from '@/components/TuneTable'
@@ -294,7 +297,54 @@ export function SingingView({
     return allTuneOptions.find((t) => t.id === asNum) ?? null
   }, [tuneParam, allTuneOptions])
 
-  const activeTune: TuneOption | null = overrideTune ?? primaryTune
+  // Issue #325 — the reader's own library: the heart, the note, the tune
+  // they keep for this psalm, and the preference about how their psalms
+  // open. One fetch serves the whole view — the Gear menu, the picker, the
+  // hint and the question all read the same state.
+  const readerLibrary = useReaderLibrary({ psalmVersionId })
+
+  // The name the note's heading carries — the psalm's own label, so the
+  // reader can tell at a glance which psalm the note is about.
+  const psalmLabelForReader = currentSlug || subtitleProp || null
+
+  // Issue #325 — the first time a reader opens a psalm they have their own
+  // tune for, they are asked whether their psalms should open with their
+  // own tune or with the recommended one. The dialog says it can be changed
+  // in the Gear menu.
+  const [openWithModalOpen, setOpenWithModalOpen] = useState(false)
+  const openWithModalShownRef = useRef(false)
+  useEffect(() => {
+    if (openWithModalShownRef.current) return
+    if (!readerLibrary.signedIn) return
+    if (!readerLibrary.state) return
+    if (readerLibrary.state.ownTuneId == null) return
+    if (readerLibrary.state.settings.seenOpenModal) return
+    openWithModalShownRef.current = true
+    setOpenWithModalOpen(true)
+  }, [
+    readerLibrary.signedIn,
+    readerLibrary.state?.ownTuneId,
+    readerLibrary.state?.settings.seenOpenModal,
+  ])
+
+  // The tune the reader keeps for this psalm versification, if it is one
+  // of the tunes this page can play.
+  const ownTuneOption = useMemo<TuneOption | null>(() => {
+    const ownId = readerLibrary.state?.ownTuneId ?? null
+    if (ownId == null) return null
+    return allTuneOptions.find((t) => t.id === ownId) ?? null
+  }, [readerLibrary.state?.ownTuneId, allTuneOptions])
+
+  // The reader's answer to "open psalms with my own tune, or with the
+  // recommended one?". Until they have answered, the recommended tune is
+  // what plays.
+  const preferOwnTune = readerLibrary.state?.settings.preferOwnTune ?? false
+
+  // An explicit `?tune=` in the address always wins: the reader asked for
+  // that tune, so it plays. Otherwise their own tune plays when they have
+  // asked for that and this page can play it.
+  const activeTune: TuneOption | null =
+    overrideTune ?? (preferOwnTune ? ownTuneOption : null) ?? primaryTune
 
   // Plan 04.9.15-04 (MOBILE-08): explicit-approval gate for inline Staff —
   // derived from the active tune's latest tuneMelismaDecisions.status.
@@ -1117,7 +1167,19 @@ export function SingingView({
     const params = new URLSearchParams(searchParams?.toString() ?? '')
     params.set('tune', String(tune.id))
     router.replace(`${pathname}?${params.toString()}`, { scroll: false })
-  }, [router, pathname, searchParams])
+
+    // Issue #325 — the first time a reader changes a psalm's tune, they are
+    // told that the pairing can be kept. The hint is shown once; the
+    // `seen_tune_change_hint` flag records that it has been.
+    if (readerLibrary.signedIn && !readerLibrary.state?.settings.seenTuneChangeHint) {
+      void readerLibrary.setSettings({ seenTuneChangeHint: true }).catch(() => {})
+      toast('You can keep this pairing', {
+        description:
+          'Open the ⚙ menu on this psalm and choose "Keep this tune as your tune" to have it every time.',
+        duration: 6000,
+      })
+    }
+  }, [router, pathname, searchParams, readerLibrary])
   const handleTunePickerClose = useCallback(() => {
     if (tuneJustSelectedRef.current) {
       tuneJustSelectedRef.current = false
@@ -1505,6 +1567,7 @@ export function SingingView({
     // The channel between the staff the visitor reads and the player they
     // hear — the player tells it which note is sounding, and it marks that
     // note on the staff. See `singing/playback-highlight-context.tsx`.
+    <ReaderLibraryScope library={readerLibrary}>
     <PlaybackHighlightProvider>
     <div data-singing-view className="relative">
       {showRotatePrompt && (
@@ -1805,6 +1868,9 @@ export function SingingView({
               onShowOriginalChange={setShowOriginal}
               lyricsSyllables={lyricsSyllables}
               onLyricsSyllablesChange={setLyricsSyllables}
+              readerPsalmLabel={psalmLabelForReader}
+              readerActiveTuneId={activeTune?.id ?? null}
+              readerActiveTuneName={activeTune?.name ?? null}
             />
           )
         }
@@ -1899,6 +1965,9 @@ export function SingingView({
                 onShowOriginalChange={setShowOriginal}
                 lyricsSyllables={lyricsSyllables}
                 onLyricsSyllablesChange={setLyricsSyllables}
+                readerPsalmLabel={psalmLabelForReader}
+                readerActiveTuneId={activeTune?.id ?? null}
+                readerActiveTuneName={activeTune?.name ?? null}
               />
             }
           />
@@ -1962,5 +2031,16 @@ export function SingingView({
       </FullscreenOverlay>
     </div>
     </PlaybackHighlightProvider>
+    {/* Issue #325 — the question a reader is asked the first time they
+        open a psalm they have their own tune for. */}
+    <ReaderOpenWithTuneDialog
+      open={openWithModalOpen}
+      onOpenChange={setOpenWithModalOpen}
+      tuneName={readerLibrary.state?.ownTuneName ?? null}
+      onAnswer={async (preferOwnTune) => {
+        await readerLibrary.setSettings({ preferOwnTune, seenOpenModal: true })
+      }}
+    />
+    </ReaderLibraryScope>
   )
 }

@@ -209,6 +209,10 @@ export default async function PrecentSingPage({ params }: PageProps) {
         precentingVerseRange={item.verseRange ?? null}
         versionSiblings={versionSiblings}
         isRecommendedVersion={isRecommendedVersion}
+        // Issue #325: the reader's own library is keyed to the psalm
+        // VERSIFICATION, so the precenting surface has to say which one it
+        // is showing.
+        psalmVersionId={activeVersion?.id ?? null}
       />
     </div>
   )

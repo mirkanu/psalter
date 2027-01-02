@@ -38,7 +38,7 @@ export function ForgotPasswordForm() {
         </CardHeader>
         <CardContent>
           <p className="text-sm text-muted-foreground">
-            If <strong>{email}</strong> matches a precentor account, a password-reset link is on its way.
+            If <strong>{email}</strong> matches an account, a password-reset link is on its way.
             It expires in 1 hour.
           </p>
         </CardContent>
@@ -49,7 +49,7 @@ export function ForgotPasswordForm() {
   return (
     <Card className="w-full max-w-sm">
       <CardHeader>
-        <CardTitle>Reset precentor password</CardTitle>
+        <CardTitle>Reset your password</CardTitle>
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit} className="space-y-4">
