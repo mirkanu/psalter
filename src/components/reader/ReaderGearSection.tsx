@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 import { Separator } from '@/components/ui/separator'
 import { useReaderLibraryContext } from '@/components/reader/ReaderLibraryProvider'
 import { ReaderNoteDialog } from '@/components/reader/ReaderNoteDialog'
+import { openReaderSignInPrompt } from '@/lib/reader-signin-store'
 
 /**
  * The reader's own things, inside the Gear menu — issue #325.
@@ -18,8 +19,10 @@ import { ReaderNoteDialog } from '@/components/reader/ReaderNoteDialog'
  *   - the preference that decides whether their psalms open with their own
  *     tune or with the recommended one.
  *
- * The rows are only there for a signed-in reader. An anonymous visitor sees
- * the Gear menu exactly as before.
+ * A visitor who is not signed in sees the same four rows — issue #337. The
+ * features are worth advertising: without them, a visitor never learns the
+ * site has them. Clicking a row says that signing in is what it takes, and
+ * offers sign in and create account.
  */
 export interface ReaderGearSectionProps {
   /** The name of the psalm, for the note's heading. */
@@ -30,6 +33,13 @@ export interface ReaderGearSectionProps {
   activeTuneName?: string | null
   /** Whether the psalm page already shows a tune, so a pairing is possible. */
   canPairTune?: boolean
+  /**
+   * Called when the menu should get out of the way — issue #337.
+   *
+   * The sign-in prompt is shown above the Gear menu, so the menu closes
+   * when the prompt opens.
+   */
+  onCloseMenu?: () => void
 }
 
 export function ReaderGearSection({
@@ -37,21 +47,38 @@ export function ReaderGearSection({
   activeTuneId = null,
   activeTuneName = null,
   canPairTune = false,
+  onCloseMenu,
 }: ReaderGearSectionProps) {
   const context = useReaderLibraryContext()
   const [noteOpen, setNoteOpen] = useState(false)
 
-  // Nothing is drawn for a reader who is not signed in — the Gear menu
-  // looks exactly as it did before this feature existed.
-  if (!context?.signedIn) return null
+  // Nothing is drawn where there is no reader state to offer at all.
+  if (!context) return null
+
+  // The session has not been answered yet, so it is not known whether this
+  // is a reader or an anonymous visitor. Drawing either version now would
+  // flash the wrong one.
+  if (!context.sessionChecked) return null
 
   const library = context
+  const signedIn = library.signedIn
   const state = library.state
   const favourite = state?.psalmFavourite ?? false
   const ownTuneId = state?.ownTuneId ?? null
   const preferOwnTune = state?.settings.preferOwnTune ?? false
 
+  // A visitor who is not signed in is told what the feature is and that an
+  // account is what it takes, and is offered the two ways to get one.
+  function askToSignIn() {
+    onCloseMenu?.()
+    openReaderSignInPrompt()
+  }
+
   async function toggleFavourite() {
+    if (!signedIn) {
+      askToSignIn()
+      return
+    }
     try {
       await library.setPsalmFavourite(!favourite)
       toast(favourite ? 'Removed from your favourites' : 'Added to your favourites')
@@ -61,9 +88,13 @@ export function ReaderGearSection({
   }
 
   async function keepTune() {
+    if (!signedIn) {
+      askToSignIn()
+      return
+    }
     if (activeTuneId == null) return
     try {
-      await library.setOwnTune(activeTuneId)
+      await library.setOwnTune(activeTuneId, activeTuneName)
       toast(`“${activeTuneName ?? 'This tune'}” is now your tune for this psalm`)
     } catch {
       toast('That could not be saved. Please try again.')
@@ -71,6 +102,10 @@ export function ReaderGearSection({
   }
 
   async function removeTune() {
+    if (!signedIn) {
+      askToSignIn()
+      return
+    }
     try {
       await library.setOwnTune(null)
       toast('Your tune for this psalm has been removed')
@@ -80,6 +115,10 @@ export function ReaderGearSection({
   }
 
   async function togglePreference() {
+    if (!signedIn) {
+      askToSignIn()
+      return
+    }
     try {
       await library.setSettings({ preferOwnTune: !preferOwnTune })
       toast(
@@ -92,6 +131,18 @@ export function ReaderGearSection({
     }
   }
 
+  function openNote() {
+    if (!signedIn) {
+      askToSignIn()
+      return
+    }
+    setNoteOpen(true)
+  }
+
+  /** The class every row in this section shares. */
+  const rowClass =
+    'flex items-center gap-3 w-full h-10 px-3 rounded-md text-sm font-normal text-left text-muted-foreground hover:bg-muted active:scale-[0.95] transition-[transform,background] duration-75 motion-reduce:transition-none'
+
   return (
     <>
       <Separator className="my-2" />
@@ -103,32 +154,36 @@ export function ReaderGearSection({
         <button
           type="button"
           data-reader-favourite="psalm"
-          aria-pressed={favourite}
+          aria-pressed={signedIn ? favourite : undefined}
           aria-label={
-            favourite
-              ? 'Remove this psalm from your favourites'
-              : 'Add this psalm to your favourites'
+            signedIn
+              ? favourite
+                ? 'Remove this psalm from your favourites'
+                : 'Add this psalm to your favourites'
+              : 'Sign in to add this psalm to your favourites'
           }
           onClick={toggleFavourite}
-          className="flex items-center gap-3 w-full h-10 px-3 rounded-md text-sm font-normal text-left text-muted-foreground hover:bg-muted active:scale-[0.95] transition-[transform,background] duration-75 motion-reduce:transition-none"
+          className={rowClass}
         >
           <Heart
             className="h-4 w-4 shrink-0"
-            fill={favourite ? 'currentColor' : 'none'}
+            fill={signedIn && favourite ? 'currentColor' : 'none'}
             aria-hidden="true"
           />
-          <span>{favourite ? 'In your favourites' : 'Add to favourites'}</span>
+          <span>{signedIn ? (favourite ? 'In your favourites' : 'Add to favourites') : 'Add to favourites'}</span>
         </button>
 
         {/* The note on the psalm. */}
         <button
           type="button"
           data-reader-note="psalm"
-          onClick={() => setNoteOpen(true)}
-          className="flex items-center gap-3 w-full h-10 px-3 rounded-md text-sm font-normal text-left text-muted-foreground hover:bg-muted active:scale-[0.95] transition-[transform,background] duration-75 motion-reduce:transition-none"
+          onClick={openNote}
+          className={rowClass}
         >
           <NotebookPen className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>{state?.psalmNote ? 'Your note' : 'Add a note'}</span>
+          <span>
+            {signedIn ? (state?.psalmNote ? 'Your note' : 'Add a note') : 'Add a note'}
+          </span>
         </button>
 
         {/* The tune the reader keeps for this psalm. */}
@@ -137,10 +192,14 @@ export function ReaderGearSection({
             <div className="flex items-center gap-3 text-sm text-muted-foreground">
               <Music4 className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span className="truncate">
-                {ownTuneId != null ? 'Your tune is set' : 'No tune of your own yet'}
+                {signedIn
+                  ? ownTuneId != null
+                    ? 'Your tune is set'
+                    : 'No tune of your own yet'
+                  : 'Keep a tune of your own'}
               </span>
             </div>
-            {ownTuneId != null ? (
+            {signedIn && ownTuneId != null ? (
               <button
                 type="button"
                 data-reader-own-tune="remove"
@@ -173,30 +232,32 @@ export function ReaderGearSection({
           aria-checked={preferOwnTune}
           data-reader-prefer-own-tune
           onClick={togglePreference}
-          className="flex items-center gap-3 w-full h-10 px-3 rounded-md text-sm font-normal text-left text-muted-foreground hover:bg-muted active:scale-[0.95] transition-[transform,background] duration-75 motion-reduce:transition-none"
+          className={rowClass}
         >
           <span
             aria-hidden="true"
             className={[
               'h-4 w-4 shrink-0 rounded border inline-flex items-center justify-center',
-              preferOwnTune
+              signedIn && preferOwnTune
                 ? 'bg-primary text-primary-foreground border-primary'
                 : 'border-muted-foreground',
             ].join(' ')}
           >
-            {preferOwnTune ? '✓' : ''}
+            {signedIn && preferOwnTune ? '✓' : ''}
           </span>
           <span>Open psalms with my own tune</span>
         </button>
       </div>
 
-      <ReaderNoteDialog
-        open={noteOpen}
-        onOpenChange={setNoteOpen}
-        title={psalmLabel ?? 'this psalm'}
-        initialNote={state?.psalmNote ?? null}
-        onSave={library.setPsalmNote}
-      />
+      {signedIn && (
+        <ReaderNoteDialog
+          open={noteOpen}
+          onOpenChange={setNoteOpen}
+          title={psalmLabel ?? 'this psalm'}
+          initialNote={state?.psalmNote ?? null}
+          onSave={library.setPsalmNote}
+        />
+      )}
     </>
   )
 }

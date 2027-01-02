@@ -15,6 +15,7 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { ToastTapDismiss } from "@/components/ToastTapDismiss";
 import { DesktopOptimisedBanner } from "@/components/DesktopOptimisedBanner";
 import { InstallDialogHost } from "@/components/InstallDialogHost";
+import { ReaderSignInPromptHost } from "@/components/reader/ReaderSignInPromptHost";
 import { InstallAsAppBanner } from "@/components/InstallAsAppBanner";
 import { BuildVersionGuard } from "@/components/BuildVersionGuard";
 
@@ -157,6 +158,11 @@ export default function RootLayout({
             <DesktopOptimisedBanner />
             <InstallAsAppBanner />
             <InstallDialogHost />
+            {/* Issue #337 — the prompt that tells a visitor who is not
+                signed in that the reader's own things need an account. It is
+                mounted at the root because the Gear menu that opens it sits
+                inside a popover of its own. */}
+            <ReaderSignInPromptHost />
             {/* Phase 20 Plan 03: single mechanism covering both bfcache
                 restore (iOS Safari pageshow persisted=true) and generic
                 stale-build detection. Renders a no-op <span>; the

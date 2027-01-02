@@ -29,8 +29,9 @@ menu.
 #### Scenario: A reader who is not signed in
 
 - **WHEN** a visitor who is not signed in reads a psalm
-- **THEN** the ⚙ menu offers no marking
-- **AND** the psalm is not marked for anybody
+- **THEN** the psalm is not marked for anybody
+- **AND** the ⚙ menu offers the marking, and says that signing in is what it
+  takes
 
 ### Requirement: A reader can mark a tune as theirs
 
@@ -140,6 +141,7 @@ SHALL say in the question that it can be changed in the ⚙ menu.
 - **THEN** they are asked whether psalms should open with their own tune or
   with the recommended one
 - **AND** the question says it can be changed in the ⚙ menu
+- **AND** the question names the tune the reader keeps
 
 #### Scenario: The reader chooses their own tune
 
@@ -158,6 +160,20 @@ SHALL say in the question that it can be changed in the ⚙ menu.
 - **WHEN** the same reader opens another psalm they have a tune of their own
   for
 - **THEN** the question is not asked again
+
+#### Scenario: The reader dismisses the question
+
+- **WHEN** the reader closes the question without answering it — with the X,
+  or with Escape
+- **THEN** the question is not asked again
+- **AND** the preference is left as it was
+
+#### Scenario: The question is not asked when the pairing is made
+
+- **WHEN** a reader keeps a tune for the psalm they are reading
+- **THEN** the question is not asked at that moment
+- **AND** it is asked the next time they open a psalm they have a tune of
+  their own for
 
 #### Scenario: The answer can be changed
 
@@ -210,3 +226,50 @@ tunes they have marked, their notes, and their pairings.
 
 - **WHEN** the reader's library is shown
 - **THEN** nothing in it belongs to another reader
+
+### Requirement: The reader's own things are advertised to a visitor who is
+### not signed in
+
+The system SHALL show a visitor who is not signed in the same reader rows in
+the ⚙ (Gear) menu that a signed-in reader sees, and SHALL say, when one of
+them is used, that an account is what it takes, offering the visitor both
+signing in and making an account.
+
+#### Scenario: The visitor sees what the site can do
+
+- **WHEN** a visitor who is not signed in opens the ⚙ menu on a psalm
+- **THEN** the rows for a favourite, a note and a tune of their own are shown
+
+#### Scenario: The visitor is asked to sign in
+
+- **WHEN** a visitor who is not signed in uses one of those rows
+- **THEN** they are told that signing in is what it takes
+- **AND** they are offered signing in and making an account
+- **AND** nothing is saved
+
+#### Scenario: The visitor is brought back
+
+- **WHEN** the visitor signs in, or makes an account, from that prompt
+- **THEN** they are brought back to the page they were on
+
+#### Scenario: The tune page says the same
+
+- **WHEN** a visitor who is not signed in opens a tune's page
+- **THEN** the card for a favourite and a note is shown
+- **AND** using it says that signing in is what it takes
+
+### Requirement: The reader's library comes before the way out
+
+The system SHALL place the reader's own library in the site's navigation
+before the control that signs the reader out, in both the desktop
+navigation and the mobile menu.
+
+#### Scenario: A signed-in reader reads the navigation
+
+- **WHEN** a signed-in reader looks at the navigation
+- **THEN** "My Psalter" comes before "Log Out"
+
+#### Scenario: A signed-in reader opens the mobile menu
+
+- **WHEN** a signed-in reader opens the navigation on a phone
+- **THEN** "My Psalter" comes before "Log Out" there too

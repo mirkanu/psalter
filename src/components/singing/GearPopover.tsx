@@ -601,15 +601,17 @@ export function GearPopover({
           </div>
         )}
 
-        {/* Issue #325 — the reader's own things: the heart, the note on the
-            psalm, the tune they keep for it, and the preference that
-            decides how their psalms open. The section draws nothing for an
-            anonymous visitor, so the menu looks exactly as it did before. */}
+        {/* Issue #325 / #337 — the reader's own things: the heart, the note
+            on the psalm, the tune they keep for it, and the preference that
+            decides how their psalms open. A visitor who is not signed in
+            sees the same rows, and is told that an account is what it
+            takes. */}
         <ReaderGearSection
           psalmLabel={readerPsalmLabel}
           activeTuneId={readerActiveTuneId}
           activeTuneName={readerActiveTuneName}
           canPairTune={readerActiveTuneId != null}
+          onCloseMenu={() => onOpenChange(false)}
         />
 
         <Separator className="my-2" />
