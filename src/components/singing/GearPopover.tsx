@@ -326,7 +326,13 @@ export function GearPopover({
         side="top"
         align="end"
         sideOffset={8}
-        className="w-72 p-4 space-y-2"
+        // The menu grows upward from the gear button, and it carries more
+        // rows than it used to (the reader's own heart, note and tune). On a
+        // short phone the menu is taller than the space above the button,
+        // and it used to run off the top of the screen. Radix publishes the
+        // space available as a custom property, so the menu is capped to it
+        // and scrolls when it has to — rather than being cut off.
+        className="w-72 p-4 space-y-2 max-h-[var(--radix-popover-content-available-height)] overflow-y-auto overscroll-contain"
       >
         {/* Main toggle */}
         <div role="radiogroup" aria-label="View type" className="grid grid-cols-3 gap-1">
