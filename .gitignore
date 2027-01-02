@@ -57,6 +57,7 @@ src/generated/build-info.json.prev
 
 # UAT screenshots pushed to Telegram during verification plans (runtime-generated)
 .tmp-uat/
+scripts/uat/output/reader-marks/
 
 # Phase 13 tune-image-compression working directories (large image binaries — never commit)
 public/tunes-compressed/

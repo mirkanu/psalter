@@ -294,6 +294,55 @@ export async function saveReaderSettings(
   return next
 }
 
+// ─── The marks on the psalm listing ──────────────────────────────────────────
+
+/**
+ * The reader's marks on the psalm versifications, as three lists of ids.
+ *
+ * Issue #339: the psalm listing shows the reader's own marks — the heart,
+ * the note and the tune — and the listing is statically rendered and
+ * edge-cached, so the marks are fetched in the browser. Only the ids are
+ * wanted there: the listing's tiles carry the versification's id already,
+ * and nothing about the reader may be in the page's HTML.
+ */
+export interface ReaderMarks {
+  /** The psalm versifications the reader has marked as favourites. */
+  favourites: number[]
+  /** The psalm versifications the reader has written a note about. */
+  notes: number[]
+  /** The psalm versifications the reader keeps a tune of their own for. */
+  ownTunes: number[]
+}
+
+/**
+ * The reader's marks, as three lists of psalm versification ids.
+ *
+ * Scoped to the reader's own id, like every other read in this file: the
+ * id is always the owner.
+ */
+export async function fetchReaderMarks(userId: string): Promise<ReaderMarks> {
+  const [favouriteRows, noteRows, pairingRows] = await Promise.all([
+    db
+      .select({ targetId: readerFavourites.targetId })
+      .from(readerFavourites)
+      .where(and(eq(readerFavourites.userId, userId), eq(readerFavourites.kind, 'psalm'))),
+    db
+      .select({ targetId: readerNotes.targetId })
+      .from(readerNotes)
+      .where(and(eq(readerNotes.userId, userId), eq(readerNotes.kind, 'psalm'))),
+    db
+      .select({ psalmVersionId: readerPsalmTunes.psalmVersionId })
+      .from(readerPsalmTunes)
+      .where(eq(readerPsalmTunes.userId, userId)),
+  ])
+
+  return {
+    favourites: favouriteRows.map((row) => row.targetId),
+    notes: noteRows.map((row) => row.targetId),
+    ownTunes: pairingRows.map((row) => row.psalmVersionId),
+  }
+}
+
 // ─── The whole library ───────────────────────────────────────────────────────
 
 /** A psalm the reader has marked, with the address it can be read at. */

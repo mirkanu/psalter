@@ -200,7 +200,6 @@ describe('ReaderGearSection — a visitor who is not signed in (#337)', () => {
       <ReaderGearSection
         psalmLabel="Psalm 23"
         activeTuneId={30}
-        activeTuneName="Crimond"
         canPairTune
       />,
     )
@@ -226,7 +225,6 @@ describe('ReaderGearSection — a visitor who is not signed in (#337)', () => {
       <ReaderGearSection
         psalmLabel="Psalm 23"
         activeTuneId={30}
-        activeTuneName="Crimond"
         canPairTune
         onCloseMenu={onCloseMenu}
       />,

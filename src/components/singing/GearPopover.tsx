@@ -64,8 +64,20 @@ interface Props {
   readerPsalmLabel?: string | null
   /** Issue #325 — the tune currently in play, which the reader can keep. */
   readerActiveTuneId?: number | null
-  /** Issue #325 — the name of the tune currently in play. */
-  readerActiveTuneName?: string | null
+  /**
+   * Issue #339 — whether this psalm has tunes to choose from, so a pairing
+   * can be kept. A psalm with no tune in play still has its own tunes.
+   */
+  readerCanPairTune?: boolean
+  /**
+   * Issue #339 — opens the site's tune picker for this psalm, so the
+   * reader can choose the tune they keep for it.
+   */
+  onRequestTunePicker?: () => void
+  /**
+   * Issue #339 — makes that tune the one in play for this psalm.
+   */
+  onMakeTuneActive?: (tuneId: number) => void | Promise<void>
 }
 
 export function GearPopover({
@@ -89,7 +101,9 @@ export function GearPopover({
   onLyricsSyllablesChange,
   readerPsalmLabel = null,
   readerActiveTuneId = null,
-  readerActiveTuneName = null,
+  readerCanPairTune = true,
+  onRequestTunePicker,
+  onMakeTuneActive,
 }: Props) {
   const router = useRouter()
 
@@ -609,8 +623,9 @@ export function GearPopover({
         <ReaderGearSection
           psalmLabel={readerPsalmLabel}
           activeTuneId={readerActiveTuneId}
-          activeTuneName={readerActiveTuneName}
-          canPairTune={readerActiveTuneId != null}
+          canPairTune={readerCanPairTune}
+          onRequestTunePicker={onRequestTunePicker}
+          onMakeTuneActive={onMakeTuneActive}
           onCloseMenu={() => onOpenChange(false)}
         />
 

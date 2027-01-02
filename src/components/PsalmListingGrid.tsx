@@ -10,6 +10,7 @@ import { PsalmNumberBox } from "./PsalmNumberBox"
 import { buildSnippet, mergePsalmSearchResults, type PsalmSearchHit } from "@/lib/search-utils"
 import { verseRangeToLetter } from "@/lib/psalm-slugs"
 import { readSkipStanzaSelector } from "@/lib/stanza-selector-preference"
+import type { ReaderMarks } from "@/components/reader/useReaderMarks"
 
 export interface PsalmRow {
   id: number
@@ -88,6 +89,14 @@ interface PsalmListingGridProps {
   onSelect?: (psalm: PsalmRow) => void
   hideExport?: boolean
   /**
+   * The reader's own marks on the psalms — issue #339.
+   *
+   * The listing is statically rendered and edge-cached, so the marks are
+   * fetched in the browser and handed in here. `null` means there are none:
+   * a visitor who is not signed in, or a surface that does not fetch them.
+   */
+  readerMarks?: ReaderMarks | null
+  /**
    * Where the grid's selection leads, when it leads anywhere.
    *
    * `onSelect` is used by all three modes of the modal picker, and only one of
@@ -117,7 +126,7 @@ interface PsalmListingGridProps {
   stanzaDataHref?: (psalm: PsalmRow) => string | null
 }
 
-export function PsalmListingGrid({ psalms, onSelect, hideExport, selectionHref, onSelectWithStanzas, stanzaDataHref }: PsalmListingGridProps) {
+export function PsalmListingGrid({ psalms, onSelect, hideExport, readerMarks = null, selectionHref, onSelectWithStanzas, stanzaDataHref }: PsalmListingGridProps) {
   const [query, setQuery] = useState('')
   // PSEL-01: session-only, deliberately NOT persisted across mounts — every fresh
   // mount (reload, re-navigation, or a freshly opened PsalmPickerModal) must start
@@ -133,12 +142,21 @@ export function PsalmListingGrid({ psalms, onSelect, hideExport, selectionHref, 
     showMeter: boolean
     showRecommendedTune: boolean
     meterFilter: string
+    // Issue #339: the reader's own marks on the psalms. They are on by
+    // default — the operator asked for the listing to show them — and the
+    // panel is where a reader turns them off.
+    showFavourites: boolean
+    showNotes: boolean
+    showOwnTunes: boolean
   }>({
     advancedOpen: false,
     showFirstLine: false,
     showMeter: false,
     showRecommendedTune: false,
     meterFilter: 'all',
+    showFavourites: true,
+    showNotes: true,
+    showOwnTunes: true,
   })
   // Gap 1 (12-VERIFICATION.md): the SSR-safe default for `isNarrowViewport`
   // is `false`. Phase 15.1 (POLISH-03): the matchMedia listener is now deferred
@@ -155,6 +173,9 @@ export function PsalmListingGrid({ psalms, onSelect, hideExport, selectionHref, 
     let nextShowMeter = false
     let nextShowRecommendedTune = false
     let nextMeterFilter = 'all'
+    let nextShowFavourites = true
+    let nextShowNotes = true
+    let nextShowOwnTunes = true
     try {
       const a = localStorage.getItem('psalms.advancedOpen'); if (a !== null) nextAdvancedOpen = JSON.parse(a) as boolean
     } catch {}
@@ -170,12 +191,24 @@ export function PsalmListingGrid({ psalms, onSelect, hideExport, selectionHref, 
     try {
       const e = localStorage.getItem('psalms.meterFilter'); if (e !== null) nextMeterFilter = JSON.parse(e) as string
     } catch {}
+    try {
+      const f = localStorage.getItem('psalms.showFavourites'); if (f !== null) nextShowFavourites = JSON.parse(f) as boolean
+    } catch {}
+    try {
+      const g = localStorage.getItem('psalms.showNotes'); if (g !== null) nextShowNotes = JSON.parse(g) as boolean
+    } catch {}
+    try {
+      const h = localStorage.getItem('psalms.showOwnTunes'); if (h !== null) nextShowOwnTunes = JSON.parse(h) as boolean
+    } catch {}
     setPersisted({
       advancedOpen: nextAdvancedOpen,
       showFirstLine: nextShowFirstLine,
       showMeter: nextShowMeter,
       showRecommendedTune: nextShowRecommendedTune,
       meterFilter: nextMeterFilter,
+      showFavourites: nextShowFavourites,
+      showNotes: nextShowNotes,
+      showOwnTunes: nextShowOwnTunes,
     })
     hydratedRef.current = true
     setHydrated(true)
@@ -196,6 +229,33 @@ export function PsalmListingGrid({ psalms, onSelect, hideExport, selectionHref, 
   const showMeter = persisted.showMeter
   const showRecommendedTune = persisted.showRecommendedTune
   const meterFilter = persisted.meterFilter
+  const showFavourites = persisted.showFavourites
+  const showNotes = persisted.showNotes
+  const showOwnTunes = persisted.showOwnTunes
+
+  // The reader's marks, as sets — the listing asks about every tile, and
+  // an array would be searched for each of them.
+  const markedFavourites = useMemo(() => new Set(readerMarks?.favourites ?? []), [readerMarks])
+  const markedNotes = useMemo(() => new Set(readerMarks?.notes ?? []), [readerMarks])
+  const markedOwnTunes = useMemo(() => new Set(readerMarks?.ownTunes ?? []), [readerMarks])
+
+  /**
+   * The marks to draw on a tile, if any.
+   *
+   * Each kind is drawn only if the reader has asked for it in the
+   * Advanced Filters panel.
+   *
+   * @param psalm the psalm
+   * @returns the marks, or nothing
+   */
+  function marksOf(psalm: PsalmRow) {
+    if (!readerMarks || psalm.versionId == null) return undefined
+    const favourite = showFavourites && markedFavourites.has(psalm.versionId)
+    const note = showNotes && markedNotes.has(psalm.versionId)
+    const ownTune = showOwnTunes && markedOwnTunes.has(psalm.versionId)
+    if (!favourite && !note && !ownTune) return undefined
+    return { favourite, note, ownTune }
+  }
 
   const [selectedIndex, setSelectedIndex] = useState(0)
   const inputRef = useRef<HTMLInputElement>(null)
@@ -407,6 +467,10 @@ export function PsalmListingGrid({ psalms, onSelect, hideExport, selectionHref, 
     updatePersisted('showMeter', false)
     updatePersisted('showRecommendedTune', false)
     updatePersisted('meterFilter', 'all')
+    // The marks are on by default, so clearing everything puts them back.
+    updatePersisted('showFavourites', true)
+    updatePersisted('showNotes', true)
+    updatePersisted('showOwnTunes', true)
     updatePersisted('advancedOpen', false)
   }
 
@@ -444,6 +508,7 @@ export function PsalmListingGrid({ psalms, onSelect, hideExport, selectionHref, 
             showFirstLine={showFirstLine}
             showMeter={showMeter}
             showRecommendedTune={showRecommendedTune}
+            marks={marksOf(psalm)}
             snippet={psalm.snippet ?? null}
             query={trimmedQuery}
             onClick={onSelect ? () => onSelect(psalm) : undefined}
@@ -480,6 +545,7 @@ export function PsalmListingGrid({ psalms, onSelect, hideExport, selectionHref, 
             showFirstLine={showFirstLine}
             showMeter={showMeter}
             showRecommendedTune={showRecommendedTune}
+            marks={marksOf(entries[0])}
             snippet={entries[0].snippet ?? null}
             query={trimmedQuery}
             onClick={onSelect ? () => onSelect(entries[0]) : undefined}
@@ -540,6 +606,7 @@ export function PsalmListingGrid({ psalms, onSelect, hideExport, selectionHref, 
                       // opening it — regardless of the Advanced Filters "Show meter" preference.
                       showMeter={true}
                       showRecommendedTune={showRecommendedTune}
+                      marks={marksOf(psalm)}
                       snippet={psalm.snippet ?? null}
                       query={trimmedQuery}
                       onClick={onSelect ? () => onSelect(psalm) : undefined}
@@ -647,6 +714,39 @@ export function PsalmListingGrid({ psalms, onSelect, hideExport, selectionHref, 
                 />
                 <label htmlFor="show-recommended-tune" className="text-sm cursor-pointer">
                   Show recommended tune
+                </label>
+              </div>
+              {/* Issue #339: the reader's own marks on the psalms. They are
+                  on by default — the operator asked for the listing to show
+                  them — and these turn them off. */}
+              <div className="flex items-center gap-2">
+                <Checkbox
+                  id="show-favourites"
+                  checked={showFavourites}
+                  onCheckedChange={(v) => updatePersisted('showFavourites', !!v)}
+                />
+                <label htmlFor="show-favourites" className="text-sm cursor-pointer">
+                  Show favourites
+                </label>
+              </div>
+              <div className="flex items-center gap-2">
+                <Checkbox
+                  id="show-notes"
+                  checked={showNotes}
+                  onCheckedChange={(v) => updatePersisted('showNotes', !!v)}
+                />
+                <label htmlFor="show-notes" className="text-sm cursor-pointer">
+                  Show notes
+                </label>
+              </div>
+              <div className="flex items-center gap-2">
+                <Checkbox
+                  id="show-own-tunes"
+                  checked={showOwnTunes}
+                  onCheckedChange={(v) => updatePersisted('showOwnTunes', !!v)}
+                />
+                <label htmlFor="show-own-tunes" className="text-sm cursor-pointer">
+                  Show my tunes
                 </label>
               </div>
               <Select

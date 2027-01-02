@@ -9,12 +9,15 @@ Each workstream in the roadmap gets its own change here. A change names the trac
 items it covers, and its tasks carry those identifiers.
 
 **Two changes are in flight.** The next batch is the reader's own account and
-library (#325) — the account first, then the library that needs it.
+library (#325) — the account first, then the library that needs it. A third
+change, the operator's own hands-on test of the library (#339), follows the
+library.
 
 ## Workstream 8a — The reader's own account and library
 
 | Change | Covers | Depends on |
 |---|---|---|
+| [`2027-01-02-reader-marks-and-tune-picker`](2027-01-02-reader-marks-and-tune-picker/) | #339 — the operator's hands-on test of the library: the ⚙ menu's tune rows speak in the reader's words ("Change tune" opens the tune picker, "Your tune: …" names the tune, "Make active" puts it in play, "Unset" clears the pairing), and the psalm listing shows the reader's own marks with three options in Advanced Filters — **in flight** | [`2027-01-01-reader-personal-library`](2027-01-01-reader-personal-library/) |
 | [`2027-01-01-reader-personal-library`](2027-01-01-reader-personal-library/) | #325 — the reader's own library: a heart in the ⚙ menu, notes on psalms and tunes, a tune kept for a psalm versification, and the choice about how their psalms open — and #337, the follow-ups after the operator's hands-on test: the navigation order, the question that sticks once asked, and the ⚙ menu shown to a visitor who is not signed in — **in flight** | [`2027-01-01-reader-accounts`](2027-01-01-reader-accounts/) |
 | [`2027-01-01-reader-accounts`](2027-01-01-reader-accounts/) | #325 — public user accounts: a visitor makes their own account with a first name and a last name, and the operator is emailed about every account — **in flight** | nothing |
 
@@ -22,6 +25,13 @@ library (#325) — the account first, then the library that needs it.
 reader's own id, and the reader's own id comes from the account. The
 account change therefore lands first. Its spec delta adds the `accounts`
 capability; the library change adds `reader-library`, which depends on it.
+
+**#339 comes after the library.** It changes the library's own ⚙ menu rows
+and adds what the reader's marks look like on the psalm listing, so it
+needs the library's rows to be there. Its spec delta adds requirements to
+the same `reader-library` capability the library change introduced, so the
+library change's delta is synced into the main specs before this one is
+archived — the order the main spec reads in.
 
 ## Workstream 8 — The reader's own plan
 
