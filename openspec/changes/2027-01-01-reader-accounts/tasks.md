@@ -27,8 +27,11 @@ Every task carries the issue number it serves: **#325**.
 - [x] 2.2 Sign the reader in by the same request, and copy the session
   cookie onto the response — the cookie is copied from Better Auth's own
   sign-in route, called from the server
-- [x] 2.3 Rate-limit the endpoint to five sign-ups an hour per address, using
-  `src/lib/rate-limit.ts`; the sixth answers 429 with a `Retry-After`
+- [x] 2.3 Rate-limit the endpoint to twenty sign-ups an hour per address, using
+  `src/lib/rate-limit.ts`; the twenty-first answers 429 with a `Retry-After`.
+  The key is the client's address, so a household or a church's wifi shares
+  one budget — twenty is set so a family signing up together is not turned
+  away
 - [x] 2.4 Send the reader a confirmation email with a link to
   `/reader/verify?token=…`
 - [x] 2.5 Add `GET /api/reader/verify`: it consumes the token, marks the

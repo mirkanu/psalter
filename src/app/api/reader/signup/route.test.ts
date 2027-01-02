@@ -143,8 +143,8 @@ describe('POST /api/reader/signup', () => {
     expect(json.field).toBe('email')
   })
 
-  it('Test 11: the sixth sign-up from one address answers 429 with a Retry-After', async () => {
-    for (let i = 0; i < 5; i++) {
+  it('Test 11: the twenty-first sign-up from one address answers 429 with a Retry-After', async () => {
+    for (let i = 0; i < 20; i++) {
       const ok = await POST(req(GOOD, '198.51.100.20') as never)
       expect(ok.status).toBe(201)
     }

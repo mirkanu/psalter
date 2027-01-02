@@ -72,7 +72,7 @@ operator's inbox. Three things stand between it and that, and they are
 deliberately short of "the reader must verify first", because the operator
 asked to hear about every account:
 
-- the per-address rate limit (D6) — five sign-ups an hour from one
+- the per-address rate limit (D6) — twenty sign-ups an hour from one
   address;
 - a **global hourly cap** on how many notifications may go to the operator.
   The cap is a backstop against a flood from many addresses, not the normal
@@ -149,8 +149,12 @@ can be used to fill the operator's inbox. Two things stand between it and
 that:
 
 - the existing in-memory rate limiter (`src/lib/rate-limit.ts`) caps the
-  sign-ups from one address — five an hour, which is well above what a
-  person does and well below what a script does;
+  sign-ups from one address — twenty an hour, which is well above what a
+  person does and well below what a script does. The key is the client's
+  address, so a household or a church's wifi shares one budget: twenty is
+  set so a family signing up together is not turned away, while the
+  operator's inbox is protected by the global cap above rather than by
+  this one;
 - the global hourly cap on notifications to the operator, described in D3.
 
 The rate limiter is per-address and in-memory, which is the right shape for

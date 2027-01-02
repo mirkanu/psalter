@@ -16,8 +16,14 @@ import { checkRateLimit, getClientIp } from '@/lib/rate-limit'
 
 export const dynamic = 'force-dynamic'
 
-/** Five requests an hour from one address. */
-const RESEND_LIMIT = 5
+/**
+ * Twenty requests an hour from one address.
+ *
+ * The key is the client's IP, so a household or a church's wifi shares one
+ * budget — five an hour would have turned a family each asking for their
+ * own link into a wall.
+ */
+const RESEND_LIMIT = 20
 const RESEND_WINDOW_MS = 60 * 60 * 1000
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
